@@ -556,3 +556,109 @@ def test_stage3h_upgrade_preserves_history_and_downgrade_removes_only_new_table(
         assert connection.execute(
             "SELECT id FROM backtest_runs WHERE id = ?", ("run-legacy",)
         ).fetchone()[0] == "run-legacy"
+
+
+def test_stage3j_upgrade_builds_append_only_hypothesis_tables(
+    monkeypatch: Any, tmp_path: Path
+) -> None:
+    """Frozen definitions and evidence rows get dedicated immutable tables."""
+    database = tmp_path / "fresh.sqlite"
+    _migrate(monkeypatch, database, "head")
+
+    expected = {
+        "hypotheses",
+        "hypothesis_versions",
+        "hypothesis_links",
+        "hypothesis_assessments",
+        "hypothesis_events",
+    }
+    assert expected <= _tables(database)
+    with sqlite3.connect(database) as connection:
+        version_ddl = connection.execute(
+            "SELECT sql FROM sqlite_master WHERE type = 'table' "
+            "AND name = 'hypothesis_versions'"
+        ).fetchone()[0]
+        version_columns = {
+            row[1] for row in connection.execute("PRAGMA table_info(hypothesis_versions)")
+        }
+        link_ddl = connection.execute(
+            "SELECT sql FROM sqlite_master WHERE type = 'table' "
+            "AND name = 'hypothesis_links'"
+        ).fetchone()[0]
+        assessment_columns = {
+            row[1]
+            for row in connection.execute("PRAGMA table_info(hypothesis_assessments)")
+        }
+
+    assert "uq_hypothesis_versions_id_version UNIQUE (hypothesis_id, version)" in version_ddl
+    assert "FOREIGN KEY(hypothesis_id)" in version_ddl and "ON DELETE CASCADE" in version_ddl
+    assert {
+        "definition",
+        "definition_fingerprint",
+        "previous_fingerprint",
+        "change_rationale",
+    } <= version_columns
+    assert "FOREIGN KEY(experiment_id)" in link_ddl
+    assert "FOREIGN KEY(validation_plan_id)" in link_ddl
+    assert "FOREIGN KEY(validation_fold_id)" in link_ddl
+    assert "FOREIGN KEY(run_id)" in link_ddl
+    assert "FOREIGN KEY(report_id)" in link_ddl
+    assert {
+        "criteria_fingerprint",
+        "input_fingerprint",
+        "outcome",
+        "summary",
+        "summary_digest",
+    } <= assessment_columns
+
+
+def test_stage3j_upgrade_preserves_history_and_downgrade_removes_only_new_tables(
+    monkeypatch: Any, tmp_path: Path
+) -> None:
+    """An existing database gains no hypotheses, links, or assessments."""
+    database = tmp_path / "existing.sqlite"
+    _migrate(monkeypatch, database, "20261129_0009")
+    with sqlite3.connect(database) as connection:
+        connection.execute(
+            "INSERT INTO validation_plans (id, plan_id, schema_version, "
+            "plan_fingerprint, plan, created_at, updated_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            ("plan-row-1", "vp_existing", "3i.0", "a" * 64, "{}", "2026-01-01", "2026-01-01"),
+        )
+        connection.commit()
+
+    _migrate(monkeypatch, database, "head")
+    with sqlite3.connect(database) as connection:
+        assert connection.execute(
+            "SELECT plan_id FROM validation_plans WHERE id = ?", ("plan-row-1",)
+        ).fetchone()[0] == "vp_existing"
+        for table in (
+            "hypotheses",
+            "hypothesis_versions",
+            "hypothesis_links",
+            "hypothesis_assessments",
+            "hypothesis_events",
+        ):
+            assert connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] == 0
+
+    monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{database}")
+    get_settings.cache_clear()
+    config = Config(str(VERSIONS_DIR.parents[1] / "alembic.ini"))
+    config.set_main_option("script_location", str(VERSIONS_DIR.parent))
+    try:
+        command.downgrade(config, "20261129_0009")
+    finally:
+        get_settings.cache_clear()
+
+    for table in (
+        "hypotheses",
+        "hypothesis_versions",
+        "hypothesis_links",
+        "hypothesis_assessments",
+        "hypothesis_events",
+    ):
+        assert table not in _tables(database)
+    with sqlite3.connect(database) as connection:
+        assert connection.execute(
+            "SELECT plan_id FROM validation_plans WHERE id = ?", ("plan-row-1",)
+        ).fetchone()[0] == "vp_existing"
