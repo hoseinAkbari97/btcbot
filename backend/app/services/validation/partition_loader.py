@@ -85,6 +85,11 @@ async def load_partition_selection(
 ) -> PartitionSelection:
     """Load and verify the exact candles assigned to one evaluated partition."""
     context_start = resolve_context_start(plan, partition)
+    window = (
+        partition.model_copy(update={"context_start": context_start})
+        if context_start is not None and context_start != partition.context_start
+        else partition
+    )
     load_start = context_start if context_start is not None else partition.start
     repository = MarketDataRepository(session)
     timeframe = Timeframe(plan.timeframe)
@@ -112,7 +117,7 @@ async def load_partition_selection(
     seen_source_rows: set[tuple[datetime, str]] = set()
     for candle, source_id in rows:
         open_time = _as_utc(candle.open_time)
-        position = classify_candle_time(partition, open_time)
+        position = classify_candle_time(window, open_time)
         if position == "after" or position == "before_context":
             raise PartitionIntegrityError("candle outside the assigned partition window")
         if open_time < load_start or open_time >= partition.end:
