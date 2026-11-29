@@ -42,6 +42,7 @@ from .authorization import AuthorizationDecision, AuthorizationGate
 from .partition_loader import (
     PartitionIntegrityError,
     load_partition_selection,
+    validate_trade_boundaries,
 )
 from .partitions import partition_contains, validate_partition_order
 from .plans import build_validation_plan
@@ -325,6 +326,21 @@ class ValidationService:
             allow_short=plan.allow_short,
             strategy_version=plan.strategy_version,
         )
+        boundary_issues = validate_trade_boundaries(result.run.trades, partition)
+        if boundary_issues:
+            reason = "; ".join(boundary_issues)
+            await self.repository.link_fold_result(
+                fold_id,
+                run_id=None,
+                report_id=None,
+                verification_status="unavailable",
+                execution_status="failed",
+                failure_reason=reason,
+            )
+            return FoldExecutionOutcome(
+                fold_index=fold.fold_index, state="failed", reason=reason
+            )
+
         run = await BacktestRepository(self.session).save(
             result, notes=f"stage3i fold {fold.fold_index} role {partition.role}"
         )

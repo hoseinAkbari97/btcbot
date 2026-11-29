@@ -8,6 +8,7 @@ row, out-of-window row, or fingerprint mismatch is a hard failure.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
@@ -16,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.repositories.market_data import MarketDataRepository
 from app.schemas.market_data import CandleData, Timeframe
 from app.schemas.validation import TemporalPartition, ValidationPlan
+from app.services.backtest.engine import Trade
 from app.services.provenance.dataset import DatasetIdentity, dataset_rows_identity
 
 from .partitions import classify_candle_time
@@ -158,3 +160,28 @@ async def load_partition_selection(
         context_start=context_start,
         identity=identity,
     )
+
+
+def validate_trade_boundaries(
+    trades: Sequence[Trade], partition: TemporalPartition
+) -> tuple[str, ...]:
+    """Reject any trade whose signal, entry or exit crosses the partition end.
+
+    Exits are checked too: an exit at or after the exclusive end would use a
+    candle that this partition run was never allowed to see.
+    """
+    issues: list[str] = []
+    for index, trade in enumerate(trades):
+        signal_time = _as_utc(trade.signal_time) if trade.signal_time else None
+        entry_time = _as_utc(trade.entry_time)
+        exit_time = _as_utc(trade.exit_time)
+        for label, value in (
+            ("signal", signal_time),
+            ("entry", entry_time),
+            ("exit", exit_time),
+        ):
+            if value is None:
+                continue
+            if value < partition.start or value >= partition.end:
+                issues.append(f"trade {index} {label} at {value.isoformat()} crosses the partition")
+    return tuple(issues)

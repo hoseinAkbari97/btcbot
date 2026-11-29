@@ -77,7 +77,7 @@ async def seed(db_session: AsyncSession) -> tuple[str, ...]:
         "source-a", "https://example.test/a", "BTCUSDT"
     )
     await repository.upsert_candles(
-        [make_candle(minute, timeframe=Timeframe.M5) for minute in range(120)],
+        [make_candle(minute * 5, timeframe=Timeframe.M5) for minute in range(24)],
         source.id,
         instrument.id,
     )
