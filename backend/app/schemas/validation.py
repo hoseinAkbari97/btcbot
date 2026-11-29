@@ -8,11 +8,23 @@ but never contributes to evaluated performance.
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Literal
+from decimal import Decimal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 PartitionRole = Literal["development", "validation", "test", "oos"]
+PlanAuthorizationStatus = Literal[
+    "unavailable", "not_authorized", "authorized", "revoked", "invalid"
+]
+PlanExecutionState = Literal[
+    "plan_created",
+    "development_execution_completed",
+    "validation_execution_completed",
+    "oos_authorized",
+    "oos_execution_completed",
+    "oos_result_verified",
+]
 
 
 class TemporalPartition(BaseModel):
@@ -104,3 +116,65 @@ class WalkForwardFold(BaseModel):
     partitions: tuple[TemporalPartition, ...]
     excluded: tuple[ExcludedInterval, ...]
     warnings: tuple[str, ...] = ()
+
+
+class ValidationPlanDefinition(BaseModel):
+    """Immutable identity of a temporal validation plan, before fingerprinting."""
+
+    model_config = ConfigDict(frozen=True)
+
+    schema_version: str = "3i.0"
+    symbol: str = Field(..., min_length=6, max_length=20)
+    timeframe: str = Field(..., min_length=1, max_length=10)
+    dataset_fingerprint: str = Field(..., pattern=r"^[0-9a-f]{64}$")
+    source_ids: tuple[str, ...] = Field(..., min_length=1)
+    partitions: tuple[TemporalPartition, ...] = Field(..., min_length=1)
+    strategy_name: str = Field(..., min_length=1, max_length=80)
+    strategy_version: str = Field(..., min_length=1, max_length=80)
+    strategy_contract_version: str = Field(default="3c.0")
+    parameters: dict[str, Any] = Field(default_factory=dict)
+    configuration_fingerprint: str = Field(..., pattern=r"^[0-9a-f]{64}$")
+    initial_capital: Decimal = Field(..., gt=0)
+    accounting_currency: str = Field(default="USDT", min_length=3, max_length=10)
+    fee_rate: Decimal = Field(..., ge=0)
+    spread_rate: Decimal = Field(..., ge=0)
+    slippage_rate: Decimal = Field(..., ge=0)
+    latency_bars: int = Field(default=1, ge=1, le=10)
+    cost_scale: Decimal = Field(default=Decimal("1"), gt=0)
+    allow_short: bool = False
+    max_candles: int = Field(default=5000, ge=100, le=100_000)
+    warmup_bars: int = Field(default=0, ge=0)
+    accounting_model_version: str | None = None
+    engine_version: str | None = None
+    evaluation_method_version: str = Field(default="3d.1", min_length=1)
+    authorization_reference: str | None = Field(default=None, max_length=128)
+    authorization_status: PlanAuthorizationStatus = "unavailable"
+    created_at: datetime
+
+    @field_validator("created_at")
+    @classmethod
+    def normalize_created_at(cls, value: datetime) -> datetime:
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError("created_at must be timezone-aware")
+        return value.astimezone(UTC)
+
+    @field_validator("source_ids")
+    @classmethod
+    def clean_source_ids(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        if any(not item.strip() for item in value):
+            raise ValueError("source_ids must contain non-empty identifiers")
+        if len(set(value)) != len(value):
+            raise ValueError("source_ids must be unique")
+        return value
+
+    @field_validator("symbol")
+    @classmethod
+    def normalize_symbol(cls, value: str) -> str:
+        return value.replace("/", "").upper()
+
+
+class ValidationPlan(ValidationPlanDefinition):
+    """A fingerprinted plan whose identity cannot change after creation."""
+
+    plan_id: str = Field(..., pattern=r"^vp_[0-9a-f]{32}$")
+    plan_fingerprint: str = Field(..., pattern=r"^[0-9a-f]{64}$")
