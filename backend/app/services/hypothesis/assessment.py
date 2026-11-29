@@ -62,6 +62,7 @@ class EvidenceLink:
     verification_status: str
     execution_status: str
     report: Mapping[str, object] | None = None
+    configuration_fingerprint: str | None = None
     reconciliation_status: str | None = None
     evidence_level: str | None = None
     authorization_state: str = "unavailable"
@@ -202,6 +203,7 @@ def _input_fingerprint(context: AssessmentContext, criteria_digest: str) -> str:
             "reconciliation_status": link.reconciliation_status,
             "evidence_level": link.evidence_level,
             "authorization_state": link.authorization_state,
+            "configuration_fingerprint": link.configuration_fingerprint,
             "report_digest": (
                 link.report.get("digest")
                 if isinstance(link.report, Mapping)
