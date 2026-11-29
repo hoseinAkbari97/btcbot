@@ -10,6 +10,7 @@ from app.api.routes.experiment import router as experiment_router
 from app.api.routes.health import router as health_router
 from app.api.routes.market_data import router as market_data_router
 from app.api.routes.market_structure import router as market_structure_router
+from app.api.routes.validation import router as validation_router
 from app.core.config import Settings, get_settings
 from app.core.database import SessionFactory
 from app.core.logging import configure_logging
@@ -54,6 +55,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(market_structure_router)
     application.include_router(backtest_router)
     application.include_router(experiment_router)
+    application.include_router(validation_router)
     return application
 
 
