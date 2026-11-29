@@ -4,6 +4,7 @@ import { Dashboard } from "./pages/Dashboard";
 import { ExperimentCompare } from "./pages/ExperimentCompare";
 import { ExperimentDetail } from "./pages/ExperimentDetail";
 import { Experiments } from "./pages/Experiments";
+import { Hypotheses } from "./pages/Hypotheses";
 import { Validation } from "./pages/Validation";
 
 export default function App() {
@@ -41,6 +42,13 @@ export default function App() {
             <i>◷</i>
             <span>Validation</span>
           </NavLink>
+          <NavLink
+            to="/hypotheses"
+            className={({ isActive }) => `nav-button${isActive ? " selected" : ""}`}
+          >
+            <i>◇</i>
+            <span>Hypotheses</span>
+          </NavLink>
         </nav>
         <div className="sidebar-footer">
           <span className="pulse" />
@@ -55,6 +63,7 @@ export default function App() {
           <Route path="/experiments/compare" element={<ExperimentCompare />} />
           <Route path="/experiments/:id" element={<ExperimentDetail />} />
           <Route path="/validation" element={<Validation />} />
+          <Route path="/hypotheses" element={<Hypotheses />} />
         </Routes>
       </div>
     </div>
