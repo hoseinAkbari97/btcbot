@@ -5,7 +5,12 @@ import pytest
 from pydantic import ValidationError
 
 from app.schemas.validation import ValidationPlanDefinition
-from app.services.validation.plans import build_validation_plan, validation_plan_fingerprint
+from app.services.validation.plans import (
+    build_validation_plan,
+    plan_payload,
+    validation_plan_fingerprint,
+    verify_plan_payload,
+)
 
 CREATED = datetime(2026, 1, 1, tzinfo=UTC)
 START = datetime(2021, 1, 1, tzinfo=UTC)
@@ -78,6 +83,14 @@ def test_scientific_inputs_change_the_plan_fingerprint() -> None:
     )
     for change in changes:
         assert validation_plan_fingerprint(definition(**change)) != baseline
+
+
+def test_stored_payload_round_trips_to_the_same_fingerprint() -> None:
+    plan = build_validation_plan(definition())
+    payload = plan_payload(plan)
+    assert verify_plan_payload(payload, plan.plan_fingerprint) is True
+    assert verify_plan_payload({**payload, "fee_rate": "0.0009"}, plan.plan_fingerprint) is False
+    assert verify_plan_payload({"schema_version": "3i.0"}, "0" * 64) is False
 
 
 def test_plan_rejects_invalid_partitions_and_is_frozen() -> None:
