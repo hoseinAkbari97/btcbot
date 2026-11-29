@@ -263,8 +263,4 @@ async def test_executed_fold_links_manifest_and_report_without_rewriting_plan(
     )
     assert stored_plan is not None
     assert stored_plan.plan_fingerprint == plan.plan_fingerprint
-    assert stored_plan.execution_state in {
-        "development_execution_completed",
-        "validation_execution_completed",
-        "test_execution_completed",
-    }
+    assert stored_plan.execution_state == "validation_execution_completed"

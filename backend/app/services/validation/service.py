@@ -444,6 +444,6 @@ class ValidationService:
 def _execution_state(role: str) -> PlanExecutionState:
     if role == "oos":
         return "oos_execution_completed"
-    if role == "validation":
+    if role in {"validation", "test"}:
         return "validation_execution_completed"
     return "development_execution_completed"
