@@ -11,6 +11,7 @@
   },
   "include": [
     "src/lib/experiment-view.ts",
+    "src/lib/hypothesis-view.ts",
     "src/lib/validation-view.ts",
     "src/services/api.ts"
   ]
