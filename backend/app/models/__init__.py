@@ -7,6 +7,8 @@ Currently exported models:
 - Evaluation: EvaluationReportRecord (Stage 3E)
 - Provenance: RunManifestRecord (Stage 3H)
 - Validation: ValidationPlanRecord, ValidationFoldRecord (Stage 3I)
+- Hypothesis: HypothesisRecord, HypothesisVersionRecord, HypothesisLinkRecord,
+  HypothesisAssessmentRecord, HypothesisEventRecord (Stage 3J)
 """
 
 from app.models.backtest import (
@@ -16,6 +18,13 @@ from app.models.backtest import (
 )
 from app.models.evaluation import EvaluationReportRecord
 from app.models.experiment import ExperimentRecord
+from app.models.hypothesis import (
+    HypothesisAssessmentRecord,
+    HypothesisEventRecord,
+    HypothesisLinkRecord,
+    HypothesisRecord,
+    HypothesisVersionRecord,
+)
 from app.models.market_data import (
     Candle,
     DataQualityReport,
@@ -37,6 +46,11 @@ __all__ = [
     "DataSource",
     "EvaluationReportRecord",
     "ExperimentRecord",
+    "HypothesisAssessmentRecord",
+    "HypothesisEventRecord",
+    "HypothesisLinkRecord",
+    "HypothesisRecord",
+    "HypothesisVersionRecord",
     "Instrument",
     "Market",
     "OrderBookSnapshot",
