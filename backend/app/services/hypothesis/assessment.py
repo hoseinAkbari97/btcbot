@@ -30,9 +30,19 @@ _REPORT_PATHS: dict[str, tuple[str, ...]] = {
     "performance.max_drawdown": ("performance", "max_drawdown"),
     "sensitivity.break_even_multiplier": ("sensitivity", "break_even_multiplier"),
     "sensitivity.cost_r": ("sensitivity", "cost_r"),
-    "tail_risk.cvar95": ("tail_risk", "cvar95"),
+    "tail_risk.cvar_r": ("tail_risk", "cvar_r"),
+    "tail_risk.worst_trade_r": ("tail_risk", "worst_trade_r"),
     "evidence.level": ("evidence", "level"),
 }
+
+#: Owner risk limits are positive magnitudes; reports store losses as negatives.
+_ABS_PATHS = frozenset(
+    {
+        "performance.max_drawdown",
+        "tail_risk.cvar_r",
+        "tail_risk.worst_trade_r",
+    }
+)
 
 _WITHHELD_CLAIMS: tuple[str, ...] = (
     "profitability",
@@ -110,7 +120,8 @@ def _observed(link: EvidenceLink, metric_path: str) -> Decimal | None:
     if metric_path in metrics:
         return _as_decimal(metrics[metric_path])
     if link.report is not None and metric_path in _REPORT_PATHS:
-        return _as_decimal(_nested(link.report, _REPORT_PATHS[metric_path]))
+        value = _as_decimal(_nested(link.report, _REPORT_PATHS[metric_path]))
+        return abs(value) if value is not None and metric_path in _ABS_PATHS else value
     return None
 
 

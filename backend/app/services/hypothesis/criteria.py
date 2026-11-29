@@ -72,7 +72,7 @@ THRESHOLD_REFERENCES: tuple[ThresholdReference, ...] = (
     ),
     ThresholdReference(
         key="per_trade_loss_r",
-        metric_path="trades.worst_r",
+        metric_path="tail_risk.worst_trade_r",
         value=Decimal("1.00"),
         direction="max",
         unit="R",
@@ -82,7 +82,7 @@ THRESHOLD_REFERENCES: tuple[ThresholdReference, ...] = (
     ),
     ThresholdReference(
         key="cvar95_r",
-        metric_path="tail_risk.cvar95",
+        metric_path="tail_risk.cvar_r",
         value=Decimal("0.50"),
         direction="max",
         unit="R",
