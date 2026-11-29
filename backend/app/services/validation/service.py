@@ -44,7 +44,11 @@ from .partition_loader import (
     load_partition_selection,
     validate_trade_boundaries,
 )
-from .partitions import partition_contains, validate_partition_order
+from .partitions import (
+    find_missing_intervals,
+    partition_contains,
+    validate_partition_order,
+)
 from .plans import build_validation_plan
 from .walk_forward import build_walk_forward_folds
 
@@ -125,6 +129,7 @@ class ValidationService:
         plan = _reconstruct_plan(record.plan, record.plan_id, record.plan_fingerprint)
         folds = build_walk_forward_folds(config)
         self._require_folds_within_plan(plan, folds)
+        folds = self._with_gap_warnings(plan, folds)
         return await self._persist_folds(plan, folds)
 
     @staticmethod
@@ -142,6 +147,27 @@ class ValidationService:
                         f"fold {fold.fold_index} partition {partition.role!r} "
                         "leaves the frozen plan window"
                     )
+
+    @staticmethod
+    def _with_gap_warnings(
+        plan: ValidationPlan, folds: Sequence[WalkForwardFold]
+    ) -> tuple[WalkForwardFold, ...]:
+        """Disclose uncovered intervals inside the frozen plan window."""
+        gaps = find_missing_intervals(
+            plan.partitions,
+            expected_start=min(item.start for item in plan.partitions),
+            expected_end=max(item.end for item in plan.partitions),
+        )
+        warnings = tuple(
+            f"plan gap [{start.isoformat()}, {end.isoformat()}) is not evaluated"
+            for start, end in gaps
+        )
+        if not warnings:
+            return tuple(folds)
+        return tuple(
+            fold.model_copy(update={"warnings": fold.warnings + warnings})
+            for fold in folds
+        )
 
     async def _persist_folds(
         self, plan: ValidationPlan, folds: Sequence[WalkForwardFold]
@@ -188,7 +214,7 @@ class ValidationService:
         if record is None:
             raise ValueError(f"validation plan {plan_id!r} does not exist")
         plan = _reconstruct_plan(record.plan, record.plan_id, record.plan_fingerprint)
-        folds = tuple(
+        inspection = tuple(
             WalkForwardFold(
                 fold_index=1000 + index,
                 partitions=(partition,),
@@ -197,7 +223,9 @@ class ValidationService:
             )
             for index, partition in enumerate(plan.partitions)
         )
-        return await self._persist_folds(plan, folds)
+        return await self._persist_folds(
+            plan, self._with_gap_warnings(plan, inspection)
+        )
 
     async def authorize_oos(self, plan_id: str) -> FoldExecutionOutcome:
         """Record OOS authorization only from an existing governance record."""

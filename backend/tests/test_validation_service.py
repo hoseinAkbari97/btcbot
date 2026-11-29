@@ -200,3 +200,29 @@ async def test_oos_partition_is_visible_but_never_executed_by_default(
     assert stored.execution_state == "plan_created"
     assert stored.authorization_status == "unavailable"
     assert stored.plan_fingerprint == plan.plan_fingerprint
+
+
+@pytest.mark.asyncio
+async def test_plan_gaps_are_disclosed_as_fold_warnings(
+    db_session: AsyncSession,
+) -> None:
+    source_ids = await seed(db_session)
+    service = ValidationService(db_session)
+    base = make_definition(source_ids)
+    gapped = base.model_copy(
+        update={
+            "partitions": (
+                base.partitions[0],
+                base.partitions[1].model_copy(
+                    update={
+                        "start": START + timedelta(minutes=30),
+                        "end": START + timedelta(minutes=50),
+                    }
+                ),
+            )
+        }
+    )
+    plan = await service.create_plan(gapped)
+    await service.prepare_plan_partitions(plan.plan_id)
+    folds = await service.repository.list_folds(plan.plan_id)
+    assert any("plan gap" in warning for fold in folds for warning in fold.warnings)
