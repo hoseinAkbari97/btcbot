@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes.backtest import router as backtest_router
 from app.api.routes.experiment import router as experiment_router
 from app.api.routes.health import router as health_router
+from app.api.routes.hypothesis import router as hypothesis_router
 from app.api.routes.market_data import router as market_data_router
 from app.api.routes.market_structure import router as market_structure_router
 from app.api.routes.validation import router as validation_router
@@ -56,6 +57,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(backtest_router)
     application.include_router(experiment_router)
     application.include_router(validation_router)
+    application.include_router(hypothesis_router)
     return application
 
 
