@@ -9,5 +9,9 @@
     "outDir": ".test-dist",
     "types": []
   },
-  "include": ["src/lib/experiment-view.ts", "src/services/api.ts"]
+  "include": [
+    "src/lib/experiment-view.ts",
+    "src/lib/validation-view.ts",
+    "src/services/api.ts"
+  ]
 }

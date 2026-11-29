@@ -19,6 +19,11 @@ import type {
   ExperimentResult,
   ExperimentSubmissionInput,
 } from "../types/experiment";
+import type {
+  ValidationFoldExecution,
+  ValidationPlanDetail,
+  ValidationPlanSummary,
+} from "../types/validation";
 
 /** Keeps structured backend error details available to the comparison view. */
 export class ApiError extends Error {
@@ -224,5 +229,21 @@ export function compareExperiments(
 
 export function cancelExperiment(experimentId: string): Promise<ExperimentRecord> {
   return postJson<ExperimentRecord>(`/api/v1/experiments/${experimentId}/cancel`);
+}
+
+// ── Stage 3I temporal validation inspection ─────────────────────────────────
+
+export function listValidationPlans(): Promise<{ plans: ValidationPlanSummary[] }> {
+  return getJson<{ plans: ValidationPlanSummary[] }>("/api/v1/validation/plans");
+}
+
+export function getValidationPlan(planId: string): Promise<ValidationPlanDetail> {
+  return getJson<ValidationPlanDetail>(`/api/v1/validation/plans/${planId}`);
+}
+
+export function executeValidationFold(
+  foldId: string,
+): Promise<ValidationFoldExecution> {
+  return postJson<ValidationFoldExecution>(`/api/v1/validation/folds/${foldId}/execute`);
 }
 
