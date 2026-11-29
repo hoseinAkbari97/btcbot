@@ -24,6 +24,10 @@ import type {
   ValidationPlanDetail,
   ValidationPlanSummary,
 } from "../types/validation";
+import type {
+  HypothesisDetailResponse,
+  HypothesisListResponse,
+} from "../types/hypothesis";
 
 /** Keeps structured backend error details available to the comparison view. */
 export class ApiError extends Error {
@@ -245,5 +249,16 @@ export function executeValidationFold(
   foldId: string,
 ): Promise<ValidationFoldExecution> {
   return postJson<ValidationFoldExecution>(`/api/v1/validation/folds/${foldId}/execute`);
+}
+
+// ── Stage 3J hypothesis research inspection ─────────────────────────────────
+
+export function listHypotheses(limit = 50): Promise<HypothesisListResponse> {
+  const params = new URLSearchParams({ limit: String(limit) });
+  return getJson<HypothesisListResponse>(`/api/v1/hypotheses?${params.toString()}`);
+}
+
+export function getHypothesis(hypothesisId: string): Promise<HypothesisDetailResponse> {
+  return getJson<HypothesisDetailResponse>(`/api/v1/hypotheses/${hypothesisId}`);
 }
 
