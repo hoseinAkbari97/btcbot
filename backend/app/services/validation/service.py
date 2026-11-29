@@ -8,6 +8,7 @@ existing backtest engine, Stage 3H manifest and evaluation report paths.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, cast
 
@@ -22,11 +23,13 @@ from app.repositories.validation import ValidationRepository
 from app.schemas.market_data import Timeframe
 from app.schemas.validation import (
     PartitionRole,
+    PlanAuthorizationStatus,
     PlanExecutionState,
     TemporalPartition,
     ValidationPlan,
     ValidationPlanDefinition,
     WalkForwardConfig,
+    WalkForwardFold,
 )
 from app.services.backtest.costs import BacktestCosts
 from app.services.backtest.runner import run_backtest
@@ -40,7 +43,7 @@ from .partition_loader import (
     PartitionIntegrityError,
     load_partition_selection,
 )
-from .partitions import validate_partition_order
+from .partitions import partition_contains, validate_partition_order
 from .plans import build_validation_plan
 from .walk_forward import build_walk_forward_folds
 
@@ -120,7 +123,28 @@ class ValidationService:
             raise ValueError(f"validation plan {plan_id!r} does not exist")
         plan = _reconstruct_plan(record.plan, record.plan_id, record.plan_fingerprint)
         folds = build_walk_forward_folds(config)
+        self._require_folds_within_plan(plan, folds)
+        return await self._persist_folds(plan, folds)
 
+    @staticmethod
+    def _require_folds_within_plan(
+        plan: ValidationPlan, folds: Sequence[WalkForwardFold]
+    ) -> None:
+        """Reject fold geometry that escapes the plan's frozen partitions."""
+        for fold in folds:
+            for partition in fold.partitions:
+                if not any(
+                    not partition_contains(outer, partition)
+                    for outer in plan.partitions
+                ):
+                    raise ValueError(
+                        f"fold {fold.fold_index} partition {partition.role!r} "
+                        "leaves the frozen plan window"
+                    )
+
+    async def _persist_folds(
+        self, plan: ValidationPlan, folds: Sequence[WalkForwardFold]
+    ) -> list[FoldExecutionOutcome]:
         for fold in folds:
             role = fold_role([item.model_dump(mode="json") for item in fold.partitions])
             decision = self.gate.authorize(role, plan.authorization_reference)
@@ -152,6 +176,80 @@ class ValidationService:
             )
             for fold in folds
         ]
+
+    async def prepare_plan_partitions(self, plan_id: str) -> list[FoldExecutionOutcome]:
+        """Create inspectable one-partition folds; OOS stays visibly unauthorized.
+
+        Indices from 1000 upward distinguish these partition-inspection entries
+        from walk-forward folds and keep both sets addressable by fold ID.
+        """
+        record = await self.repository.get_plan(plan_id)
+        if record is None:
+            raise ValueError(f"validation plan {plan_id!r} does not exist")
+        plan = _reconstruct_plan(record.plan, record.plan_id, record.plan_fingerprint)
+        folds = tuple(
+            WalkForwardFold(
+                fold_index=1000 + index,
+                partitions=(partition,),
+                excluded=(),
+                warnings=("plan partition inspection fold, not a walk-forward fold",),
+            )
+            for index, partition in enumerate(plan.partitions)
+        )
+        return await self._persist_folds(plan, folds)
+
+    async def authorize_oos(self, plan_id: str) -> FoldExecutionOutcome:
+        """Record OOS authorization only from an existing governance record."""
+        record = await self.repository.get_plan(plan_id)
+        if record is None:
+            raise ValueError(f"validation plan {plan_id!r} does not exist")
+        plan = _reconstruct_plan(record.plan, record.plan_id, record.plan_fingerprint)
+        decision = self.gate.authorize("oos", plan.authorization_reference)
+        if not decision.allowed:
+            return FoldExecutionOutcome(
+                fold_index=-1, state="not_authorized", reason=decision.reason
+            )
+        await self.repository.set_lifecycle(
+            plan_id,
+            authorization_status=decision.state,
+            execution_state="oos_authorized",
+        )
+        return FoldExecutionOutcome(fold_index=-1, state="oos_authorized")
+
+    async def verify_oos(self, plan_id: str) -> FoldExecutionOutcome:
+        """Mark OOS verified only after every OOS fold is executed and verified."""
+        record = await self.repository.get_plan(plan_id)
+        if record is None:
+            raise ValueError(f"validation plan {plan_id!r} does not exist")
+        if record.execution_state != "oos_execution_completed":
+            return FoldExecutionOutcome(
+                fold_index=-1,
+                state="not_verifiable",
+                reason="no verified OOS execution has been recorded",
+            )
+        folds = await self.repository.list_folds(plan_id)
+        oos_folds = [
+            fold
+            for fold in folds
+            if any(
+                item.get("role") == "oos"
+                for item in fold.partition.get("partitions", [fold.partition])
+            )
+        ]
+        if not oos_folds or any(
+            fold.verification_status != "verified" for fold in oos_folds
+        ):
+            return FoldExecutionOutcome(
+                fold_index=-1,
+                state="not_verifiable",
+                reason="OOS folds are missing or not fully verified",
+            )
+        await self.repository.set_lifecycle(
+            plan_id,
+            authorization_status=cast(PlanAuthorizationStatus, record.authorization_status),
+            execution_state="oos_result_verified",
+        )
+        return FoldExecutionOutcome(fold_index=-1, state="oos_result_verified")
 
     async def execute_fold(
         self, fold_id: str, *, authorization_reference: str | None = None

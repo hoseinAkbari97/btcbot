@@ -33,6 +33,21 @@ def validate_partition_order(partitions: Sequence[TemporalPartition]) -> tuple[s
     return tuple(issues)
 
 
+def partition_contains(
+    outer: TemporalPartition, inner: TemporalPartition
+) -> tuple[str, ...]:
+    """Check that an inner fold window stays inside a frozen plan partition."""
+    issues: list[str] = []
+    if inner.role != outer.role:
+        issues.append(f"role {inner.role!r} is not covered by plan role {outer.role!r}")
+    if inner.start < outer.start or inner.end > outer.end:
+        issues.append(f"fold window leaves plan partition {outer.role!r}")
+    if inner.context_start is not None:
+        if outer.context_start is None or inner.context_start < outer.context_start:
+            issues.append(f"fold warm-up context leaves plan partition {outer.role!r}")
+    return tuple(issues)
+
+
 def find_missing_intervals(
     partitions: Sequence[TemporalPartition],
     *,

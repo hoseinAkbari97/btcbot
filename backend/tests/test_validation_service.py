@@ -35,9 +35,15 @@ def make_definition(source_ids: tuple[str, ...]) -> ValidationPlanDefinition:
             "partitions": (
                 {
                     "role": "development",
+                    "start": START,
+                    "end": START + timedelta(minutes=20),
+                    "context_start": None,
+                },
+                {
+                    "role": "test",
                     "start": START + timedelta(minutes=20),
                     "end": START + timedelta(minutes=110),
-                    "context_start": START,
+                    "context_start": None,
                 },
             ),
             "strategy_name": "buy_and_hold",
@@ -134,3 +140,63 @@ async def test_explicitly_authorized_development_fold_executes_with_manifest(
     assert stored is not None
     assert stored.run_id == outcome.run_id
     assert stored.report_id == outcome.report_id
+
+
+@pytest.mark.asyncio
+async def test_fold_outside_frozen_plan_is_rejected_before_any_write(
+    db_session: AsyncSession,
+) -> None:
+    source_ids = await seed(db_session)
+    service = ValidationService(db_session)
+    plan = await service.create_plan(make_definition(source_ids))
+    outside = WalkForwardConfig(
+        start=START + timedelta(minutes=600),
+        end=START + timedelta(minutes=720),
+        train_seconds=20 * 60,
+        test_seconds=60 * 60,
+        step_seconds=60 * 60,
+        max_folds=1,
+    )
+
+    with pytest.raises(ValueError, match="leaves the frozen plan window"):
+        await service.prepare_folds(plan.plan_id, outside)
+    assert await service.repository.list_folds(plan.plan_id) == []
+
+
+@pytest.mark.asyncio
+async def test_oos_partition_is_visible_but_never_executed_by_default(
+    db_session: AsyncSession,
+) -> None:
+    source_ids = await seed(db_session)
+    service = ValidationService(db_session)
+    definition = make_definition(source_ids)
+    partitions = (*definition.partitions, definition.partitions[-1].model_copy(
+        update={
+            "role": "oos",
+            "start": START + timedelta(minutes=110),
+            "end": START + timedelta(minutes=120),
+        }
+    ))
+    plan = await service.create_plan(definition.model_copy(update={"partitions": partitions}))
+
+    outcomes = await service.prepare_plan_partitions(plan.plan_id)
+    assert [item.state for item in outcomes] == ["prepared"] * 3
+    folds = await service.repository.list_folds(plan.plan_id)
+    oos = [
+        item
+        for item in folds
+        if any(row.get("role") == "oos" for row in item.partition["partitions"])
+    ]
+    assert len(oos) == 1
+    assert oos[0].dataset_fingerprint == "unavailable"
+    assert oos[0].execution_status == "not_authorized"
+
+    assert (await service.authorize_oos(plan.plan_id)).state == "not_authorized"
+    assert (await service.verify_oos(plan.plan_id)).state == "not_verifiable"
+    assert (await service.execute_fold(oos[0].id)).state == "not_authorized"
+
+    stored = await service.repository.get_plan(plan.plan_id)
+    assert stored is not None
+    assert stored.execution_state == "plan_created"
+    assert stored.authorization_status == "unavailable"
+    assert stored.plan_fingerprint == plan.plan_fingerprint
