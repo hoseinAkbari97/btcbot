@@ -12,8 +12,8 @@ _DEFINITION_EXCLUSIONS = ("created_at",)
 
 
 def definition_payload(definition: HypothesisDefinition) -> dict[str, object]:
-    """Return the frozen design payload used for identity."""
-    return definition.model_dump(mode="python")
+    """Return the JSON-safe frozen design payload used for identity."""
+    return definition.model_dump(mode="json")
 
 
 def hypothesis_fingerprint(definition: HypothesisDefinition) -> str:

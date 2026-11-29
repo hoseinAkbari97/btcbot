@@ -48,11 +48,22 @@ class HypothesisTransitionConflictError(ValueError):
     """The lifecycle status changed before the transition was recorded."""
 
 
-def definition_from_version(version: HypothesisVersion) -> HypothesisDefinition:
-    """Return only the frozen definition fields of a versioned record."""
+def definition_from_version(
+    version: HypothesisVersion | HypothesisVersionRecord,
+) -> HypothesisDefinition:
+    """Return only the frozen definition fields of a versioned definition.
+
+    Both the in-memory schema from a mutation and the persisted ORM row are
+    accepted because assessments must reconstruct the exact stored definition.
+    """
+    definition = (
+        version.definition
+        if isinstance(version, HypothesisVersionRecord)
+        else definition_payload(version)
+    )
     payload = {
         key: value
-        for key, value in version.model_dump(mode="python").items()
+        for key, value in definition.items()
         if key in HypothesisDefinition.model_fields
     }
     return HypothesisDefinition.model_validate(payload)
