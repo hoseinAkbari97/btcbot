@@ -300,9 +300,17 @@ def assess_hypothesis(context: AssessmentContext) -> AssessmentResult:
         "hard_contradictions": hard_contradictions,
         "links": link_rows,
         "link_counts": {
-            "development": sum(1 for link in context.links if link.kind == "development_experiment"),
-            "validation": sum(1 for link in context.links if link.kind == "validation_plan" or link.kind == "validation_fold"),
-            "oos": sum(1 for link in context.links if link.kind == "oos_partition"),
+            "development": sum(
+                1 for link in context.links if link.kind == "development_experiment"
+            ),
+            "validation": sum(
+                1
+                for link in context.links
+                if link.kind in {"validation_plan", "validation_fold"}
+            ),
+            "oos": sum(
+                1 for link in context.links if link.kind == "oos_partition"
+            ),
         },
         "evidence_levels": sorted(
             {link.evidence_level for link in context.links if link.evidence_level}

@@ -131,7 +131,11 @@ class HypothesisAssessmentRecord(Base):
     __tablename__ = "hypothesis_assessments"
     __table_args__ = (
         UniqueConstraint("id", name="uq_hypothesis_assessments_id"),
-        Index("ix_hypothesis_assessments_hypothesis_version", "hypothesis_id", "hypothesis_version"),
+        Index(
+            "ix_hypothesis_assessments_hypothesis_version",
+            "hypothesis_id",
+            "hypothesis_version",
+        ),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
