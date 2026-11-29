@@ -29,7 +29,8 @@ from app.schemas.validation_api import (
     ValidationWalkForwardRequest,
 )
 from app.services.validation.aggregation import aggregate_folds
-from app.services.validation.service import ValidationService
+from app.services.validation.authorization import AuthorizationGate
+from app.services.validation.service import ValidationService, fold_role
 
 router = APIRouter(prefix="/api/v1/validation", tags=["validation"])
 
@@ -42,8 +43,16 @@ def _repository(session: AsyncSession = Depends(get_db_session)) -> ValidationRe
     return ValidationRepository(session)
 
 
-def _detail(fold: ValidationFoldRecord) -> ValidationFoldDetail:
-    return ValidationFoldDetail.model_validate(fold, from_attributes=True)
+def _detail(
+    fold: ValidationFoldRecord, *, authorization_reference: str | None
+) -> ValidationFoldDetail:
+    """Expose permission as a checked fact, never as a UI assumption."""
+    role = fold_role(
+        [item for item in fold.partition.get("partitions", [fold.partition])]
+    )
+    permitted = AuthorizationGate().authorize(role, authorization_reference).allowed
+    detail = ValidationFoldDetail.model_validate(fold, from_attributes=True)
+    return detail.model_copy(update={"execution_permitted": permitted})
 
 
 async def _aggregation_payload(
@@ -103,7 +112,15 @@ async def get_plan(
     return ValidationPlanDetailResponse(
         plan=ValidationPlanSummary.model_validate(record, from_attributes=True),
         partitions=partitions,
-        folds=[_detail(item) for item in folds],
+        folds=[
+            _detail(
+                item,
+                authorization_reference=str(record.authorization_reference)
+                if record.authorization_reference
+                else None,
+            )
+            for item in folds
+        ],
         aggregation=aggregation,
     )
 
@@ -184,8 +201,15 @@ async def list_folds(
     plan_id: str,
     repository: ValidationRepository = Depends(_repository),
 ) -> ValidationFoldListResponse:
+    plan = await repository.get_plan(plan_id)
+    if plan is None:
+        raise HTTPException(status_code=404, detail="validation plan not found")
+    reference = plan.authorization_reference if plan.authorization_reference else None
     return ValidationFoldListResponse(
-        folds=[_detail(item) for item in await repository.list_folds(plan_id)]
+        folds=[
+            _detail(item, authorization_reference=reference)
+            for item in await repository.list_folds(plan_id)
+        ]
     )
 
 

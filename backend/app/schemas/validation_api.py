@@ -49,6 +49,7 @@ class ValidationFoldDetail(BaseModel):
     verification_status: str
     execution_status: str
     failure_reason: str | None
+    execution_permitted: bool = False
 
 
 class ValidationPlanListResponse(BaseModel):

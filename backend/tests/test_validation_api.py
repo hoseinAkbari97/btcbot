@@ -101,6 +101,7 @@ async def test_validation_api_shows_immutable_plan_and_denied_execution(db_sessi
         ]
         assert len(oos) == 1
         assert oos[0]["execution_status"] == "not_authorized"
+        assert oos[0]["execution_permitted"] is False
         assert oos[0]["dataset_fingerprint"] == "unavailable"
 
         executed = await client.post(f"/api/v1/validation/folds/{oos[0]['id']}/execute")
