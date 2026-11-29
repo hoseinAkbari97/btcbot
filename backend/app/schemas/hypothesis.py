@@ -127,7 +127,7 @@ class HypothesisDefinition(BaseModel):
         default_factory=SelectionDisclosure
     )
     proposed_validation_plan_id: str | None = Field(default=None, max_length=64)
-    created_at: datetime
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     @field_validator("created_at")
     @classmethod
