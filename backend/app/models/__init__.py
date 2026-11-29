@@ -6,6 +6,7 @@ Currently exported models:
 - Experiment: ExperimentRecord (Stage 3E)
 - Evaluation: EvaluationReportRecord (Stage 3E)
 - Provenance: RunManifestRecord (Stage 3H)
+- Validation: ValidationPlanRecord, ValidationFoldRecord (Stage 3I)
 """
 
 from app.models.backtest import (
@@ -25,6 +26,7 @@ from app.models.market_data import (
     Trade,
 )
 from app.models.provenance import RunManifestRecord
+from app.models.validation import ValidationFoldRecord, ValidationPlanRecord
 
 __all__ = [
     "BacktestEquityPointRecord",
@@ -40,4 +42,6 @@ __all__ = [
     "OrderBookSnapshot",
     "RunManifestRecord",
     "Trade",
+    "ValidationFoldRecord",
+    "ValidationPlanRecord",
 ]
