@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 import { criterionOutcomeRows, criterionRows, multipleTestingRows } from "../lib/hypothesis-view";
 import { formatUtc } from "../lib/validation-view";
@@ -41,6 +42,14 @@ export function Hypotheses() {
       setError(cause instanceof Error ? cause.message : String(cause));
     }
   };
+
+  const linkedExperimentIds = [
+    ...new Set(
+      (detail?.links ?? [])
+        .map((link) => link.experiment_id)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  ];
 
   return (
     <main className="workspace">
@@ -162,6 +171,17 @@ export function Hypotheses() {
                 ))}
               </tbody>
             </table>
+
+            <h3>Compare linked experiments</h3>
+            {linkedExperimentIds.length >= 2 ? (
+              <Link to={`/experiments/compare?ids=${linkedExperimentIds.join(",")}`}>
+                Compare {linkedExperimentIds.length} experiments testing this hypothesis
+              </Link>
+            ) : (
+              <p className="experiment-hint">
+                At least two linked experiments are required for comparison.
+              </p>
+            )}
 
             <h3>Assessments (transparent criteria)</h3>
             {detail.assessments.map((assessment) => (
