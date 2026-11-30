@@ -493,6 +493,31 @@ class HypothesisService:
             raw_outcome = assessment.summary.get("outcome")
             outcome = raw_outcome if isinstance(raw_outcome, str) else None
             evidence_fingerprint = assessment.input_fingerprint
+            version_record = await self.repository.require_version(
+                hypothesis_id, parent.current_version
+            )
+            fresh_definition = definition_from_version(version_record)
+            fresh_links = await self._evidence_links(
+                hypothesis_id, parent.current_version
+            )
+            fresh_diagnostics = await self._selection_diagnostics(
+                fresh_definition, fresh_links
+            )
+            fresh = assess_hypothesis(
+                AssessmentContext(
+                    definition=fresh_definition,
+                    links=fresh_links,
+                    family_hypotheses=int(fresh_diagnostics["family_hypotheses"]),
+                    include_proposed=bool(
+                        assessment.summary.get("include_proposed", False)
+                    ),
+                )
+            )
+            if (
+                fresh.input_fingerprint != assessment.input_fingerprint
+                or fresh.criteria_fingerprint != assessment.criteria_fingerprint
+            ):
+                raise HypothesisServiceError("assessment is stale for current evidence")
         links = await self._evidence_links(hypothesis_id, parent.current_version)
         has_verified_evidence = any(
             link.verification_status == "verified" for link in links

@@ -225,6 +225,15 @@ async def test_transition_requires_verified_supporting_evidence(
         )
     )
     await db_session.commit()
+    with pytest.raises(HypothesisServiceError, match="stale"):
+        await service.transition(
+            parent.hypothesis_id,
+            HypothesisTransitionRequest(
+                to_status="supported",
+                reason="synthetic stale assessment",
+                assessment_id=no_evidence.id,
+            ),
+        )
     supported = await service.assess(
         parent.hypothesis_id, HypothesisAssessmentCreateRequest()
     )
