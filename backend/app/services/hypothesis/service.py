@@ -64,7 +64,8 @@ class HypothesisServiceError(ValueError):
 
 
 def _new_id(prefix: str) -> str:
-    return f"{prefix}_{uuid.uuid4()}"
+    """Return a compact ID that fits the persisted String(36) columns."""
+    return f"{prefix}_{uuid.uuid4().hex[:32]}"
 
 
 def _as_mapping(value: object) -> dict[str, Any]:

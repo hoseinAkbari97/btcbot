@@ -258,6 +258,7 @@ async def test_transition_requires_verified_supporting_evidence(
         "supported",
         "archived",
     }
+    assert all(len(event["id"]) <= 36 for event in detail["events"])
     assert any("profitability" in item for item in detail["limitations"])
 
 
