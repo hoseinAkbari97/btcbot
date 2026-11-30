@@ -7,6 +7,7 @@ visible under an immutable hypothesis version.
 
 from __future__ import annotations
 
+import re
 import uuid
 from collections.abc import Mapping
 from typing import Any
@@ -289,7 +290,9 @@ class HypothesisService:
             dataset_fingerprint,
             derived,
         ) = await self._derived_link_facts(request)
-        if dataset_fingerprint and len(dataset_fingerprint) != 64:
+        if dataset_fingerprint and not re.fullmatch(
+            r"[0-9a-f]{64}", dataset_fingerprint
+        ):
             raise HypothesisServiceError(
                 "dataset_fingerprint must be a 64-hex Stage 3H fingerprint"
             )

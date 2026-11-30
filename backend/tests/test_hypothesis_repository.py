@@ -159,6 +159,14 @@ async def test_service_links_are_idempotent_and_ignore_client_status(
     rows = await service.repository.list_links(parent.hypothesis_id)
     assert len(rows) == 1
 
+    with pytest.raises(HypothesisServiceError, match="64-hex"):
+        await service.link(
+            parent.hypothesis_id,
+            request.model_copy(
+                update={"dataset_fingerprint": "a" * 16, "notes": "synthetic legacy id"}
+            ),
+        )
+
     assessment = await service.assess(
         parent.hypothesis_id, HypothesisAssessmentCreateRequest()
     )
