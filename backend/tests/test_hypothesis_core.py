@@ -167,6 +167,34 @@ def test_assessment_is_transparent_and_conservative() -> None:
     assert missing.summary["criteria"][0]["status"] == "not_evaluable"
 
 
+def test_unverified_metrics_cannot_support_a_criterion() -> None:
+    definition = _definition(criteria=[HYPOTHESIS_PAYLOAD["criteria"][0]])
+    verified_without_metric = EvidenceLink(
+        artifact_id="synthetic-verified-no-metric",
+        kind="development_experiment",
+        verification_status="verified",
+        execution_status="completed",
+        report={},
+        reconciliation_status="passed",
+    )
+    unverified_with_metric = EvidenceLink(
+        artifact_id="synthetic-unverified-with-metric",
+        kind="development_experiment",
+        verification_status="partial",
+        execution_status="completed",
+        report=synthetic_report(expectancy=0.90),
+    )
+    result = assess_hypothesis(
+        AssessmentContext(
+            definition=definition,
+            links=[verified_without_metric, unverified_with_metric],
+        )
+    )
+    assert result.outcome == "insufficient_evidence"
+    assert result.summary["criteria"][0]["status"] == "not_evaluable"
+    assert any("fully verified" in item for item in result.summary["limitations"])
+
+
 def test_failed_and_contradictory_links_remain_visible() -> None:
     definition = _definition(criteria=[HYPOTHESIS_PAYLOAD["criteria"][0]])
     failed = EvidenceLink(

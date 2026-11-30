@@ -161,10 +161,13 @@ def _evaluate_criteria(context: AssessmentContext) -> list[CriterionEvaluation]:
                 )
             )
             continue
+        # Only fully verified links may supply values for an approved criterion.
+        # Other links remain visible in the summary but cannot support a claim.
         values = [
             value
             for link in context.links
-            if (value := _observed(link, criterion.metric_path)) is not None
+            if link.verification_status == "verified"
+            and (value := _observed(link, criterion.metric_path)) is not None
         ]
         observed = _choose(values, criterion.direction)
         status = "not_evaluable"
@@ -340,6 +343,8 @@ def assess_hypothesis(context: AssessmentContext) -> AssessmentResult:
             "a positive backtest is not supporting evidence without approved "
             "criteria, verification and reconciliation",
             "missing metrics are not zero and are never favorable",
+            "only fully verified links supply criterion values; other links "
+            "stay visible but cannot support a claim",
             "failed experiments remain visible as evidence",
             "development results are never labelled OOS",
             "no composite score or robustness rank is computed",
