@@ -17,7 +17,7 @@ from app.models.hypothesis import (
     HypothesisRecord,
     HypothesisVersionRecord,
 )
-from app.models.validation import ValidationPlanRecord
+from app.models.validation import ValidationFoldRecord, ValidationPlanRecord
 from app.repositories.hypothesis import (
     HypothesisConflictError,
 )
@@ -175,6 +175,53 @@ async def test_service_links_are_idempotent_and_ignore_client_status(
     )
     assert assessment.id == second.id
     assert not assessment.summary["multiple_testing"]["oos_partition_exposed"]
+
+
+@pytest.mark.asyncio
+async def test_validation_fold_link_inherits_oos_authorization_state(
+    db_session: AsyncSession,
+) -> None:
+    service = HypothesisService(db_session)
+    parent = await service.create(_definition())
+    plan_id = await _plan(db_session)
+    fold_id = "vf_synthetic_oos"
+    db_session.add(
+        ValidationFoldRecord(
+            id=fold_id,
+            plan_id=plan_id,
+            plan_fingerprint="a" * 64,
+            fold_index=0,
+            partition={
+                "partitions": [
+                    {
+                        "role": "oos",
+                        "start": "2026-01-01T00:00:00Z",
+                        "end": "2026-01-02T00:00:00Z",
+                        "context_start": None,
+                    }
+                ]
+            },
+            excluded=[],
+            warnings=[],
+            dataset_fingerprint="d" * 64,
+            configuration_fingerprint="c" * 64,
+            strategy_name="synthetic",
+            strategy_version="1",
+            execution_status="not_authorized",
+        )
+    )
+    await db_session.commit()
+    await service.link(
+        parent.hypothesis_id,
+        HypothesisLinkCreateRequest(
+            kind="validation_fold", validation_fold_id=fold_id
+        ),
+    )
+    assessment = await service.assess(
+        parent.hypothesis_id, HypothesisAssessmentCreateRequest()
+    )
+    assert assessment.outcome == "contradictory_evidence"
+    assert any("unauthorized OOS" in reason for reason in assessment.summary["reasons"])
 
 
 @pytest.mark.asyncio

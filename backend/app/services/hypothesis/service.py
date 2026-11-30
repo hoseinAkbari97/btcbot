@@ -373,6 +373,19 @@ class HypothesisService:
                         authorization_state = "unauthorized_oos"
                     elif plan.authorization_status in {"revoked", "invalid"}:
                         authorization_state = plan.authorization_status
+            elif row.kind == "validation_fold" and row.validation_fold_id:
+                fold = await self.session.get(
+                    ValidationFoldRecord, row.validation_fold_id
+                )
+                if isinstance(fold, ValidationFoldRecord):
+                    if fold.execution_status == "not_authorized":
+                        authorization_state = "not_authorized"
+                    partitions = fold.partition.get("partitions", [])
+                    if any(
+                        isinstance(part, Mapping) and part.get("role") == "oos"
+                        for part in partitions
+                    ):
+                        authorization_state = "unauthorized_oos"
             links.append(
                 EvidenceLink(
                     artifact_id=row.id,
