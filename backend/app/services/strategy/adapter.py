@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from decimal import Decimal
 from types import MappingProxyType
 from typing import Any, cast
 
@@ -25,6 +26,7 @@ from app.services.backtest.engine import (
 from app.services.backtest.engine import (
     StrategyContext as LegacyStrategyContext,
 )
+from app.services.backtest.decimal_canonical import canonical_decimal_string
 from app.services.backtest.registry import StrategyRegistry, default_registry
 
 from .capabilities import (
@@ -197,23 +199,40 @@ def prepare_strategy(
     """Validate, build and adapt a registered strategy for one run."""
     active = registry or default_registry
     definition = active.definition(strategy_name)
-    config = {**definition.default_parameters(), **parameters}
+
+    # Resolve declared Decimal parameter keys from the registry definition.
+    # Parameters in ``parameters`` that match are validated as canonical
+    # decimal strings and converted to ``Decimal`` objects before the strategy
+    # constructor receives them, preserving exact precision.
+    decimal_param_keys = set(definition.decimal_parameters)
+
+    # Canonicalize and convert submitted decimal parameters.
+    converted: dict[str, Any] = {}
+    for key, value in parameters.items():
+        if key in decimal_param_keys:
+            converted[key] = Decimal(canonical_decimal_string(value))
+        else:
+            converted[key] = value
+    # Merge defaults with converted submitted parameters.
+    # Submitted values override defaults; declared decimal keys from defaults
+    # are already Decimal instances from the dataclass defaults.
+    final_config: dict[str, Any] = {**definition.default_parameters(), **converted}
 
     # A declaration attached at registration time is known before construction,
     # so the environment and config are checked before any strategy code runs.
     declared = definition.capabilities
     if declared is not None:
         validate_capabilities(declared, environment)
-        validate_config(declared, config)
+        validate_config(declared, final_config)
 
-    instance = definition.create(**config)
+    instance = definition.create(**final_config)
     capabilities = declared or infer_capabilities(instance)
 
     # Capabilities declared on the instance itself are only visible after it is
     # built, but are still validated before the strategy is used in a run.
     if capabilities is not None and declared is None:
         validate_capabilities(capabilities, environment)
-        validate_config(capabilities, config)
+        validate_config(capabilities, final_config)
 
     uses_new_contract = callable(getattr(instance, "decide", None))
     if not uses_new_contract:
@@ -234,7 +253,7 @@ def prepare_strategy(
         instance,
         capabilities,
         environment,
-        config,
+        final_config,
         strategy_name,
         constructor=constructor,
         planner=planner,
