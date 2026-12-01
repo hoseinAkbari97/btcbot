@@ -82,6 +82,10 @@ class StrategyDefinition:
     #: Optional capability declaration. Absent means a Stage 3B callable that
     #: makes no environmental demands and is handled by the compatibility path.
     capabilities: StrategyCapabilities | None = None
+    #: Names of configuration keys whose values are ``Decimal`` parameters and
+    #: must be transported as canonical decimal strings. Empty by default so
+    #: existing registrations remain backward compatible.
+    decimal_parameters: frozenset[str] = frozenset()
 
     def create(self, **parameters: object) -> Strategy | DecisionStrategy:
         """Build a fresh instance and verify it honours a supported contract.
@@ -122,6 +126,7 @@ class StrategyRegistry(Mapping[str, StrategyFactory]):
         description: str = "",
         replace: bool = False,
         capabilities: StrategyCapabilities | None = None,
+        decimal_parameters: frozenset[str] | None = None,
     ) -> StrategyDefinition:
         """Register ``factory`` under ``name``.
 
@@ -141,6 +146,7 @@ class StrategyRegistry(Mapping[str, StrategyFactory]):
             factory=factory,
             description=description,
             capabilities=capabilities,
+            decimal_parameters=frozenset(decimal_parameters or ()),
         )
         self._definitions[name] = definition
         return definition
@@ -236,6 +242,7 @@ def register_strategy(
     description: str = "",
     replace: bool = False,
     capabilities: StrategyCapabilities | None = None,
+    decimal_parameters: frozenset[str] | None = None,
 ) -> StrategyDefinition:
     """Register a strategy in the pipeline's default registry."""
     return default_registry.register(
@@ -244,6 +251,7 @@ def register_strategy(
         description=description,
         replace=replace,
         capabilities=capabilities,
+        decimal_parameters=decimal_parameters,
     )
 
 
