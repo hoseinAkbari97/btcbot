@@ -88,7 +88,9 @@ This document is the final, read-only authorization package for the proposed fir
 | --- | --- |
 | **Strategy name** | `donchian_breakout` |
 | **Source file** | `backend/app/services/backtest/baselines.py` |
-| **Source SHA-256** | `263be88a648b8bee1a9ff6fb832ff4c22e0c790ec98db4e30755800007df042c` |
+| **Source SHA-256 (current HEAD)** | `6374b66e450b6eb8c82f5f238d56cdd81b024629af2e0b069847922da6a960a2` (sha256 of `baselines.py` at HEAD `af9bdd6`) |
+| **Source SHA-256 (recorded in Stage 3N)** | `263be88a648b8bee1a9ff6fb832ff4c22e0c790ec98db4e30755800007df042c` — stale; pre-dates Stage 3O edits to `baselines.py` (added `decimal_parameters` registration). See Stage 3P review discrepancy table. |
+| **Run-time identity capture** | `strategy_identity()` records `source_sha256` from the strategy's source at execution time, so a run would record the current hash. Missing source hash stays null. |
 | **Registry version** | `"1"` (fallback; registry declares no `StrategyCapabilities`) |
 | **Strategy type** | Scientific baseline/control, not a validated edge |
 | **Entry** | Long when `candle.close > max(previous lookback highs)`; channel excludes current bar |
@@ -256,21 +258,20 @@ The following are NOT requested and remain NOT AUTHORIZED:
 
 ## 12. Owner Decision Section
 
-**IMPORTANT:** Registration and execution require separate authorization mechanisms. Experiment registration (creating an immutable DRAFT definition via `POST /api/v1/experiments`) does NOT authorize execution. Execution requires a separate explicit authorization to run the backtest. These must not be combined into one broad approval.
+**IMPORTANT — corrected during Stage 3P code inspection:** The current codebase does **not** provide a registration-only operation. `POST /api/v1/experiments` calls `ExperimentOrchestrationService.submit()`, which loads candle data and calls `run_backtest(...)` in the same request: it **validates, executes and evaluates** the definition. There is no endpoint that freezes an immutable definition without executing a backtest. (Stage 3O documentation claimed a registration-only DRAFT workflow; that claim was inaccurate — see `docs/STAGE3P_FINAL_REVIEW.md` discrepancy table.) Therefore "approve registration only" is **not currently available as a distinct operation** unless a separate registration path is implemented first. The owner decisions below are stated accordingly.
 
 ### Option 1: Approve experiment registration only
 
-- Creates an immutable DRAFT experiment definition with frozen configuration
-- Does NOT execute any backtest or produce any run record
-- Requires: all conditions in Section 9 resolved, hypothesis record created, binding applied
-- Does NOT authorize: any execution, validation, OOS, Gate 2, or Gate 5
+- **NOT AVAILABLE in the current codebase.** There is no registration-only endpoint; any submission executes a backtest.
+- To make this option available, a separate freeze-only registration path would have to be implemented and reviewed before it could be authorized. That implementation is explicitly out of scope for Stage 3P.
+- If the owner wants registration without execution, that is a request for code changes (Option 3), not an approvable operation today.
 
 ### Option 2: Approve one specified backtest execution
 
-- Executes a single fixed-parameter development-range backtest on the approved configuration
-- Produces run manifest, experiment record, and evaluation report
-- Requires: all conditions in Section 9 resolved, hypothesis bound, registration completed, explicit execution authorization
-- Does NOT authorize: validation, OOS, Gate 2, Gate 5, or any subsequent execution
+- Triggers a single fixed-parameter development-range backtest on the approved configuration via `POST /api/v1/experiments` (which both registers and executes).
+- Produces experiment record, run manifest, and evaluation report.
+- Requires: all conditions in Section 9 resolved, hypothesis bound, explicit execution authorization.
+- Does NOT authorize: validation, OOS, Gate 2, Gate 5, or any subsequent execution.
 
 ### Option 3: Do not approve; request changes
 

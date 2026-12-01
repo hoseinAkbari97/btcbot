@@ -82,7 +82,8 @@ This document records the final governance and consistency review of the complet
 | Decimal parameter transport | Proposed canonical strings (Stage 3M); implemented (Stage 3O) | `decimal_canonical.py` module added; `registry.py` has `decimal_parameters`; `adapter.py` converts at boundary; `ExperimentSubmission` validates at API boundary | **Resolved by Stage 3O**: Previously documented as blocker; now implemented and tested | No further action required for transport; owner must approve the design |
 | Date boundaries | `[2021-01-01, 2024-01-01)` (Stage 3K, 3N); authorized dev range `[2021-01-01, 2024-07-01)` (all stages) | `ExperimentSubmission` accepts any `start`/`end` with no range enforcement | **Discrepancy**: Code does not enforce authorized development interval; range enforcement is governance-only | Owner must confirm interval; code-level enforcement is a separate concern |
 | Dataset fingerprint | SHA-256 `52e9ce9b...` (Stage 3N, 3O) | Manifest file contains same fingerprint; full-file scan not performed | Consistent: fingerprint from manifest metadata | Full-candle-file scan still blocked by reserved-data constraint |
-| Strategy source SHA-256 | `263be88a...` (Stage 3N, 3O) | `baselines.py` blob at HEAD matches | Consistent | No action required |
+| Strategy source SHA-256 | `263be88a...` (Stage 3N, 3O) | Current HEAD `baselines.py` sha256 is `6374b66e...`; changed by Stage 3O adding `decimal_parameters` registration | **Discrepancy**: recorded hash is stale relative to HEAD; run-time `strategy_identity()` will record the current hash | Authorization package must cite current hash and note drift; owner should re-review the exact source at approval time |
+| Registration vs. execution | Stage 3O claimed `POST /api/v1/experiments` creates an immutable DRAFT definition without execution | `submit()` loads candles and calls `run_backtest(...)` in the same request (docstring: "Validate, execute and evaluate"); no registration-only endpoint exists | **Critical discrepancy**: registering executes a backtest; there is no freeze-only path | Owner cannot approve "registration only" today; that requires a separate implementation (do not build in Stage 3P) |
 | Strategy version | `"1"` (Stage 3L, 3N, 3O) | Registry declares no `StrategyCapabilities`; fallback to `"1"` | Consistent: documented as fallback | Owner should treat `"1"` as current identity, not validation |
 | Decimal representation | Canonical strings `"0.02"`, `"2"`, `"0.01"` (Stage 3M, 3N, 3O) | `ExperimentSubmission` validates canonical strings at API boundary; `prepare_strategy()` converts to `Decimal` | **Resolved by Stage 3O**: Previously documented as blocker | No further action required |
 | Accounting currency | USDT (Stage 3N, 3O) | `ExperimentSubmission` default `accounting_currency = "USDT"` | Consistent | Owner must approve if IRT is required |
@@ -115,7 +116,7 @@ This document records the final governance and consistency review of the complet
 
 - **Status: CONFIRMED** — `EvaluationConfig.allowed_modes` defaults to `("research",)` in `backend/app/services/evaluation/config.py`. `verify_run()` rejects unknown or non-research modes with the explicit message that reserved or holdout data needs separate authorization.
 - **No production authorization provider** has been introduced without approval. Routes use only a DB session dependency; no user/role authorization layer was found in the inspected experiment/backtest/verification routes.
-- **Experiment registration is NOT equivalent to execution authorization.** `POST /api/v1/experiments` creates an immutable DRAFT definition without running any backtest. No endpoint silently creates a run during experiment definition creation.
+- **Experiment registration is NOT equivalent to execution authorization — but there is no registration-only path.** `POST /api/v1/experiments` calls `submit()`, which loads candles and calls `run_backtest(...)` in the same request (docstring: "Validate, execute and evaluate"). Submitting a definition therefore **executes a backtest**; there is no endpoint that freezes a definition without executing. This contradicts the Stage 3O registration-readiness claim and is the most material finding of Stage 3P. It does not create an *un*authorized bypass — a submission still requires the caller to invoke it — but it means "approve registration only" is not an approvable operation in the current code.
 - **No new execution bypass** exists. The `RunMode.RESEARCH` mode is hard-coded in orchestration; no path to validation/OOS execution exists in the codebase.
 - **Hypothesis status does not automatically grant approval.** Stage 3L binding is traceability only: it does not approve, authorize, change status, create hypothesis links, or create an execution path.
 - **The owner-facing approval request cannot be interpreted as a completed authorization.** All Stage 3 documents are explicitly labeled "NOT AUTHORIZED — NOT EXECUTED."
@@ -144,6 +145,8 @@ This document records the final governance and consistency review of the complet
 ## 5. Operational Prerequisites
 
 ### Mandatory for registration (before `POST /api/v1/experiments`)
+
+> **Note:** In the current codebase, `POST /api/v1/experiments` both registers (freezes) and executes a backtest in one request; there is no registration-only step. The "registration" column below therefore describes the preconditions that are checked before `submit()` proceeds to execute, not a separately approvable operation.
 
 1. **Immutable hypothesis record must exist** — no hypothesis has been created; binding requires it.
 2. **Stage 3L binding must be applied** — `hypothesis_id` and `hypothesis_version` must be populated.
@@ -192,6 +195,7 @@ This document records the final governance and consistency review of the complet
 | 10 | Source provenance incomplete (extraction date missing) | Minor | Record in manifest or accept as limitation |
 | 11 | Strategy version is fallback `"1"` | Minor | Document as current identity, not validation |
 | 12 | No code-level interval enforcement | Minor | Owner decides if needed |
+| 13 | No registration-only path; `POST /api/v1/experiments` executes a backtest | Critical (if separate registration approval is desired) | Owner either authorizes execution directly, or requests a separate freeze-only registration path as a code change |
 
 ---
 
@@ -206,6 +210,9 @@ The proposed configuration is internally consistent and technically supported in
 3. Provide a development PostgreSQL instance.
 4. Explicitly approve or reject BTCUSDT as the market.
 5. Approve cost assumptions, warm-up handling, minimum trade count, and development interval.
+6. Decide whether direct execution approval is acceptable, or whether a separate freeze-only registration path must be implemented first (none exists today).
+
+The correction of the Stage 3O "registration-only" claim (see Sections 3–4) is the only substantive change Stage 3P makes relative to prior summaries; it does not alter code, configuration, or governance.
 
 The platform structurally supports the proposed experiment design. The remaining blockers are operational (database availability, hypothesis creation) and governance (owner approvals), not technical defects. No critical defect or inconsistency prevents a responsible authorization request.
 
