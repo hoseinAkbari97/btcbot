@@ -236,6 +236,15 @@ export function filterExperiments(
   });
 }
 
+/** Exact immutable pre-registration binding; historical experiments stay explicit. */
+export function hypothesisBindingSummary(record: ExperimentRecord): string {
+  const id = record.hypothesis_id;
+  const version = record.hypothesis_version;
+  if (!id || version === null || version === undefined) return "Not bound";
+  const fingerprint = record.hypothesis_definition_fingerprint;
+  return `${id} · v${version}${fingerprint ? ` · ${fingerprint}` : ""}`;
+}
+
 /** Only values recorded on the experiment are described; gaps stay explicit. */
 export function experimentConfigurationSummary(record: ExperimentRecord): string {
   const configuration = isRecord(record.configuration) ? record.configuration : {};
@@ -249,6 +258,9 @@ export function experimentConfigurationSummary(record: ExperimentRecord): string
   }
   if (typeof configuration.allow_short === "boolean") {
     parts.push(configuration.allow_short ? "shorts enabled" : "long only");
+  }
+  if (record.hypothesis_id && record.hypothesis_version != null) {
+    parts.push(`hypothesis ${record.hypothesis_id} v${record.hypothesis_version}`);
   }
   return parts.join(" · ");
 }

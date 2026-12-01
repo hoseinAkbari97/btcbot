@@ -16,6 +16,7 @@ import {
   experimentConfigurationSummary,
   filterExperiments,
   formatValue,
+  hypothesisBindingSummary,
   metricRows,
   normalizeCurvePoints,
   normalizeEngineCurvePoints,
@@ -120,6 +121,29 @@ test("filterExperiments honours filters and sorts without fabricating fields", (
   assert.equal(
     experimentConfigurationSummary(records[0]),
     "BTCUSDT · 15m · capital 10,000.00 USDT · max 500 candles · long only",
+  );
+});
+
+test("hypothesisBindingSummary shows exact pre-registration or an explicit gap", () => {
+  assert.equal(hypothesisBindingSummary(experiment("legacy")), "Not bound");
+  assert.equal(
+    hypothesisBindingSummary(
+      experiment("bound", {
+        hypothesis_id: "hy_0123456789abcdef0123456789abcdef",
+        hypothesis_version: 2,
+        hypothesis_definition_fingerprint: "f".repeat(64),
+      }),
+    ),
+    `hy_0123456789abcdef0123456789abcdef · v2 · ${"f".repeat(64)}`,
+  );
+  assert.equal(
+    experimentConfigurationSummary(
+      experiment("bound", {
+        hypothesis_id: "hy_0123456789abcdef0123456789abcdef",
+        hypothesis_version: 2,
+      }),
+    ),
+    "BTCUSDT · 15m · capital 10,000.00 USDT · max 500 candles · long only · hypothesis hy_0123456789abcdef0123456789abcdef v2",
   );
 });
 

@@ -35,6 +35,8 @@ export interface ExperimentSubmissionInput {
   parameters: Record<string, unknown>;
   evaluation: EvaluationSettingsInput;
   notes: string;
+  hypothesis_id?: string;
+  hypothesis_version?: number;
   replay?: boolean;
 }
 
@@ -52,6 +54,9 @@ export interface ExperimentRecord {
   configuration_fingerprint: string;
   idempotency_key: string;
   parent_experiment_id: string | null;
+  hypothesis_id: string | null;
+  hypothesis_version: number | null;
+  hypothesis_definition_fingerprint: string | null;
   status: ExperimentStatus;
   failure_stage: string | null;
   failure_reason: string | null;
@@ -85,6 +90,9 @@ export interface ExperimentEvaluation {
   experiment_id: string;
   report_id: string;
   report: Record<string, unknown>;
+  hypothesis_id: string | null;
+  hypothesis_version: number | null;
+  hypothesis_definition_fingerprint: string | null;
 }
 
 /** Read-only projection of persisted closed trades; never a mark-to-market curve. */

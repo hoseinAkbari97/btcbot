@@ -7,6 +7,7 @@ import {
   evidenceSummary,
   formatValue,
   humanize,
+  hypothesisBindingSummary,
   isRecord,
   metricRows,
   normalizeCurvePoints,
@@ -220,6 +221,7 @@ export function ExperimentDetail() {
           <Field label="Strategy" value={experiment.strategy_name} />
           <Field label="Strategy version" value={experiment.strategy_version ?? unavailable()} />
           <Field label="Parent experiment" value={experiment.parent_experiment_id ? <code>{experiment.parent_experiment_id}</code> : unavailable()} />
+          <Field label="Hypothesis binding" value={hypothesisBindingSummary(experiment)} />
           <Field label="Symbol / timeframe" value={`${experiment.symbol} · ${experiment.timeframe}`} />
           <Field label="Backtest period (UTC)" value={`${experiment.period_start} → ${experiment.period_end}`} />
           <Field label="Initial capital" value={`${formatValue(experiment.initial_capital, "currency")} ${experiment.accounting_currency}`} />

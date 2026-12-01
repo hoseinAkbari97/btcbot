@@ -158,6 +158,9 @@ export function Experiments() {
       const start = toIso(form.start);
       const end = toIso(form.end);
       if (start >= end) throw new Error("start must be before end");
+      if (Boolean(form.hypothesis_id) !== Boolean(form.hypothesis_version)) {
+        throw new Error("supply both hypothesis ID and version, or neither");
+      }
       const definition: ExperimentSubmissionInput = {
         ...form,
         start,
@@ -227,6 +230,8 @@ export function Experiments() {
           <p className="experiment-hint">
             The submitted definition is immutable. Repeats are served from the
             idempotency key; “replay” deliberately creates a linked new run.
+            Supply both hypothesis fields to pre-register an exact immutable
+            hypothesis version; binding never grants authorization.
           </p>
           <div className="experiment-fields">
             <label>
@@ -262,6 +267,31 @@ export function Experiments() {
                   </option>
                 ))}
               </select>
+            </label>
+            <label>
+              Hypothesis ID (optional)
+              <input
+                value={form.hypothesis_id ?? ""}
+                placeholder="hy_…"
+                onChange={(event) =>
+                  update("hypothesis_id", event.target.value.trim() || undefined)
+                }
+              />
+            </label>
+            <label>
+              Hypothesis version (optional)
+              <input
+                type="number"
+                min={1}
+                max={10000}
+                value={form.hypothesis_version ?? ""}
+                onChange={(event) =>
+                  update(
+                    "hypothesis_version",
+                    event.target.value === "" ? undefined : Number(event.target.value),
+                  )
+                }
+              />
             </label>
             <label>
               Start (UTC)
