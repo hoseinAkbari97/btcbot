@@ -16,7 +16,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from app.schemas.backtest import RiskLimitsRequest
 from app.schemas.market_data import Timeframe
-from app.services.backtest.registry import STRATEGY_NAMES
+from app.services.backtest.decimal_canonical import canonical_decimal_string
+from app.services.backtest.registry import STRATEGY_NAMES, default_registry
 
 
 class EvaluationSettings(BaseModel):
@@ -128,6 +129,20 @@ class ExperimentSubmission(BaseModel):
             raise ValueError(
                 "hypothesis_id and hypothesis_version must be supplied together"
             )
+        return self
+
+    @model_validator(mode="after")
+    def validate_decimal_parameters(self) -> ExperimentSubmission:
+        """Validate that declared Decimal parameters are canonical strings."""
+        if self.strategy not in default_registry:
+            return self  # strategy validation already handled by known_strategy
+        definition = default_registry.definition(self.strategy)
+        decimal_keys = set(definition.decimal_parameters)
+        if not decimal_keys:
+            return self
+        for key in decimal_keys:
+            if key in self.parameters:
+                canonical_decimal_string(self.parameters[key])
         return self
 
     @field_validator("client_idempotency_key")
