@@ -662,3 +662,84 @@ def test_stage3j_upgrade_preserves_history_and_downgrade_removes_only_new_tables
         assert connection.execute(
             "SELECT plan_id FROM validation_plans WHERE id = ?", ("plan-row-1",)
         ).fetchone()[0] == "vp_existing"
+
+
+def test_stage3l_upgrade_adds_nullable_experiment_binding_columns(
+    monkeypatch: Any, tmp_path: Path
+) -> None:
+    """The pre-registration binding is additive and indexed for bounded lookup."""
+    database = tmp_path / "fresh.sqlite"
+    _migrate(monkeypatch, database, "head")
+
+    with sqlite3.connect(database) as connection:
+        columns = {row[1] for row in connection.execute("PRAGMA table_info(experiments)")}
+        indexes = {
+            row[1]
+            for row in connection.execute("PRAGMA index_list(experiments)")
+            if row[1]
+        }
+
+    assert {
+        "hypothesis_id",
+        "hypothesis_version",
+        "hypothesis_definition_fingerprint",
+    } <= columns
+    assert "ix_experiments_hypothesis_version" in indexes
+
+
+def test_stage3l_upgrade_preserves_history_and_downgrade_removes_only_binding(
+    monkeypatch: Any, tmp_path: Path
+) -> None:
+    """Historical experiments gain null bindings; no row is backfilled."""
+    database = tmp_path / "existing.sqlite"
+    _migrate(monkeypatch, database, "20261129_0010")
+    with sqlite3.connect(database) as connection:
+        connection.execute(
+            "INSERT INTO experiments (id, strategy_name, symbol, timeframe, "
+            "period_start, period_end, initial_capital, configuration, "
+            "configuration_fingerprint, idempotency_key, status) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                "experiment-legacy",
+                "buy_and_hold",
+                "BTCUSDT",
+                "5m",
+                "2024-01-01T00:00:00+00:00",
+                "2024-01-02T00:00:00+00:00",
+                10000,
+                "{}",
+                "c" * 64,
+                "legacy-key",
+                "COMPLETED",
+            ),
+        )
+        connection.commit()
+
+    _migrate(monkeypatch, database, "head")
+    with sqlite3.connect(database) as connection:
+        row = connection.execute(
+            "SELECT strategy_name, hypothesis_id, hypothesis_version, "
+            "hypothesis_definition_fingerprint FROM experiments WHERE id = ?",
+            ("experiment-legacy",),
+        ).fetchone()
+    assert row == ("buy_and_hold", None, None, None)
+
+    monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{database}")
+    get_settings.cache_clear()
+    config = Config(str(VERSIONS_DIR.parents[1] / "alembic.ini"))
+    config.set_main_option("script_location", str(VERSIONS_DIR.parent))
+    try:
+        command.downgrade(config, "20261129_0010")
+    finally:
+        get_settings.cache_clear()
+
+    with sqlite3.connect(database) as connection:
+        columns = {row[1] for row in connection.execute("PRAGMA table_info(experiments)")}
+        assert connection.execute(
+            "SELECT strategy_name FROM experiments WHERE id = ?", ("experiment-legacy",)
+        ).fetchone()[0] == "buy_and_hold"
+    assert not {
+        "hypothesis_id",
+        "hypothesis_version",
+        "hypothesis_definition_fingerprint",
+    } & columns
