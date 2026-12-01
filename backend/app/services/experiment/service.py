@@ -27,6 +27,7 @@ from app.models.provenance import RunManifestRecord
 from app.repositories.backtest import BacktestRepository
 from app.repositories.evaluation import EvaluationReportRepository
 from app.repositories.experiment import ExperimentRepository
+from app.repositories.hypothesis import HypothesisRepository
 from app.repositories.provenance import RunManifestRepository
 from app.schemas.experiment import (
     ExperimentBatchItem,
@@ -125,6 +126,7 @@ class ExperimentOrchestrationService:
         self.reports = EvaluationReportRepository(session)
         self.runs = BacktestRepository(session)
         self.manifests = RunManifestRepository(session)
+        self.hypotheses = HypothesisRepository(session)
 
     # -- configuration and fingerprints ----------------------------------
 
@@ -140,6 +142,22 @@ class ExperimentOrchestrationService:
     def fingerprint(configuration: dict[str, Any]) -> str:
         raw = json.dumps(configuration, sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(raw.encode()).hexdigest()
+
+    async def resolve_hypothesis_binding(
+        self, request: ExperimentSubmission
+    ) -> str | None:
+        """Resolve the exact immutable hypothesis version named at creation.
+
+        This is a pre-registration traceability check only. Hypothesis status is
+        deliberately ignored: no lifecycle state is treated as execution
+        authorization or approval.
+        """
+        if request.hypothesis_id is None or request.hypothesis_version is None:
+            return None
+        version = await self.hypotheses.require_version(
+            request.hypothesis_id, request.hypothesis_version
+        )
+        return version.definition_fingerprint
 
     def idempotency_key(
         self,
@@ -215,6 +233,11 @@ class ExperimentOrchestrationService:
                 "initial_capital": str(request.initial_capital),
                 "accounting_currency": request.accounting_currency,
                 "parameters_fingerprint": canonical_digest(parameters),
+                "hypothesis": {
+                    "hypothesis_id": experiment.hypothesis_id,
+                    "hypothesis_version": experiment.hypothesis_version,
+                    "definition_fingerprint": experiment.hypothesis_definition_fingerprint,
+                },
             },
             execution={
                 "mode": result.run.mode,
@@ -280,6 +303,8 @@ class ExperimentOrchestrationService:
         configuration: dict[str, Any],
         stage: str,
         reason: str,
+        *,
+        hypothesis_fingerprint: str | None = None,
     ) -> ExperimentResult:
         fingerprint = configuration["configuration_fingerprint"]
         record = ExperimentRecord(
@@ -301,6 +326,9 @@ class ExperimentOrchestrationService:
                 request.client_idempotency_key,
                 replay=request.replay,
             ),
+            hypothesis_id=request.hypothesis_id,
+            hypothesis_version=request.hypothesis_version,
+            hypothesis_definition_fingerprint=hypothesis_fingerprint,
             status=REJECTED,
             notes=request.notes,
         )
@@ -340,6 +368,18 @@ class ExperimentOrchestrationService:
         config_fingerprint = self.fingerprint(configuration)
         configuration["configuration_fingerprint"] = config_fingerprint
 
+        # 0. Resolve pre-registration before touching candle data. Invalid,
+        # unavailable or mismatched versions reject the definition immediately.
+        try:
+            hypothesis_fingerprint = await self.resolve_hypothesis_binding(request)
+        except ValueError as error:
+            return await self._reject(
+                request,
+                configuration,
+                "hypothesis",
+                f"invalid hypothesis binding: {error}",
+            )
+
         # 1. Strategy registration and capability validation need the data
         # window size, so load the candle window first (bounded by request).
         try:
@@ -355,7 +395,11 @@ class ExperimentOrchestrationService:
             candles = selection.as_list()
         except Exception as error:
             return await self._reject(
-                request, configuration, "data", f"data verification failed: {error}"
+                request,
+                configuration,
+                "data",
+                f"data verification failed: {error}",
+                hypothesis_fingerprint=hypothesis_fingerprint,
             )
         if len(candles) < 2:
             return await self._reject(
@@ -364,12 +408,17 @@ class ExperimentOrchestrationService:
                 "data",
                 "not enough candles for the requested window: "
                 f"found {len(candles)}, need at least 2",
+                hypothesis_fingerprint=hypothesis_fingerprint,
             )
 
         dataset_version = dataset_fingerprint(candles)
         if request.strategy not in default_registry:
             return await self._reject(
-                request, configuration, "validation", f"unknown strategy {request.strategy!r}"
+                request,
+                configuration,
+                "validation",
+                f"unknown strategy {request.strategy!r}",
+                hypothesis_fingerprint=hypothesis_fingerprint,
             )
         strategy_identity_record = strategy_identity(request.strategy)
         strategy_version = strategy_identity_record.version
@@ -409,7 +458,11 @@ class ExperimentOrchestrationService:
             prepare_strategy(request.strategy, request.parameters, environment)
         except (CapabilityError, ConfigError, TypeError, ValueError) as error:
             return await self._reject(
-                request, configuration, "capability", str(error)
+                request,
+                configuration,
+                "capability",
+                str(error),
+                hypothesis_fingerprint=hypothesis_fingerprint,
             )
 
         record = ExperimentRecord(
@@ -425,6 +478,9 @@ class ExperimentOrchestrationService:
             configuration_fingerprint=config_fingerprint,
             idempotency_key=key,
             parent_experiment_id=parent_id,
+            hypothesis_id=request.hypothesis_id,
+            hypothesis_version=request.hypothesis_version,
+            hypothesis_definition_fingerprint=hypothesis_fingerprint,
             status=DRAFT,
             notes=request.notes,
         )

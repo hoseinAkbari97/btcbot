@@ -434,6 +434,9 @@ async def get_experiment_evaluation(
         experiment_id=record.id,
         report_id=report.id,
         report=report.report,
+        hypothesis_id=record.hypothesis_id,
+        hypothesis_version=record.hypothesis_version,
+        hypothesis_definition_fingerprint=record.hypothesis_definition_fingerprint,
     )
 
 
