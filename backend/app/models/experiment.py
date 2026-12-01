@@ -56,6 +56,11 @@ class ExperimentRecord(TimestampMixin, Base):
             "created_at",
         ),
         Index("ix_experiments_status_created", "status", "created_at"),
+        Index(
+            "ix_experiments_hypothesis_version",
+            "hypothesis_id",
+            "hypothesis_version",
+        ),
         UniqueConstraint("idempotency_key", name="uq_experiments_idempotency_key"),
     )
 
@@ -89,6 +94,15 @@ class ExperimentRecord(TimestampMixin, Base):
     #: A repeat submission of an identical definition points at the original.
     parent_experiment_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("experiments.id"), nullable=True
+    )
+
+    #: Optional pre-registration binding. It refers to one immutable hypothesis
+    #: version and is captured at submission time; lifecycle updates never edit
+    #: these columns. Historical experiments keep all three values null.
+    hypothesis_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    hypothesis_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    hypothesis_definition_fingerprint: Mapped[str | None] = mapped_column(
+        String(64), nullable=True
     )
 
     status: Mapped[str] = mapped_column(String(24), nullable=False, default="DRAFT")

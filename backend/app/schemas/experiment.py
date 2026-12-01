@@ -66,6 +66,13 @@ class ExperimentSubmission(BaseModel):
     evaluation: EvaluationSettings = Field(default_factory=EvaluationSettings)
     notes: str = Field(default="", max_length=2000)
 
+    #: Optional pre-registration binding. Both fields are required together;
+    #: the service resolves and stores the exact immutable version fingerprint.
+    hypothesis_id: str | None = Field(
+        default=None, pattern=r"^hy_[0-9a-f]{32}$", max_length=36
+    )
+    hypothesis_version: int | None = Field(default=None, ge=1, le=10_000)
+
     replay: bool = Field(
         default=False,
         description="Create a distinct repeat experiment instead of reusing the original",
@@ -117,6 +124,10 @@ class ExperimentSubmission(BaseModel):
     def check_period(self) -> ExperimentSubmission:
         if self.start >= self.end:
             raise ValueError("start must be before end")
+        if (self.hypothesis_id is None) != (self.hypothesis_version is None):
+            raise ValueError(
+                "hypothesis_id and hypothesis_version must be supplied together"
+            )
         return self
 
     @field_validator("client_idempotency_key")
@@ -174,6 +185,9 @@ class ExperimentRetrieval(BaseModel):
     configuration_fingerprint: str
     idempotency_key: str
     parent_experiment_id: str | None = None
+    hypothesis_id: str | None = None
+    hypothesis_version: int | None = None
+    hypothesis_definition_fingerprint: str | None = None
     status: str
     failure_stage: str | None = None
     failure_reason: str | None = None
@@ -205,6 +219,9 @@ class ExperimentStatusResponse(BaseModel):
     period_start: datetime
     period_end: datetime
     initial_capital: str
+    hypothesis_id: str | None = None
+    hypothesis_version: int | None = None
+    hypothesis_definition_fingerprint: str | None = None
     backtest_run_id: str | None = None
     evaluation_report_id: str | None = None
     failure_stage: str | None = None
@@ -227,6 +244,9 @@ class ExperimentEvaluationResponse(BaseModel):
     experiment_id: str
     report_id: str
     report: dict[str, Any]
+    hypothesis_id: str | None = None
+    hypothesis_version: int | None = None
+    hypothesis_definition_fingerprint: str | None = None
 
 
 class ExperimentCurvePointResponse(BaseModel):
