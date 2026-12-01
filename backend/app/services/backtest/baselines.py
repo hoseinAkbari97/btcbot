@@ -251,7 +251,27 @@ class DonchianBreakoutStrategy:
 # The controls enter the same registry any other strategy uses. Registering them
 # here rather than hard-coding a private lookup makes the registry the single
 # source of truth for the runner, the API, the CLI and the request schema.
-register_strategy("buy_and_hold", BuyAndHoldStrategy, description="unbracketed market baseline")
-register_strategy("random", RandomStrategy, description="seeded null hypothesis")
-register_strategy("sma_trend", SmaTrendStrategy, description="long-only moving-average trend")
-register_strategy("donchian_breakout", DonchianBreakoutStrategy, description="long-only breakout")
+register_strategy(
+    "buy_and_hold",
+    BuyAndHoldStrategy,
+    description="unbracketed market baseline",
+    decimal_parameters=frozenset({"allocation_fraction"}),
+)
+register_strategy(
+    "random",
+    RandomStrategy,
+    description="seeded null hypothesis",
+    decimal_parameters=frozenset({"risk_fraction"}),
+)
+register_strategy(
+    "sma_trend",
+    SmaTrendStrategy,
+    description="long-only moving-average trend",
+    decimal_parameters=frozenset({"risk_fraction", "atr_stop_multiple", "atr_target_multiple"}),
+)
+register_strategy(
+    "donchian_breakout",
+    DonchianBreakoutStrategy,
+    description="long-only breakout",
+    decimal_parameters=frozenset({"stop_fraction", "target_multiple", "risk_fraction"}),
+)
