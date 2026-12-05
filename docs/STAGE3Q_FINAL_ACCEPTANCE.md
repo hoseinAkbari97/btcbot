@@ -14,7 +14,7 @@ Technical readiness work is complete for this scope, but concrete prerequisites 
 | HEAD at review | `1bef6b276cf63687300351812b29b8d86ef7f2b9` |
 | origin/main at review | `1bef6b276cf63687300351812b29b8d86ef7f2b9` |
 | Worktree at review | clean |
-| Stage 3Q commit | the commit that adds this document; its hash is reported in the Stage 3Q completion message |
+| Stage 3Q docs commit | `bb1e710` (adds the two Stage 3Q documents) |
 | Alembic code head | `20261201_0011` (linear, single head) |
 
 ### Changed files
