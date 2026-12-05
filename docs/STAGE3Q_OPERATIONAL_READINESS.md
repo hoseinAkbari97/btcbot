@@ -128,7 +128,9 @@ The change is **legitimate**: Stage 3O commit `4cb5ae7` registered strategies wi
 
 ## 6. Implementation Changes
 
-**None.** No application code, schema, migration, test, configuration or governance file was modified. The four areas were resolved as follows:
+**No application code, schema, migration, configuration or governance change.** The four areas were resolved by verification, not by rebuilding. Stage 3Q did add one focused, read-only test module, `backend/tests/test_stage3q_operational_invariants.py`, that locks the reviewed invariants: no registration-only state or endpoint, deny-by-default authorization, hypothesis binding independent of lifecycle status, append-only hypothesis versions, PostgreSQL compose/settings agreement, and deterministic strategy source identity. The tests use SQLite in-memory or static inspection only; they start no service and access no market data.
+
+The four areas were resolved as follows:
 
 | Area | Outcome |
 | --- | --- |
