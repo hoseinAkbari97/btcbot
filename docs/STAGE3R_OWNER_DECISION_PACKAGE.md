@@ -381,4 +381,45 @@ research action. E2 does not imply B or D.
 
 **E response:** `E: [ ] E1   [ ] E2 (backup checked: ______)   [ ] E3`
 
+---
+
+## 2. Decision Dependencies
+
+The decisions are separate, but some depend on earlier outcomes:
+
+| Decision | Can be resolved independently? | Blocked or changed by |
+| --- | --- | --- |
+| **A** hypothesis approval | Yes | nothing |
+| **B** hypothesis record creation | No | A must be approved; E2 must have made the database current |
+| **C** registration-only | Yes | nothing; C2 creates separate future work |
+| **D** backtest execution | No | A, B, E2, explicit `max_candles`, and verified database data presence |
+| **E** PostgreSQL startup/migration | Yes | nothing |
+
+Recommended resolution order: **A → E → B → D**, with **C** resolved at any
+point. If A is rejected, B and D do not become applicable. If E is not
+authorized, B and D remain blocked. If C2 is selected, D still requires the
+current execute-on-submit path unless the separate registration-only project is
+completed, reviewed, and separately approved.
+
+---
+
+## 3. Boundaries That No Decision Can Override
+
+None of A–E authorizes any of the following:
+
+- validation, walk-forward, temporal validation, OOS, Gate 2, or Gate 5;
+- access to the reserved interval `[2024-07-01T00:00:00Z, 2026-09-01T00:00:00Z)`;
+- reading, scanning, decoding, or querying market data beyond the bounded run
+  explicitly authorized under D;
+- optimization, parameter search, automated discovery, or ML-based selection;
+- a second backtest, a replay, a batch, or a comparison run;
+- paper trading, live trading, exchange connectivity, or order submission;
+- changing strategy parameters, cost assumptions, thresholds, authorization
+  gates, or governance requirements;
+- rewriting historical research records or prior stage documents;
+- claiming profitability, edge, robustness, or deployment readiness.
+
+The existing research-only authorization gate remains deny-by-default, and no
+decision in this package changes it.
+
 <!-- APPEND -->
