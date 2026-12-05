@@ -167,4 +167,39 @@ During Stage 3S:
 Stage 3S changed documentation only. No application code, schema, migration,
 configuration, or database state was changed.
 
-<!-- APPEND -->
+---
+
+## 7. Required Owner Response
+
+Provide each decision explicitly. Do not combine them.
+
+```text
+A: [ ] approve exact H1/H0 and criteria   [ ] revise (specify)   [ ] decline
+B: [ ] authorize record creation           [ ] decline
+C: [ ] authorize separate implementation   [ ] not required     [ ] different design (specify)
+D: [ ] authorize exact BTCUSDT run with max_candles=30000   [ ] revise (specify)   [ ] decline
+E-start:   [ ] authorize PostgreSQL startup   [ ] decline
+E-migrate: [ ] authorize migration             [ ] decline
+```
+
+Decision D must also explicitly approve BTCUSDT as the research instrument and
+the stated outcome criteria. Decision E must be answered separately for startup
+and migration.
+
+---
+
+## 8. Final Status
+
+All five decisions remain unanswered:
+
+- **A** — hypothesis approval: missing
+- **B** — hypothesis record creation: missing
+- **C** — registration-only support: missing
+- **D** — backtest execution, `max_candles=30000`, BTCUSDT, and outcome criteria: missing
+- **E** — PostgreSQL startup and migration: missing
+
+No action was taken. The next step is the owner's explicit response. Stage 3S
+stops here and waits.
+
+DECISIONS MISSING — NO ACTION AUTHORIZED — WAITING FOR OWNER
+
