@@ -23,7 +23,11 @@ from app.core.config import Settings
 from app.main import create_app
 from app.models.hypothesis import HypothesisRecord
 from app.schemas.experiment import ExperimentSubmission
-from app.schemas.hypothesis_api import HypothesisCreateRequest
+from app.repositories.hypothesis import HypothesisConflictError
+from app.schemas.hypothesis_api import (
+    HypothesisCreateRequest,
+    HypothesisRevisionRequest,
+)
 from app.services.hypothesis.service import HypothesisService
 from app.services.provenance.strategy import strategy_identity
 from app.services.evaluation.config import EvaluationConfig
@@ -160,3 +164,38 @@ def test_declared_strategy_source_identity_is_stable_and_complete() -> None:
     assert first.source_sha256 == second.source_sha256
     assert first.source_unavailable_reason is None
     assert first.module and first.qualname
+
+
+@pytest.mark.asyncio
+async def test_hypothesis_versions_are_append_only_and_never_overwritten(
+    db_session: AsyncSession,
+) -> None:
+    """A revision appends version 2; version 1 keeps its original definition."""
+    service = HypothesisService(db_session)
+    request = HypothesisCreateRequest.model_validate(HYPOTHESIS_PAYLOAD)
+    parent = await service.create(request)
+    original_fingerprint = parent.latest_fingerprint
+    original_statement = HYPOTHESIS_PAYLOAD["statement"]
+
+    with pytest.raises(HypothesisConflictError):
+        await service.create(request)
+
+    revision_payload = dict(HYPOTHESIS_PAYLOAD)
+    revision_payload.pop("created_at", None)
+    revision_payload["change_rationale"] = "synthetic Stage 3Q revision"
+    revision_payload["statement"] = (
+        original_statement + " Revised for the immutable-version test."
+    )
+    updated, version = await service.revise(
+        parent.hypothesis_id,
+        HypothesisRevisionRequest.model_validate(revision_payload),
+    )
+    assert version == 2
+    assert updated.current_version == 2
+
+    versions = await service.repository.list_versions(parent.hypothesis_id)
+    assert [row.version for row in versions] == [1, 2]
+    assert versions[0].definition["statement"] == original_statement
+    assert versions[0].definition_fingerprint == original_fingerprint
+    assert versions[1].previous_fingerprint == original_fingerprint
+    assert versions[1].definition["statement"] != original_statement
