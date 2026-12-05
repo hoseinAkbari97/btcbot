@@ -1,8 +1,9 @@
 """Stage 3Q operational-readiness invariants.
 
 These are read-only assertions about the architecture Stage 3Q reviewed. They
-use no market data, start no database service, create no persistence records
-and execute no backtest. Each test locks one documented Stage 3Q finding so a
+use no market data, start no database service, touch no persistent database
+and execute no backtest; the two hypothesis tests write only to an ephemeral
+in-memory SQLite session. Each test locks one documented Stage 3Q finding so a
 later change cannot silently turn a readiness condition into an implicit
 capability.
 """
