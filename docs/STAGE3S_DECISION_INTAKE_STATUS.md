@@ -116,4 +116,17 @@ source, dataset-to-database identity, interval completeness, candle limit,
 strategy source identity, parameter serialization, cost assumptions, and
 accounting model before any execution.
 
+### 4.5 Decision E — PostgreSQL Startup and Migration
+
+| Item | Status |
+| --- | --- |
+| Authorize starting the existing PostgreSQL service | **not supplied** |
+| Authorize applying migrations to the persistent database | **not supplied** |
+| E1 / E2 / E3 selection | **none selected** |
+| Backup confirmation | **not supplied** |
+
+The two operations are separate. Stage 3S did not start the service, did not
+check or change the runtime schema, did not apply a migration, and did not
+connect to a persistent database. Decision E remains open.
+
 <!-- APPEND -->
