@@ -143,17 +143,30 @@ The four areas were resolved as follows:
 
 ## 7. Tests Run
 
-Single-worker, SQLite-only, no database service:
+Single-worker, SQLite-only, no database service, run as bounded groups:
 
 ```
 cd backend && ../.venv/bin/python -m pytest \
+  tests/test_stage3q_operational_invariants.py tests/test_hypothesis_core.py \
   tests/test_hypothesis_repository.py tests/test_hypothesis_api.py \
-  tests/test_hypothesis_core.py tests/test_experiment_hypothesis_binding.py \
+  tests/test_experiment_hypothesis_binding.py \
   -q -p no:cacheprovider
-→ 19 passed
+→ 25 passed
+
+../.venv/bin/python -m pytest tests/test_validation_authorization.py \
+  tests/test_evaluation_config.py tests/test_evaluation_service.py \
+  -q -p no:cacheprovider
+→ 45 passed
+
+../.venv/bin/python -m pytest tests/test_migrations.py -q -p no:cacheprovider
+→ 14 passed (isolated temporary SQLite databases only)
+
+../.venv/bin/python -m pytest tests/test_provenance_strategy.py \
+  tests/test_provenance_manifest.py -q -p no:cacheprovider
+→ 9 passed
 ```
 
-These cover immutable/versioned hypothesis records, append-only revisions, API creation/retrieval, and experiment-to-hypothesis binding. They do **not** exercise PostgreSQL. The remainder of the suite was not run because no code changed.
+Total: **93 passed**. These cover immutable/versioned hypothesis records, append-only revisions, API creation/retrieval, experiment-to-hypothesis binding, deny-by-default authorization and research-only evaluation defaults, migration/schema consistency against isolated temporary databases, and strategy provenance identity. They do **not** exercise PostgreSQL. The remainder of the suite was not run; no application code changed.
 
 ---
 
