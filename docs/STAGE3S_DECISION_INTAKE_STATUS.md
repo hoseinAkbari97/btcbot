@@ -24,4 +24,17 @@ records, does not start services, and does not execute an experiment.
 The intake base is the Stage 3R completion commit. Stage 3S documents are added
 after it in small increments; they do not change application behavior.
 
+---
+
+## 2. Stage 3R Document Integrity
+
+| Document | SHA-256 at intake | Last Stage 3R commit |
+| --- | --- | --- |
+| `docs/STAGE3R_OWNER_DECISION_PACKAGE.md` | `d8b9cfc474c235ce5278c3f7faef1ce6fa1442806fb48cffd4b2540633e8f2a2` | `fd8c1fe` |
+| `docs/STAGE3R_FINAL_REVIEW.md` | `b235dba86b3b13c6af2f142790fb44547094d1914a9d85e6e08fd2460f1de82c` | `1cfc316` |
+
+`git diff 1cfc316 -- <both documents>` returned exit 0, so both files at intake
+matched the completed Stage 3R review versions. No Stage 3R document was edited
+by Stage 3S.
+
 <!-- APPEND -->
