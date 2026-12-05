@@ -129,4 +129,21 @@ The two operations are separate. Stage 3S did not start the service, did not
 check or change the runtime schema, did not apply a migration, and did not
 connect to a persistent database. Decision E remains open.
 
+---
+
+## 5. Decision-to-Action Matrix
+
+**Authorized actions now: none.**
+
+| Decision | Action authorized | Action blocked | Prerequisite for future action |
+| --- | --- | --- | --- |
+| **A** | none | hypothesis approval | explicit A1, A2 changes, or A3 |
+| **B** | none | hypothesis record creation | A resolved, criterion set frozen, E migration current |
+| **C** | none | registration-only implementation | explicit C2 if implementation is wanted |
+| **D** | none | experiment registration or backtest | A, B, E, `max_candles=30000`, data/source verification, cost/accounting confirmation |
+| **E** | none | PostgreSQL startup and migration | separate startup approval and separate migration approval |
+
+No partial approval exists. A missing decision is treated as no authorization,
+not as consent.
+
 <!-- APPEND -->
