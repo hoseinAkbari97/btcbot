@@ -71,9 +71,9 @@ Total: **93 passed**. Only these groups were run. The wider suite was **not** ex
 
 ## 3. Database Verification Level
 
-- **Configuration:** verified by inspection (`docker-compose.yml`, `.env.example`, `app/core/config.py`, `alembic/env.py`).
-- **Alembic chain:** verified from migration files; head `20261201_0011`.
-- **Runtime:** **not verified.** No btcbot PostgreSQL instance was running, and none was started. No migration was applied, no connection attempted against production, and no record inserted. SQLite test results are not evidence of PostgreSQL readiness.
+- **Configuration:** verified by inspection (`docker-compose.yml`, `.env.example`, `app/core/config.py`, `alembic/env.py`). A static invariant test also asserts the image, credentials, `pg_isready` health check, named volume, port, backend `service_healthy` dependency, and host/container URL agreement. It does not connect to a database.
+- **Alembic chain:** verified with `alembic heads`; a single head `20261201_0011`. Migration tests applied the chain to isolated temporary SQLite files only.
+- **Runtime:** **not verified.** `docker ps` showed no btcbot PostgreSQL container, and none was started. No migration was applied to any persistent database, no connection attempted against production, and no record inserted. SQLite test results are not evidence of PostgreSQL readiness.
 
 ---
 
