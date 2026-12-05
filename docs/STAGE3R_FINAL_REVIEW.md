@@ -155,4 +155,69 @@ C1/C3 leaves D on the existing execute-on-submit path. C2 creates a separate
 implementation project and does not itself authorize D. The owner should not
 read C2 as an execution approval.
 
+---
+
+## 6. Decision Readiness
+
+| Decision | Package status | What the owner must supply |
+| --- | --- | --- |
+| **A — Hypothesis approval** | Ready for decision | A1, A2 with changes, or A3; include the criterion basis and BTCUSDT substitution decision |
+| **B — Hypothesis record creation** | Ready for decision, blocked by A and E | B1, B2, or B3 |
+| **C — Registration-only support** | Ready for decision | C1, C2, or C3; C2 is separate implementation work, not execution approval |
+| **D — Backtest execution** | Ready for decision, blocked by A, B, E, explicit `max_candles`, and database data verification | D1 with a `max_candles` value, D2 with changes, or D3 |
+| **E — PostgreSQL startup/migration** | Ready for decision | E1, E2 with backup confirmation, or E3 |
+
+No decision has been selected. The package does not imply approval of any
+option. The five decisions are independent and must be answered separately.
+
+---
+
+## 7. Verification Commands and Test Evidence
+
+### Repository and code checks
+
+| Check | Result |
+| --- | --- |
+| `git branch --show-current` | `main` |
+| `git rev-parse HEAD` / `origin/main` at review base | identical (`8526922…`) |
+| `git status --short` at review base | empty |
+| `sha256sum backend/app/services/backtest/baselines.py` | `6374b66e…` |
+| `strategy_identity("donchian_breakout").source_sha256` | `caff67ce…` |
+| `alembic heads` | `20261201_0011 (head)` |
+| Dataset manifest 1h entry | `52e9ce9b…`, 49,642 bars, 7 gaps, 14 missing |
+| PostgreSQL connection | not attempted; no btcbot service running |
+
+### Synthetic-fixture tests re-run
+
+Group 1 included the Stage 3Q invariant tests, hypothesis core/repository/API,
+hypothesis binding, and decimal canonicalization:
+
+```text
+cd backend && ../.venv/bin/python -m pytest \
+  tests/test_stage3q_operational_invariants.py tests/test_hypothesis_core.py \
+  tests/test_hypothesis_repository.py tests/test_hypothesis_api.py \
+  tests/test_experiment_hypothesis_binding.py tests/test_decimal_canonical.py \
+  -q -p no:cacheprovider -o addopts=""
+→ 50 passed
+```
+
+Group 2 included authorization, evaluation, migrations, and provenance:
+
+```text
+../.venv/bin/python -m pytest tests/test_validation_authorization.py \
+  tests/test_evaluation_config.py tests/test_evaluation_service.py \
+  tests/test_migrations.py tests/test_provenance_strategy.py \
+  tests/test_provenance_manifest.py \
+  -q -p no:cacheprovider -o addopts=""
+→ 68 passed
+```
+
+Total: **118 passed**. The Stage 3Q 93-test set is a subset; Stage 3R added the
+25 decimal tests to the same run. All tests used SQLite in-memory or isolated
+temporary SQLite files and synthetic fixtures. No test read market data, used a
+persistent database, started a service, or performed validation/OOS.
+
+The previously reported Stage 3Q result of 93 passed is consistent with this
+run. The wider suite was not executed because no application code changed.
+
 <!-- APPEND -->
