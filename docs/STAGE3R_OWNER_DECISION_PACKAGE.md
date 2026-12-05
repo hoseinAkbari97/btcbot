@@ -200,4 +200,117 @@ D.
 
 **C response:** `C: [ ] C1   [ ] C2   [ ] C3`
 
+---
+
+## D. Backtest Execution Authorization
+
+### D.1 Question
+
+Does the owner authorize exactly one fixed-parameter research backtest on the
+approved hypothesis, using the configuration below and no validation or OOS
+access?
+
+### D.2 Proposed request
+
+| Field | Proposed value |
+| --- | --- |
+| Endpoint | `POST /api/v1/experiments` (registers and executes in one request) |
+| Strategy | `donchian_breakout` |
+| Symbol | `BTCUSDT` |
+| Timeframe | `1h` |
+| Start | `2021-01-01T00:00:00Z` (inclusive) |
+| End | `2024-01-01T00:00:00Z` (exclusive) |
+| Initial capital | `100000000` |
+| Accounting currency | `USDT` |
+| `lookback` | `20` |
+| `exit_lookback` | `10` |
+| `stop_fraction` | canonical string `"0.02"` |
+| `target_multiple` | canonical string `"2"` |
+| `risk_fraction` | canonical string `"0.01"` |
+| `fee_rate` | `0.001` |
+| `spread_rate` | `0.0002` |
+| `slippage_rate` | `0.0001` |
+| `latency_bars` | `1` |
+| `cost_scale` | `1` |
+| `allow_short` | `false` |
+| Mode | `research` |
+| Risk limits | `null` (strategy/engine sizing path) |
+| Evaluation settings | defaults: 2,000 resamples, 0.95 confidence, seed 20,240,101, 30 minimum inference trades, method `3d.1` |
+| `hypothesis_id` / `hypothesis_version` | The exact values returned by B |
+| `replay` | `false` |
+| `max_candles` | **Not fixed by prior documents. Must be set explicitly by the owner.** |
+
+The fixed strategy parameters and costs above are unchanged from the prior
+proposal. Stage 3R does not alter them.
+
+### D.3 Blocking implementation detail: `max_candles`
+
+`ExperimentSubmission.max_candles` defaults to `5000`. The candle loader applies
+`ORDER BY open_time DESC ... LIMIT max_candles` and then reverses the rows, so a
+limit smaller than the number of stored bars selects the **most recent** rows in
+the requested interval and silently drops the earlier rows.
+
+For a three-year `1h` interval the expected bar count is `26,280` before any
+dataset gaps. With the default `max_candles=5000`, the run would cover only
+roughly the last 5,000 hours of the interval, not `[2021-01-01, 2024-01-01)`.
+
+Therefore D cannot be authorized as an exact full-interval run until the owner
+sets `max_candles` explicitly. The loader accepts up to `100,000`. Stage 3R
+recommends `30000` as a conservative operational value that covers the expected
+count, but the owner must confirm the value. This is an operational loading
+parameter, not a strategy parameter or a cost change.
+
+### D.4 Runtime data source caveat
+
+The experiment pipeline reads candles from the PostgreSQL market-data tables,
+not from `backend/data/datasets/BTCUSDT-1h-20210101-20260901.json`. The manifest
+SHA-256 identifies the dataset file, not the database rows. Before execution, the
+owner or operator must verify that the database actually contains the required
+BTCUSDT `1h` rows for the selected interval and that their provenance matches
+the intended dataset. Stage 3R did not query or read any market data.
+
+### D.5 Warm-up and boundary behavior
+
+- The strategy returns `HOLD` until at least `lookback + 1` = 21 bars exist.
+- The simple development path does not automatically exclude a warm-up window
+  from reported performance.
+- The engine force-closes any open position at the final close, so a
+  boundary-spanning trade can enter the reported result.
+- The owner should either accept this existing behavior explicitly or require
+  a reviewed change before execution. Stage 3R does not change it.
+
+### D.6 Expected outputs if authorized
+
+- One immutable experiment record with the frozen configuration and hypothesis
+  binding.
+- One backtest run with a dataset identity, strategy identity, cost assumptions,
+  and trade ledger.
+- One run manifest. For this strategy the manifest's runtime
+  `source_sha256` is expected to be the function-source hash
+  `caff67ce7bcf89a1f8e39fa31af4e1f322e8a91be44ec76feb0f6d242539745d`, while the
+  file-level SHA-256 of `baselines.py` is
+  `6374b66e450b6eb8c82f5f238d56cdd81b024629af2e0b069847922da6a960a2`. These
+  identify the same reviewed source at different granularity.
+- One evaluation report with reconciliation status.
+
+### D.7 Options
+
+- **D1 — Authorize exactly one run.** Authorize one `POST /api/v1/experiments`
+  request with the D.2 configuration after A, B, and E are resolved, the
+  database data presence is verified, and `max_candles` is set explicitly to a
+  full-interval-covering value (recommended `30000`).
+- **D2 — Authorize a modified run.** Specify the exact changed interval,
+  configuration, costs, or loading parameters. A modified definition is a new
+  decision and must not be treated as D1.
+- **D3 — Do not authorize execution.** No experiment request is sent.
+
+### D.8 Effect and limits
+
+D1 authorizes **one** research backtest only. It does not authorize validation,
+walk-forward, OOS, Gate 2, Gate 5, optimization, parameter search, a second
+replay, paper trading, live trading, exchange access, or any reserved-interval
+data access. It does not create a profitability or robustness claim.
+
+**D response:** `D: [ ] D1 (max_candles = ______)   [ ] D2 (changes: ______)   [ ] D3`
+
 <!-- APPEND -->
