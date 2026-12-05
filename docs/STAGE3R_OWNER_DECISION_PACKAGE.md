@@ -96,4 +96,57 @@ execute a backtest, or authorize validation/OOS access.
 
 **A response:** `A: [ ] A1   [ ] A2 (changes: ______)   [ ] A3`
 
+---
+
+## B. Hypothesis Record Creation
+
+### B.1 Question
+
+Does the owner authorize creating the immutable hypothesis record for the
+content approved under A, without creating an experiment or running a backtest?
+
+### B.2 Exact operation
+
+| Item | Value |
+| --- | --- |
+| Endpoint | `POST /api/v1/hypotheses` |
+| Payload | The approved A content, including at least one criterion |
+| Result | One stable `hypothesis_id` of the form `hy_<fingerprint[:32]>`, version `1`, and a definition fingerprint |
+| Immutability | Version 1 is frozen; later changes append a new version through `POST /api/v1/hypotheses/{id}/versions` |
+| Execution effect | None. This endpoint does not load candles, register an experiment, or call the backtest runner |
+| Database requirement | PostgreSQL running and migrated to head `20261201_0011` (decision E) |
+| Duplicate design | An identical design fingerprint resolves to the same hypothesis ID; a conflicting duplicate is rejected rather than silently duplicated |
+
+The record is a research artifact. Its existence is not an execution
+authorization, not a profitability claim, and not a lifecycle approval. The
+service deliberately ignores hypothesis lifecycle status when an experiment is
+later bound to the exact version.
+
+### B.3 Preconditions
+
+- Decision A is resolved with approved hypothesis text, market, criteria, and
+  evaluation intent.
+- Decision E has made PostgreSQL available and current, or the owner accepts
+  that this decision remains blocked until it is.
+- The exact record payload is frozen before submission; no field is edited
+  after creation.
+
+### B.4 Options
+
+- **B1 — Authorize creation now.** Create exactly one hypothesis record using
+  the A-approved payload. Record the returned ID, version, and fingerprint in
+  the decision log. Do not create an experiment.
+- **B2 — Defer creation.** Keep B blocked until A changes, the criterion set is
+  settled, or PostgreSQL is ready.
+- **B3 — Do not create a record.** No hypothesis record is written. Decision D
+  remains inapplicable because the proposed experiment would be unbound.
+
+### B.5 Effect and limits
+
+B authorizes a database write to the hypothesis tables only. It does not
+authorize `POST /api/v1/experiments`, any candle read, any backtest, any
+validation/OOS action, or any lifecycle transition beyond initial creation.
+
+**B response:** `B: [ ] B1   [ ] B2   [ ] B3`
+
 <!-- APPEND -->
