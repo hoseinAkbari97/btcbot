@@ -10,10 +10,12 @@ capability.
 from __future__ import annotations
 
 from app.main import create_app
+from app.services.evaluation.config import EvaluationConfig
 from app.services.experiment.service import (
     EXPERIMENT_STATES,
     ExperimentOrchestrationService,
 )
+from app.services.validation.authorization import AuthorizationGate
 
 
 def _experiment_routes() -> list[tuple[frozenset[str], str]]:
@@ -43,3 +45,18 @@ def test_registration_only_state_and_endpoint_are_absent() -> None:
     for _methods, path in routes:
         segments = {part.strip("{}") for part in path.split("/") if part}
         assert not (segments & forbidden_segments), path
+
+
+def test_execution_authorization_remains_deny_by_default() -> None:
+    """No partition role is authorized, and evaluation defaults to research."""
+    gate = AuthorizationGate()
+    for role in ("development", "validation", "test", "oos"):
+        missing = gate.authorize(role)
+        assert missing.allowed is False
+        assert missing.state == "unavailable"
+
+        invented = gate.authorize(role, "invented-token")
+        assert invented.allowed is False
+        assert invented.state == "not_authorized"
+
+    assert EvaluationConfig().allowed_modes == ("research",)
