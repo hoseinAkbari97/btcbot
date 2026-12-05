@@ -42,15 +42,30 @@ No application, schema, migration, configuration or governance file was modified
 
 ### Tests
 
+All runs were single-worker and SQLite-in-memory or static inspection only:
+
 ```
 cd backend && ../.venv/bin/python -m pytest \
+  tests/test_stage3q_operational_invariants.py tests/test_hypothesis_core.py \
   tests/test_hypothesis_repository.py tests/test_hypothesis_api.py \
-  tests/test_hypothesis_core.py tests/test_experiment_hypothesis_binding.py \
+  tests/test_experiment_hypothesis_binding.py \
   -q -p no:cacheprovider
-→ 19 passed in single-worker mode (SQLite in-memory)
+→ 25 passed
+
+../.venv/bin/python -m pytest tests/test_validation_authorization.py \
+  tests/test_evaluation_config.py tests/test_evaluation_service.py \
+  -q -p no:cacheprovider
+→ 45 passed
+
+../.venv/bin/python -m pytest tests/test_migrations.py -q -p no:cacheprovider
+→ 14 passed (temporary SQLite files only)
+
+../.venv/bin/python -m pytest tests/test_provenance_strategy.py \
+  tests/test_provenance_manifest.py -q -p no:cacheprovider
+→ 9 passed
 ```
 
-Only these four files were run. The wider suite was **not** executed, because no application code changed. No result in this document claims the full suite passed.
+Total: **93 passed**. Only these groups were run. The wider suite was **not** executed, because no application code changed. No result in this document claims the full suite passed.
 
 ---
 
