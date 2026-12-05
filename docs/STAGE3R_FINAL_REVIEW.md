@@ -64,4 +64,35 @@ The most consequential Stage 3P corrections are item 3 (the decimal blocker was
 fixed after Stage 3P) and item 4 (the file hash and the runtime source hash are
 different identifiers for the same reviewed source).
 
+---
+
+## 4. Stage 3Q and Current-Code Verification
+
+| Claim or invariant | Verification | Verdict |
+| --- | --- | --- |
+| Hypothesis records are immutable and versioned | `HypothesisDefinition` is frozen; version rows are unique on `(hypothesis_id, version)` and fingerprint; `create_revision()` requires `version == current_version + 1` and the previous fingerprint; only parent lifecycle status is mutable. | **Confirmed** |
+| Hypothesis API surface exists | `POST /api/v1/hypotheses`, `GET /api/v1/hypotheses`, `GET /api/v1/hypotheses/{id}`, `POST /{id}/versions`, `POST /{id}/links`, `POST /{id}/assessments`, `POST /{id}/transitions`. | **Confirmed** |
+| Experiment binding is traceability, not authorization | `ExperimentSubmission` requires `hypothesis_id` and `hypothesis_version` together; `resolve_hypothesis_binding()` records the exact fingerprint and ignores lifecycle status. | **Confirmed** |
+| No registration-only state or method | No `REGISTERED` state, no `register()` method, no registration/execute route; POST executes synchronously. | **Confirmed** |
+| No experiment update route | The experiment router exposes submit, batch, compare, list, detail, status, result, curves, evaluation, verification, and cancel. There is no `POST /api/v1/experiments/{id}` update route, despite the Stage 3O workflow description. | **Stage 3O description is inaccurate** |
+| Research-only evaluation default | `EvaluationConfig().allowed_modes == ("research",)`. | **Confirmed** |
+| Authorization gate is deny-by-default | `AuthorizationGate().authorize(role)` returns `allowed=False` for development, validation, test, and OOS roles; an invented token returns `not_authorized`. | **Confirmed** |
+| PostgreSQL configuration is internally consistent | Compose defines `postgres:16-alpine`, database/user/password `btcbot`, port `5432`, `pg_isready` health check, named volume, and backend `service_healthy` dependency. Application and `.env.example` agree on `postgresql+asyncpg://btcbot:btcbot@localhost:5432/btcbot`. | **Confirmed by inspection** |
+| Runtime PostgreSQL readiness | No btcbot PostgreSQL instance is running; no connection, revision check, migration, or row query was performed. SQLite tests are not PostgreSQL evidence. | **Not verified** |
+| Strategy identity is deterministic and source-derived | `strategy_identity()` hashes `inspect.getsource(factory)`, records module/qualname/version/contract, and leaves the hash null when source is unavailable. | **Confirmed; value differs from file hash** |
+| Decimal transport is deterministic | Canonical strings are validated before conversion; `donchian_breakout` declares the three decimal parameters; the adapter converts them to `Decimal` before construction. | **Confirmed** |
+
+### Stage 3O document correction
+
+`docs/STAGE3O_REGISTRATION_READINESS.md` contains two claims that the current
+code does not support:
+
+1. It says `POST /api/v1/experiments` creates a `DRAFT` record without loading
+   candles or executing. The current `submit()` path loads candles and executes.
+2. It describes a `POST /api/v1/experiments/{id}` update step. No such route
+   exists.
+
+Stage 3P corrected the first claim. Stage 3R records both corrections here. The
+Stage 3O document remains a historical record and is not rewritten.
+
 <!-- APPEND -->
