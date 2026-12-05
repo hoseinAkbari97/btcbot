@@ -25,6 +25,7 @@ from app.models.hypothesis import HypothesisRecord
 from app.schemas.experiment import ExperimentSubmission
 from app.schemas.hypothesis_api import HypothesisCreateRequest
 from app.services.hypothesis.service import HypothesisService
+from app.services.provenance.strategy import strategy_identity
 from app.services.evaluation.config import EvaluationConfig
 from app.services.experiment.service import (
     EXPERIMENT_STATES,
@@ -147,3 +148,15 @@ def test_postgres_compose_configuration_matches_runtime_settings() -> None:
         Settings().database_url
         == "postgresql+asyncpg://btcbot:btcbot@localhost:5432/btcbot"
     )
+
+
+def test_declared_strategy_source_identity_is_stable_and_complete() -> None:
+    """The March-3O source change is captured, not hard-coded, at read time."""
+    first = strategy_identity("buy_and_hold")
+    second = strategy_identity("buy_and_hold")
+
+    assert first.source_sha256 is not None
+    assert len(first.source_sha256) == 64
+    assert first.source_sha256 == second.source_sha256
+    assert first.source_unavailable_reason is None
+    assert first.module and first.qualname
