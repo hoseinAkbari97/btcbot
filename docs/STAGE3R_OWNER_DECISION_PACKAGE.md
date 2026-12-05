@@ -422,4 +422,48 @@ None of A–E authorizes any of the following:
 The existing research-only authorization gate remains deny-by-default, and no
 decision in this package changes it.
 
-<!-- APPEND -->
+---
+
+## 4. Owner Response Template
+
+Return all five lines. They are independent; do not combine them into a single
+approval.
+
+```text
+A: [ ] A1   [ ] A2 (changes: ______)   [ ] A3
+B: [ ] B1   [ ] B2   [ ] B3
+C: [ ] C1   [ ] C2   [ ] C3
+D: [ ] D1 (max_candles = ______)   [ ] D2 (changes: ______)   [ ] D3
+E: [ ] E1   [ ] E2 (backup checked: ______)   [ ] E3
+
+Additional instructions:
+```
+
+A valid approval must identify the selected option for each decision. A reply
+that only says "approved", "go ahead", or "proceed" does not resolve A–E and
+must not be treated as authorization for any operation.
+
+---
+
+## 5. Attestation
+
+Stage 3R prepared this package by reading governance documents, inspecting the
+current code, and running synthetic-fixture tests. During Stage 3R:
+
+- no hypothesis record was created;
+- no experiment was registered, submitted, or executed;
+- no backtest, validation, walk-forward, OOS, Gate 2, or Gate 5 operation was
+  performed against market data;
+- no market-data file, dataset, database candle table, or reserved interval was
+  read, scanned, decoded, or queried;
+- no PostgreSQL service was started, stopped, reset, or migrated;
+- no strategy parameter, cost assumption, threshold, or authorization gate was
+  changed;
+- no paper or live trading was enabled.
+
+The package is ready for the owner's five separate decisions. It is not an
+authorization, and it is not evidence of profitability, edge, or readiness for
+deployment.
+
+**AWAITING OWNER DECISIONS — NOTHING AUTHORIZED — NOTHING EXECUTED**
+
