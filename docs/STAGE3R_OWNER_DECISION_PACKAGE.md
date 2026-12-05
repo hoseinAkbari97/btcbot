@@ -313,4 +313,72 @@ data access. It does not create a profitability or robustness claim.
 
 **D response:** `D: [ ] D1 (max_candles = ______)   [ ] D2 (changes: ______)   [ ] D3`
 
+---
+
+## E. PostgreSQL Startup and Migration
+
+### E.1 Question
+
+Does the owner authorize starting the btcbot PostgreSQL service and applying the
+migration chain so hypothesis and experiment records can be persisted?
+
+### E.2 Verified current state
+
+| Item | Value |
+| --- | --- |
+| Compose service | `postgres:16-alpine`, database/user/password `btcbot`, port `5432`, named volume `postgres_data`, `pg_isready` health check |
+| Backend dependency | `depends_on: postgres: condition: service_healthy` |
+| Application default | `postgresql+asyncpg://btcbot:btcbot@localhost:5432/btcbot` |
+| `.env.example` | matches the application default |
+| Alembic code head | `20261201_0011` (single linear head) |
+| Running btcbot PostgreSQL | none observed |
+| Runtime database revision | not verified |
+| Test database | `sqlite+aiosqlite:///:memory:` only; not evidence of PostgreSQL readiness |
+
+### E.3 Exact owner procedure
+
+```bash
+cd /home/hakbari/projects/btcbot
+docker compose up -d postgres
+docker compose ps postgres          # expect "healthy"
+```
+
+Apply the migration chain once, after confirming the target database is the
+intended one:
+
+```bash
+cd /home/hakbari/projects/btcbot/backend
+DATABASE_URL='postgresql+asyncpg://btcbot:btcbot@localhost:5432/btcbot' \
+  ../.venv/bin/alembic upgrade head
+```
+
+The Stage 3Q document also showed `docker compose exec backend alembic upgrade
+head`. That form only works when the `backend` container is already running.
+Starting only `postgres` does not start `backend`, so the host command above (or
+an explicitly started backend container) is the reliable path.
+
+**Persistent-database warning:** If the target volume already contains a
+database that matters, take a backup before `alembic upgrade head`. Stage 3R
+neither starts the service nor applies any migration.
+
+### E.4 Options
+
+- **E1 — Start PostgreSQL only.** Start the service and confirm `healthy`.
+  Do not apply migrations. B and D remain blocked unless the runtime revision
+  is separately verified as current.
+- **E2 — Start PostgreSQL and apply migrations.** Start the service and run
+  `alembic upgrade head` once, after the backup check. This satisfies the
+  database prerequisite for B and D, but does not itself create a hypothesis or
+  authorize an experiment.
+- **E3 — Do not start PostgreSQL.** No service is started, no migration is
+  applied, and B and D remain blocked.
+
+### E.5 Effect and limits
+
+E authorizes operational database work only. It does not create a hypothesis
+record, register or execute an experiment, read market data, or authorize any
+research action. E2 does not imply B or D.
+
+**E response:** `E: [ ] E1   [ ] E2 (backup checked: ______)   [ ] E3`
+
 <!-- APPEND -->
