@@ -95,4 +95,64 @@ code does not support:
 Stage 3P corrected the first claim. Stage 3R records both corrections here. The
 Stage 3O document remains a historical record and is not rewritten.
 
+---
+
+## 5. Findings Requiring Owner Attention
+
+### F1 — `max_candles` would truncate the proposed interval
+
+`ExperimentSubmission.max_candles` defaults to `5000`. The loader orders the
+bounded window by `open_time DESC`, applies `LIMIT max_candles`, then reverses
+the result. A value smaller than the number of stored bars therefore selects the
+most recent rows and drops the earlier part of the interval.
+
+The proposed interval is three years, or 26,280 hourly bars before gaps. With
+the default 5,000, the run would not cover `[2021-01-01, 2024-01-01)`. The owner
+must set `max_candles` explicitly before decision D can authorize the intended
+full-interval run. Stage 3R recommends `30000` as an operational value, not a
+strategy change.
+
+### F2 — The runtime source is the database, not the dataset JSON
+
+The experiment path reads candles through `MarketDataRepository.list_candles()`
+from the database. The dataset file and its manifest identify a file; they do
+not prove that the database contains the same rows. The owner must verify
+database data presence and provenance for the selected interval before D.
+
+### F3 — Two strategy source identifiers exist
+
+- File-level SHA-256 of `backend/app/services/backtest/baselines.py`:
+  `6374b66e450b6eb8c82f5f238d56cdd81b024629af2e0b069847922da6a960a2`.
+- Runtime `strategy_identity().source_sha256` for `donchian_breakout`:
+  `caff67ce7bcf89a1f8e39fa31af4e1f322e8a91be44ec76feb0f6d242539745d`.
+
+The manifest records the second value because it hashes the strategy source
+captured by `inspect.getsource()`. Any authorization packet or review should
+label which identifier it means rather than treating them as interchangeable.
+
+### F4 — Stage 3O's registration-only claim is false
+
+The code has no freeze-only registration path and no experiment update route.
+The owner should not rely on the Stage 3O workflow when deciding C or D.
+
+### F5 — The BTCUSDT substitution is still unapproved
+
+The original Stage 3K hypothesis named BTC/IRT. Stage 3N selected BTCUSDT as the
+available market. The hypothesis statement was changed to BTCUSDT, but the owner
+has not explicitly approved the instrument substitution. Decision A includes
+that approval.
+
+### F6 — A criterion set must be frozen with the hypothesis
+
+The hypothesis schema requires at least one criterion. Prior documents propose
+a `>= 30` closed-trade interpretability floor and a positive mean net `R`
+reading, but these are not owner-approved thresholds. Decision A must settle the
+criterion content before B can create a valid record.
+
+### F7 — Registration-only is not a prerequisite for D unless the owner says so
+
+C1/C3 leaves D on the existing execute-on-submit path. C2 creates a separate
+implementation project and does not itself authorize D. The owner should not
+read C2 as an execution approval.
+
 <!-- APPEND -->
