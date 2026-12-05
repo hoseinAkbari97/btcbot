@@ -185,6 +185,7 @@ option. The five decisions are independent and must be answered separately.
 | `strategy_identity("donchian_breakout").source_sha256` | `caff67ce…` |
 | `alembic heads` | `20261201_0011 (head)` |
 | Dataset manifest 1h entry | `52e9ce9b…`, 49,642 bars, 7 gaps, 14 missing |
+| `docker ps` | no btcbot PostgreSQL container; unrelated containers only |
 | PostgreSQL connection | not attempted; no btcbot service running |
 
 ### Synthetic-fixture tests re-run
