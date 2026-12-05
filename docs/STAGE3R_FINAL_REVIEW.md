@@ -262,4 +262,23 @@ These are owner-side or runtime items, not claims that Stage 3R proved:
    and the explicit `max_candles` value.
 5. The owner's choice on registration-only support and database startup.
 
-<!-- APPEND -->
+---
+
+## 9. Final Decision
+
+Stage 3R verified the Stage 3P and Stage 3Q claims against the current code,
+corrected the stale decimal blocker and the inaccurate Stage 3O registration-only
+description, identified the file-hash versus runtime source-hash distinction,
+and found the `max_candles` truncation issue before any execution.
+
+The owner decision package is complete and internally consistent. The five
+decisions are separately stated and separately answerable. Execution is still
+**not authorized**: decision D remains blocked by the unresolved owner choices,
+the explicit `max_candles` value, PostgreSQL readiness, and database data
+verification.
+
+This review does not authorize any operation and does not itself select any
+option. It is ready for the owner's five separate decisions.
+
+READY FOR OWNER DECISIONS
+
