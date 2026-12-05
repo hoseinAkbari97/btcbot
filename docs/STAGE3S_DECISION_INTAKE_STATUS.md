@@ -55,4 +55,21 @@ message defined the intake procedure but did not select any option.
 No decision is inferred from another decision. No decision is inferred from the
 instruction to "continue."
 
+---
+
+## 4. Decision Detail
+
+### 4.1 Decision A — Hypothesis Approval
+
+| Item | Status |
+| --- | --- |
+| Exact H1/H0 approval | **not supplied** |
+| BTCUSDT instrument substitution approval | **not supplied** |
+| Outcome criteria approval | **not supplied** |
+| A1 / A2 / A3 selection | **none selected** |
+
+Stage 3R requires an explicit A1, A2 with specific changes, or A3. None was
+stated. Decision A remains open. B and D remain blocked because they depend on
+A.
+
 <!-- APPEND -->
