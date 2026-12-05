@@ -15,6 +15,7 @@ Technical readiness work is complete for this scope, but concrete prerequisites 
 | origin/main at review | `1bef6b276cf63687300351812b29b8d86ef7f2b9` |
 | Worktree at review | clean |
 | Stage 3Q docs commit | `bb1e710` (adds the two Stage 3Q documents) |
+| Verified test state | `4b6ea87` (last test commit before the acceptance update) |
 | Alembic code head | `20261201_0011` (linear, single head) |
 
 ### Changed files
