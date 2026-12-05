@@ -97,4 +97,23 @@ Registration-only remains **absent** in the current code. Stage 3S did not claim
 it is supported, did not implement it, and did not open an experiment path.
 Decision C remains open.
 
+### 4.4 Decision D — Backtest Execution
+
+| Item | Status |
+| --- | --- |
+| Explicit authorization for the exact BTCUSDT run | **not supplied** |
+| Explicit `max_candles=30000` approval | **not supplied** |
+| BTCUSDT instrument approval | **not supplied** |
+| Outcome criteria approval | **not supplied** |
+| D1 / D2 / D3 selection | **none selected** |
+
+No experiment was registered or executed. A or B does not imply D. Decision D
+remains open and blocked by A, B, E, the explicit `max_candles` value, and the
+database/data-presence prerequisites in Stage 3R.
+
+Even if D is later approved, Stage 3S must first verify the configured candle
+source, dataset-to-database identity, interval completeness, candle limit,
+strategy source identity, parameter serialization, cost assumptions, and
+accounting model before any execution.
+
 <!-- APPEND -->
