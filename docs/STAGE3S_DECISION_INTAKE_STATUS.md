@@ -84,4 +84,17 @@ A.
 No hypothesis record was created. The supported API was not called. Decision B
 remains open and blocked by A and by the database prerequisite in E.
 
+### 4.3 Decision C — Registration-Only Support
+
+| Item | Status |
+| --- | --- |
+| C1 / C2 / C3 selection | **none selected** |
+| Separate implementation authorized | **no** |
+| Registration-only declared unnecessary | **no** |
+| Different design requested | **not supplied** |
+
+Registration-only remains **absent** in the current code. Stage 3S did not claim
+it is supported, did not implement it, and did not open an experiment path.
+Decision C remains open.
+
 <!-- APPEND -->
