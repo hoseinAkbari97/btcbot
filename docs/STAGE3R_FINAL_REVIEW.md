@@ -220,4 +220,46 @@ persistent database, started a service, or performed validation/OOS.
 The previously reported Stage 3Q result of 93 passed is consistent with this
 run. The wider suite was not executed because no application code changed.
 
+---
+
+## 8. Changes and Boundaries
+
+### Files added by Stage 3R
+
+- `docs/STAGE3R_OWNER_DECISION_PACKAGE.md` — the five separate owner decisions.
+- `docs/STAGE3R_FINAL_REVIEW.md` — this verification and readiness review.
+
+No application code, schema, migration, configuration, test behavior, strategy
+parameter, cost assumption, threshold, or authorization gate was changed. No
+historical document was rewritten.
+
+### Explicit confirmations
+
+During Stage 3R:
+
+- no hypothesis record was created;
+- no experiment was registered, submitted, or executed;
+- no backtest, validation, walk-forward, OOS, Gate 2, or Gate 5 operation was
+  performed against market data;
+- no market-data file, dataset, database candle table, or reserved interval was
+  read, scanned, decoded, or queried;
+- no PostgreSQL service was started, stopped, reset, or migrated;
+- no paper or live trading was enabled;
+- no strategy parameter, cost assumption, threshold, or authorization gate was
+  changed;
+- no profitability, edge, robustness, or deployment claim was made.
+
+### Residual unverified items
+
+These are owner-side or runtime items, not claims that Stage 3R proved:
+
+1. The runtime PostgreSQL revision and schema state.
+2. The presence, identity, and provenance of the BTCUSDT `1h` rows in the
+   database for the selected interval.
+3. The exact number and location of dataset gaps inside the selected interval,
+   which would require reading the data.
+4. The owner's approval of the hypothesis, BTCUSDT substitution, criteria, costs,
+   and the explicit `max_candles` value.
+5. The owner's choice on registration-only support and database startup.
+
 <!-- APPEND -->
