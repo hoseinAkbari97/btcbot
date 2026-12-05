@@ -72,4 +72,16 @@ Stage 3R requires an explicit A1, A2 with specific changes, or A3. None was
 stated. Decision A remains open. B and D remain blocked because they depend on
 A.
 
+### 4.2 Decision B — Hypothesis Record Creation
+
+| Item | Status |
+| --- | --- |
+| Authorization to create the immutable record | **not supplied** |
+| B1 / B2 / B3 selection | **none selected** |
+| Exact criterion payload | **not approved** |
+| PostgreSQL prerequisite | **not satisfied** |
+
+No hypothesis record was created. The supported API was not called. Decision B
+remains open and blocked by A and by the database prerequisite in E.
+
 <!-- APPEND -->
