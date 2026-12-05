@@ -11,12 +11,15 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
+import yaml
 from hypothesis_helpers import HYPOTHESIS_PAYLOAD
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import Settings
 from app.main import create_app
 from app.models.hypothesis import HypothesisRecord
 from app.schemas.experiment import ExperimentSubmission
@@ -117,3 +120,30 @@ async def test_hypothesis_binding_does_not_treat_status_as_authorization(
     gate = AuthorizationGate()
     assert gate.authorize("development").allowed is False
     assert gate.authorize("oos").allowed is False
+
+
+def test_postgres_compose_configuration_matches_runtime_settings() -> None:
+    """Stage 3Q found the PostgreSQL configuration sound; keep it coherent."""
+    root = Path(__file__).resolve().parents[2]
+    compose = yaml.safe_load((root / "docker-compose.yml").read_text())
+    service = compose["services"]["postgres"]
+
+    assert service["image"] == "postgres:16-alpine"
+    assert service["environment"] == {
+        "POSTGRES_DB": "btcbot",
+        "POSTGRES_USER": "btcbot",
+        "POSTGRES_PASSWORD": "btcbot",
+    }
+    assert "postgres_data:/var/lib/postgresql/data" in service["volumes"]
+    assert "postgres_data" in compose["volumes"]
+    assert service["ports"] == ["5432:5432"]
+    assert "pg_isready -U btcbot -d btcbot" in " ".join(service["healthcheck"]["test"])
+
+    backend = compose["services"]["backend"]
+    assert backend["depends_on"]["postgres"]["condition"] == "service_healthy"
+    assert "btcbot:btcbot@postgres:5432/btcbot" in backend["environment"]["DATABASE_URL"]
+
+    assert (
+        Settings().database_url
+        == "postgresql+asyncpg://btcbot:btcbot@localhost:5432/btcbot"
+    )
