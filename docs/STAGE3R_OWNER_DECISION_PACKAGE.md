@@ -149,4 +149,55 @@ validation/OOS action, or any lifecycle transition beyond initial creation.
 
 **B response:** `B: [ ] B1   [ ] B2   [ ] B3`
 
+---
+
+## C. Registration-Only Support
+
+### C.1 Question
+
+Does the owner require a registration-only capability, or does the owner accept
+the current execute-on-submit experiment model?
+
+### C.2 Verified current state
+
+Registration-only is **not available**:
+
+- `EXPERIMENT_STATES` contains no `REGISTERED` state.
+- `ExperimentOrchestrationService` has no `register()` method.
+- `POST /api/v1/experiments` is documented and implemented as "Validate,
+  execute and evaluate one immutable experiment definition."
+- `submit()` loads candles, computes the dataset identity, calls
+  `run_backtest(...)`, persists a run, and evaluates it in the same request.
+- A rejected submission still persists an `ExperimentRecord` with
+  `status=REJECTED`; even that path does not freeze a definition without
+  attempting validation and data access.
+
+`docs/STAGE3O_REGISTRATION_READINESS.md` claimed that `POST /api/v1/experiments`
+created a `DRAFT` record without executing. That claim is inaccurate for the
+current code. Stage 3P corrected it, Stage 3Q re-confirmed the correction, and
+Stage 3R re-verifies it.
+
+### C.3 Options
+
+- **C1 — No registration-only capability required.** Accept the current model:
+  the single approved execution under D would register and execute in one
+  request. There is no separate freeze step to inspect before execution.
+- **C2 — Require registration-only support.** Authorize separate future
+  implementation work to add a freeze-only lifecycle and a distinct execution
+  action. This decision authorizes **design and implementation only**; it does
+  not authorize any experiment submission or backtest, and it does not approve
+  D. A new lifecycle state, endpoint, authorization gate, migrations, and tests
+  would need their own review.
+- **C3 — Reject registration-only work.** Do not add the capability. If D is
+  later approved, it must use the existing execute-on-submit path, unless the
+  owner chooses C2 first.
+
+### C.4 Effect and limits
+
+C is independent of A and B. C2 does not make D available immediately; it
+creates a separate implementation project. C1 or C3 does not itself authorize
+D.
+
+**C response:** `C: [ ] C1   [ ] C2   [ ] C3`
+
 <!-- APPEND -->
