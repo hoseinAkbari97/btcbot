@@ -20,10 +20,11 @@ Technical readiness work is complete for this scope, but concrete prerequisites 
 
 ### Changed files
 
-- `docs/STAGE3Q_OPERATIONAL_READINESS.md` (new)
-- `docs/STAGE3Q_FINAL_ACCEPTANCE.md` (new)
+- `docs/STAGE3Q_OPERATIONAL_READINESS.md` (new; updated with test evidence)
+- `docs/STAGE3Q_FINAL_ACCEPTANCE.md` (new; updated with test evidence)
+- `backend/tests/test_stage3q_operational_invariants.py` (new, read-only invariant tests)
 
-No other file was modified.
+No application, schema, migration, configuration or governance file was modified.
 
 ---
 
