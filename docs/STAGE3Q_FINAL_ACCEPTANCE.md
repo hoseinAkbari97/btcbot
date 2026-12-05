@@ -82,7 +82,7 @@ Total: **93 passed**. Only these groups were run. The wider suite was **not** ex
 - Validation/OOS authorization remains deny-by-default; `app/services/evaluation/config.py` keeps `allowed_modes = ("research",)`. No gate was modified.
 - Hypothesis creation and experiment binding do not grant authorization; `resolve_hypothesis_binding()` ignores lifecycle status.
 - No endpoint creates a run without going through `submit()` → `run_backtest()`; no execution bypass was introduced.
-- No registration-only path exists; the design recommendation in Stage 3Q is documentation, not implemented capability.
+- No registration-only path exists; the design recommendation in Stage 3Q is documentation, not implemented capability. A read-only invariant test asserts there is no `REGISTERED` state, no `register` service method, and no registration/execute route, and it pins the expected experiment POST surface.
 - The Stage 3P owner decision remains open; this document does not imply approval.
 
 ### Confirmation
