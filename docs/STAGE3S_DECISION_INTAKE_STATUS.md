@@ -146,4 +146,25 @@ connect to a persistent database. Decision E remains open.
 No partial approval exists. A missing decision is treated as no authorization,
 not as consent.
 
+---
+
+## 6. No-Action Attestation
+
+During Stage 3S:
+
+- no hypothesis record was created;
+- no experiment was registered or submitted;
+- no backtest was executed;
+- no market-data file, dataset, database candle table, or reserved data was
+  read, scanned, decoded, or queried;
+- no validation, walk-forward, or OOS analysis was run;
+- no persistent service was started or stopped;
+- no persistent database migration was applied;
+- no strategy parameter, cost assumption, threshold, or authorization gate was
+  changed;
+- no paper trading, exchange access, or live trading was enabled.
+
+Stage 3S changed documentation only. No application code, schema, migration,
+configuration, or database state was changed.
+
 <!-- APPEND -->
