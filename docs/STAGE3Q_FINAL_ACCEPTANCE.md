@@ -91,7 +91,7 @@ It is confirmed that during Stage 3Q:
 
 - no hypothesis record was created;
 - no experiment was registered;
-- no backtest, validation, walk-forward, OOS, Gate 2 or Gate 5 was executed;
+- no experiment or research backtest, validation, walk-forward, OOS, Gate 2 or Gate 5 was executed; the only strategy execution occurred inside existing synthetic-fixture unit tests in ephemeral in-memory SQLite, never against market data;
 - no market-data file or dataset was read, decoded, scanned or queried;
 - no reserved data interval was accessed;
 - no database service was started, stopped, reset or migrated;
