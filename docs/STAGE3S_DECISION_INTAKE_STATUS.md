@@ -37,4 +37,22 @@ after it in small increments; they do not change application behavior.
 matched the completed Stage 3R review versions. No Stage 3R document was edited
 by Stage 3S.
 
+---
+
+## 3. Decision Intake Summary
+
+No explicit A–E decision was present in the Stage 3S instruction message. The
+message defined the intake procedure but did not select any option.
+
+| Decision | Required input | Intake status | Action taken |
+| --- | --- | --- | --- |
+| **A** — hypothesis approval | Approve the exact H1/H0 and criteria, request revisions, or decline | **MISSING** | none |
+| **B** — hypothesis record creation | Authorize or decline creation through the supported API | **MISSING** | none |
+| **C** — registration-only support | Authorize separate implementation, decide it is not required, or request another design | **MISSING** | none |
+| **D** — backtest execution | Authorize or decline the exact BTCUSDT run with `max_candles=30000` and outcome criteria | **MISSING** | none |
+| **E** — PostgreSQL startup and migration | Separately authorize or decline startup and migration | **MISSING** | none |
+
+No decision is inferred from another decision. No decision is inferred from the
+instruction to "continue."
+
 <!-- APPEND -->
