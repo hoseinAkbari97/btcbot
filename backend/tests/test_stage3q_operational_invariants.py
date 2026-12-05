@@ -22,19 +22,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings
 from app.main import create_app
 from app.models.hypothesis import HypothesisRecord
-from app.schemas.experiment import ExperimentSubmission
 from app.repositories.hypothesis import HypothesisConflictError
+from app.schemas.experiment import ExperimentSubmission
 from app.schemas.hypothesis_api import (
     HypothesisCreateRequest,
     HypothesisRevisionRequest,
 )
-from app.services.hypothesis.service import HypothesisService
-from app.services.provenance.strategy import strategy_identity
 from app.services.evaluation.config import EvaluationConfig
 from app.services.experiment.service import (
     EXPERIMENT_STATES,
     ExperimentOrchestrationService,
 )
+from app.services.hypothesis.service import HypothesisService
+from app.services.provenance.strategy import strategy_identity
 from app.services.validation.authorization import AuthorizationGate
 
 
