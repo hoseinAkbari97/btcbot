@@ -550,3 +550,74 @@ database, which was out of scope.
 The loader would accept an incomplete or duplicated window and label it with a
 valid `DatasetIdentity`. The identity proves *what was consumed*, not that the
 window was complete.
+
+---
+
+## 8. Reserved-Data and Out-of-Sample Enforcement
+
+### 8.1 Recorded governance boundaries
+
+Stage 3N records two half-open intervals:
+
+| Interval | Bounds | Status |
+| --- | --- | --- |
+| Authorized development | `[2021-01-01T00:00:00Z, 2024-07-01T00:00:00Z)` | available for development |
+| Reserved / restricted | `[2024-07-01T00:00:00Z, 2026-09-01T00:00:00Z)` | holdout; requires separate authorization |
+
+The proposed experiment interval `[2021-01-01T00:00:00Z, 2024-01-01T00:00:00Z)`
+ends six months before the reserved boundary. It is therefore fully inside the
+development interval and intersects nothing reserved. That is an arithmetic and
+governance fact; it is not enforced by the experiment code.
+
+### 8.2 The experiment path has no interval guard
+
+The submission schema validates only that `start < end` and that both are
+timezone-aware. It has no lower bound, no upper bound, and no comparison with
+the development or reserved intervals. `submit()` passes `request.start` and
+`request.end` straight to the candle loader.
+
+The execution mode does not help:
+
+- `ExperimentSubmission.mode` is `Literal["research"]`, so a caller cannot even
+  request a different mode string;
+- `submit()` calls `run_backtest(..., mode=RunMode.RESEARCH)` unconditionally, so
+  execution is always recorded as research;
+- the evaluation config's `allowed_modes=("research",)` is a check on that mode
+  string. Because execution is always research, it cannot detect a request for
+  reserved dates.
+
+A submission naming `[2024-07-01, 2026-09-01)` would therefore load reserved-era
+rows if they exist in PostgreSQL, run them as a research backtest, and pass the
+evaluation mode check.
+
+### 8.3 The split filter is not on the experiment path
+
+`backend/app/services/research/split_filter.py` defines the development,
+validation and out-of-sample splits and provides `assign_split_to_time()` and
+`filter_events_for_split()`. A repository-wide search shows these are used only
+by `backend/app/services/research/setup1.py`, the Setup 1 research evaluator.
+The experiment/backtest path never imports `split_filter` and never assigns a
+row to a split.
+
+### 8.4 The strict validation path is separate and deny-by-default
+
+A separate temporal-validation subsystem exists:
+
+- `/api/v1/validation` uses `AuthorizationGate`, whose production default is
+  `UnavailableAuthorizationProvider` — it returns no record, so every request is
+  denied unless an external provider is injected;
+- `partition_loader.py` enforces one evaluated partition, bounded warm-up,
+  hard failure on truncation, duplicate source rows, out-of-window rows, or a
+  fingerprint mismatch.
+
+That path is deliberately stricter than the experiment path. It is also **not
+wired to experiments**: the experiment service does not use the partition
+loader, the authorization gate, or the partition schemas.
+
+### 8.5 Consequence
+
+For the proposed experiment, reserved-data protection is procedural, not
+enforced. The code will not refuse a reserved interval; the owner must fix the
+interval and the authorization boundary explicitly. No out-of-sample operation
+was run in this audit, and the proposed interval does not cross the recorded
+reserved boundary.
