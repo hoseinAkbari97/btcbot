@@ -1,0 +1,40 @@
+{
+  "strategy": "donchian_breakout",
+  "symbol": "BTCUSDT",
+  "timeframe": "1h",
+  "start": "2021-01-01T00:00:00Z",
+  "end": "2024-01-01T00:00:00Z",
+  "initial_capital": "100000000",
+  "accounting_currency": "USDT",
+  "parameters": {
+    "lookback": 20,
+    "exit_lookback": 10,
+    "stop_fraction": "0.02",
+    "target_multiple": "2",
+    "risk_fraction": "0.01"
+  },
+  "max_candles": 26280,
+  "source_id": "40170187-3205-4609-819e-4b02ad467a7c",
+  "ingestion_id": "4dc31910-9e3a-44df-b396-ba2f4348c13e",
+  "warmup_bars": 0,
+  "fee_rate": "0.001",
+  "spread_rate": "0.0002",
+  "slippage_rate": "0.0001",
+  "latency_bars": 1,
+  "cost_scale": "1",
+  "allow_short": false,
+  "mode": "research",
+  "risk_limits": null,
+  "evaluation": {
+    "resamples": 2000,
+    "confidence": 0.95,
+    "seed": 20240101,
+    "min_trades_for_inference": 30,
+    "method_version": "3d.1"
+  },
+  "notes": "Stage 3X example payload. Not registered. Hypothesis not approved.",
+  "hypothesis_id": null,
+  "hypothesis_version": null,
+  "replay": false,
+  "client_idempotency_key": null
+}
