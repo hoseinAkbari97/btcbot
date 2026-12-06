@@ -385,3 +385,85 @@ only affects fields outside the legacy hash — a new `source_id` with identical
 OHLCV, a changed `close_time`, or a changed taker-buy value — does **not** change
 the idempotency key, so such a change could be masked by reuse even though the
 stronger `DatasetIdentity` would differ.
+
+---
+
+## 6. Dataset File, PostgreSQL Rows, and Consumed Candles
+
+### 6.1 Three distinct data populations
+
+The proposed experiment is discussed as if one dataset exists. In the current
+repository, three different populations are named by different parts of the
+system, and no code path asserts that any two of them are equal.
+
+| Population | Where it lives | Who reads it | Identity attached |
+| --- | --- | --- | --- |
+| **Dataset file** | `backend/data/datasets/BTCUSDT-1h-20210101-20260901.json` | research scripts only | manifest-recorded file SHA-256; spans the reserved interval |
+| **PostgreSQL candle rows** | `candles` table | experiment path, backtest CLI | none at rest; only whatever was written |
+| **Consumed selection** | in-process tuple for one run | backtest engine | `DatasetIdentity` 3h.1, stored in the run manifest |
+
+### 6.2 The dataset file is not imported into PostgreSQL
+
+A repository-wide search finds no importer from `data/datasets/*.json` into the
+`candles` table. The dataset files are read directly by research scripts:
+
+- `backend/scripts/run_event_research.py` loads a dataset JSON and runs the
+  event research pass;
+- `backend/scripts/run_segmented_research.py` streams a dataset JSON in bounded
+  segments;
+- `backend/app/services/research/streaming.py` documents the dataset files as
+  the canonical copy and reads them incrementally.
+
+The experiment path never touches these files. It reads the `candles` table
+through `load_candle_selection()`. The two paths share a symbol and timeframe
+string; they do not share rows, a hash, or an import step.
+
+### 6.3 PostgreSQL is populated only by provider ingestion
+
+The `candles` table is written by `HistoricalIngestionService.ingest()` and by
+the scheduled catch-up job, both of which:
+
+1. fetch candles from a provider (Binance or Kraken) over HTTP;
+2. keep only `is_closed` candles;
+3. validate the batch with `CandleValidator`;
+4. write valid candles to a parquet file;
+5. `upsert_candles()` the valid candles into PostgreSQL under the provider's
+   `DataSource` and the instrument;
+6. write a `DataQualityReport` with counts and issues.
+
+The validator checks timezone awareness, OHLC consistency, positive prices,
+non-negative volume, timeframe alignment, ordering, duplicate timestamps
+*within the fetched batch*, gaps, and extreme returns. It does **not** compare
+the batch against the dataset file, and it does not call the dataset file a
+source.
+
+The upsert key is `(instrument_id, source_id, timeframe, open_time)`. Rows from
+different providers are therefore legal duplicates at the same `open_time`, and
+re-running an upsert updates the stored values for that source rather than
+creating a history.
+
+### 6.4 No bridge exists between the populations
+
+No code path:
+
+- imports the dataset file into PostgreSQL;
+- hashes the dataset file at experiment time;
+- compares the consumed selection with the dataset file;
+- records which ingestion run supplied the consumed rows;
+- records or checks the `DataQualityReport` for the consumed window;
+- proves that the database was migrated to the code head before writing.
+
+The file SHA-256 and bar counts recorded by Stage 3N and Stage 3R therefore
+describe the dataset file, not the rows the experiment would consume. They are
+*recorded, not re-verified here*, and they are not evidence about PostgreSQL.
+
+### 6.5 Consequence
+
+A successful manifest verification would prove that the PostgreSQL rows still
+match the rows a run consumed. It would not prove that those rows are the
+dataset file, that the database is the intended database, or that the window is
+complete. The proposed experiment must be authorized against the PostgreSQL
+population explicitly, or a dataset→database bridge must be added and verified
+first.
+
+That bridge is application work and was not implemented in this audit.
