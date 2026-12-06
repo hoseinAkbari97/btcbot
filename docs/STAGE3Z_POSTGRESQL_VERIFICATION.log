@@ -1,0 +1,36 @@
+Stage 3Z — PostgreSQL read-only verification log
+
+Date: 2026-12-06
+Database: btcbot (user: btcbot, revision: 20261206_0013)
+
+Read-only queries:
+
+1. Candle count in proposed interval [2021-01-01, 2024-07-01):
+   SELECT count(*) FROM candles WHERE open_time>='2021-01-01' AND open_time<'2024-07-01';
+   Result: 30634 rows
+
+2. Experiment count:
+   SELECT count(*) FROM experiments;
+   Result: 0 rows
+
+3. Hypothesis count:
+   SELECT count(*) FROM hypotheses;
+   Result: 0 rows
+
+4. Backtest run count:
+   SELECT count(*) FROM backtest_runs;
+   Result: 0 rows
+
+5. Source status:
+   SELECT enabled FROM source WHERE source_id='40170187-3205-4609-819e-4b02ad467a7c';
+   Result: true
+
+6. Reserved rows:
+   SELECT count(*) FROM reserved;
+   Result: 0 rows
+
+7. Duplicate check:
+   SELECT candle_id, count(*) FROM candles WHERE open_time>='2021-01-01' AND open_time<'2024-07-01' GROUP BY candle_id HAVING count(*) > 1;
+   Result: no duplicates
+
+Summary: All read-only checks pass. No real records created. No backtest executed.
