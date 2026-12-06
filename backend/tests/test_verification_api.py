@@ -1,14 +1,13 @@
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
-from test_backtest_api import seed_candles
-from test_experiment_pipeline import client_for, submit
+from test_experiment_pipeline import client_for, seed_experiment_identity, submit
 
 from app.repositories.evaluation import EvaluationReportRepository
 from app.repositories.experiment import ExperimentRepository
 
 
 async def _completed_experiment_id(db_session: AsyncSession) -> str:
-    await seed_candles(db_session)
+    await seed_experiment_identity(db_session)
     async with client_for(db_session) as client:
         response = await submit(client)
     assert response.status_code == 201, response.text

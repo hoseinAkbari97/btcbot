@@ -15,7 +15,8 @@ import httpx
 import pytest
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
-from test_backtest_api import app_for, seed_candles
+from test_backtest_api import app_for
+from test_experiment_pipeline import INGESTION_ID, SOURCE_ID, seed_experiment_identity
 
 from app.models.backtest import BacktestEquityPointRecord
 from app.repositories.backtest import BacktestRepository
@@ -28,7 +29,7 @@ END = START + timedelta(minutes=5 * 400)
 
 @pytest.fixture
 async def curve_db(db_session: AsyncSession) -> AsyncSession:
-    await seed_candles(db_session)
+    await seed_experiment_identity(db_session)
     return db_session
 
 
@@ -47,6 +48,8 @@ def payload(**changes: Any) -> dict[str, Any]:
         "end": END.isoformat(),
         "initial_capital": "10000",
         "max_candles": 1000,
+        "source_id": SOURCE_ID,
+        "ingestion_id": INGESTION_ID,
         "evaluation": {"resamples": 200, "seed": 7},
     }
     definition.update(changes)

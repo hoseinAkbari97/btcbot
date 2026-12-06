@@ -44,13 +44,21 @@ from app.services.backtest.runner import (
     CandleSelection,
     current_git_commit,
     dataset_fingerprint,
-    load_candle_selection,
+    load_experiment_selection,
     run_backtest,
+    warmup_start_for,
 )
+from app.services.data_integrity.policy import DataAccessPolicy, enforce_development_interval
+from app.services.data_integrity.preflight import PreflightReport, PreflightSpec, run_preflight
 from app.services.evaluation.config import EvaluationConfig
 from app.services.evaluation.service import EvaluationService
 from app.services.provenance.canonical import canonical_digest
 from app.services.provenance.manifest import RunManifest
+from app.services.provenance.source import (
+    IngestionIdentity,
+    SourceIdentityError,
+    resolve_ingestion_identity,
+)
 from app.services.provenance.strategy import StrategyIdentity, strategy_identity
 from app.services.strategy.adapter import prepare_strategy
 from app.services.strategy.capabilities import (
@@ -204,6 +212,9 @@ class ExperimentOrchestrationService:
         selection: CandleSelection,
         strategy: StrategyIdentity,
         costs: BacktestCosts,
+        ingestion: IngestionIdentity,
+        policy: DataAccessPolicy,
+        preflight: PreflightReport,
     ) -> RunManifestRecord:
         """Describe a run from the facts captured during its execution."""
         parameters = BacktestRepository._json_safe(result.run.parameters)
@@ -237,6 +248,15 @@ class ExperimentOrchestrationService:
                     "hypothesis_id": experiment.hypothesis_id,
                     "hypothesis_version": experiment.hypothesis_version,
                     "definition_fingerprint": experiment.hypothesis_definition_fingerprint,
+                },
+                # What was pinned, what the policy allowed, and what the
+                # preflight actually observed. The ingestion fingerprint is the
+                # whole accepted batch; the dataset fingerprint above is the
+                # exact consumed rows. They are only equal for a full-batch run.
+                "data_integrity": {
+                    "policy": policy.as_dict(),
+                    "ingestion": ingestion.as_dict(),
+                    "preflight": preflight.as_dict(),
                 },
             },
             execution={
@@ -380,17 +400,72 @@ class ExperimentOrchestrationService:
                 f"invalid hypothesis binding: {error}",
             )
 
-        # 1. Strategy registration and capability validation need the data
-        # window size, so load the candle window first (bounded by request).
+        # 1. Authoritative interval policy runs before any candle is read. The
+        # warm-up prefix is checked separately because it can reach backwards
+        # across the authorized lower bound while the evaluated window does not.
         try:
             timeframe = Timeframe(request.timeframe)
-            selection = await load_candle_selection(
+            warmup_start = warmup_start_for(
+                request.start, timeframe, request.warmup_bars
+            )
+            policy = enforce_development_interval(
+                requested_start=request.start,
+                requested_end=request.end,
+                warmup_start=warmup_start if request.warmup_bars > 0 else None,
+            )
+        except ValueError as error:
+            return await self._reject(
+                request,
+                configuration,
+                "policy",
+                f"data policy check failed: {error}",
+                hypothesis_fingerprint=hypothesis_fingerprint,
+            )
+
+        # 2. Pin one source and one ingestion batch, then load and preflight the
+        # exact rows. A missing source/ingestion is a rejection, never a fallback
+        # to "all rows for this symbol". Any gap, duplicate, open bar, truncation
+        # or warm-up mismatch aborts before the runner is invoked.
+        try:
+            if request.source_id is None or not request.source_id.strip():
+                raise SourceIdentityError(
+                    "source_id is required; an experiment must pin one source"
+                )
+            if request.ingestion_id is None or not request.ingestion_id.strip():
+                raise SourceIdentityError(
+                    "ingestion_id is required; an experiment must pin one ingestion batch"
+                )
+            ingestion = await resolve_ingestion_identity(
                 self.session,
-                request.symbol,
-                timeframe,
-                request.start,
-                request.end,
-                request.max_candles,
+                source_id=request.source_id,
+                ingestion_id=request.ingestion_id,
+                symbol=request.symbol,
+                timeframe=timeframe,
+                requested_start=warmup_start,
+                requested_end=request.end,
+            )
+            selection = await load_experiment_selection(
+                self.session,
+                symbol=request.symbol,
+                timeframe=timeframe,
+                start=request.start,
+                end=request.end,
+                max_candles=request.max_candles,
+                source_id=request.source_id,
+                warmup_bars=request.warmup_bars,
+            )
+            preflight = run_preflight(
+                selection,
+                PreflightSpec(
+                    symbol=request.symbol,
+                    timeframe=timeframe,
+                    requested_start=request.start,
+                    requested_end=request.end,
+                    warmup_bars=request.warmup_bars,
+                    max_candles=request.max_candles,
+                    source_id=request.source_id,
+                    policy_version=policy.version,
+                ),
             )
             candles = selection.as_list()
         except Exception as error:
@@ -399,15 +474,6 @@ class ExperimentOrchestrationService:
                 configuration,
                 "data",
                 f"data verification failed: {error}",
-                hypothesis_fingerprint=hypothesis_fingerprint,
-            )
-        if len(candles) < 2:
-            return await self._reject(
-                request,
-                configuration,
-                "data",
-                "not enough candles for the requested window: "
-                f"found {len(candles)}, need at least 2",
                 hypothesis_fingerprint=hypothesis_fingerprint,
             )
 
@@ -489,7 +555,7 @@ class ExperimentOrchestrationService:
         await self.transition(record, QUEUED)
         await self.transition(record, RUNNING)
 
-        # 2. Execute through the existing runner, then persist the run.
+        # 3. Execute through the existing runner, then persist the run.
         costs = BacktestCosts(
             fee_rate=request.fee_rate,
             spread_rate=request.spread_rate,
@@ -528,7 +594,7 @@ class ExperimentOrchestrationService:
             random_seed=run_record.random_seed,
         )
 
-        # 2b. Freeze the inputs and declared outputs that execution actually
+        # 3b. Freeze the inputs and declared outputs that execution actually
         # knew. Historical runs have no row; new runs get exactly one.
         try:
             manifest_record = self._manifest_record(
@@ -539,6 +605,9 @@ class ExperimentOrchestrationService:
                 selection=selection,
                 strategy=strategy_identity_record,
                 costs=costs,
+                ingestion=ingestion,
+                policy=policy,
+                preflight=preflight,
             )
             await self.manifests.create(manifest_record)
         except Exception as error:
@@ -546,7 +615,7 @@ class ExperimentOrchestrationService:
                 record, "manifest", str(error), backtest_run=run_record
             )
 
-        # 3. Evaluate the persisted run. A failure here never erases the run.
+        # 4. Evaluate the persisted run. A failure here never erases the run.
         await self.transition(record, EVALUATING)
         try:
             settings = request.evaluation

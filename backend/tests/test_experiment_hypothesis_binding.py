@@ -13,8 +13,7 @@ import pytest
 from hypothesis_helpers import HYPOTHESIS_PAYLOAD
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from test_backtest_api import seed_candles
-from test_experiment_pipeline import client_for, payload
+from test_experiment_pipeline import client_for, payload, seed_experiment_identity
 
 from app.models.backtest import BacktestRunRecord
 from app.repositories.experiment import ExperimentRepository
@@ -26,7 +25,7 @@ from app.services.validation.authorization import AuthorizationGate
 
 @pytest.fixture
 async def binding_db(db_session: AsyncSession) -> AsyncSession:
-    await seed_candles(db_session)
+    await seed_experiment_identity(db_session)
     return db_session
 
 

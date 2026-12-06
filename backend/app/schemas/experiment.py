@@ -54,6 +54,17 @@ class ExperimentSubmission(BaseModel):
     parameters: dict[str, Any] = Field(default_factory=dict)
     max_candles: int = Field(default=5000, ge=100, le=100_000)
 
+    #: Exact data population the run is defined against. Missing either value is
+    #: rejected by the service: an experiment must never fall back to "whatever
+    #: rows happen to be present for this symbol and timeframe".
+    source_id: str | None = Field(default=None, max_length=64)
+    ingestion_id: str | None = Field(default=None, max_length=64)
+    #: Bars *before* ``start`` the strategy may consume as warm-up. They are
+    #: loaded from the same pinned source, counted separately and do not consume
+    #: ``max_candles``. The caller is responsible for declaring the value the
+    #: strategy actually needs; it is never inferred from strategy internals.
+    warmup_bars: int = Field(default=0, ge=0, le=100_000)
+
     # Execution and cost assumptions. These are folded into the backtest run.
     fee_rate: Decimal = Field(default=Decimal("0.001"), ge=0, le=Decimal("0.01"))
     spread_rate: Decimal = Field(default=Decimal("0.0002"), ge=0, le=Decimal("0.01"))

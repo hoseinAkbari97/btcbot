@@ -18,20 +18,60 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from test_backtest_api import app_for, candles_from, price_path, seed_candles
 
 from app.models.evaluation import EvaluationReportRecord
+from app.models.market_data import DataQualityReport, DataSource
 from app.repositories.backtest import BacktestRepository
 from app.repositories.evaluation import EvaluationReportRepository
 from app.repositories.experiment import ExperimentRepository
 from app.repositories.provenance import RunManifestRepository
 from app.schemas.market_data import Timeframe
+from app.services.provenance.dataset import DATASET_FINGERPRINT_VERSION
 from app.services.provenance.manifest import manifest_digest
 
 START = datetime(2024, 1, 1, tzinfo=UTC)
 END = START + timedelta(minutes=5 * 400)
 
+SOURCE_ID = "source-fixture"
+INGESTION_ID = "ingestion-fixture"
+
+
+async def seed_experiment_identity(session: AsyncSession) -> None:
+    """Seed candles plus the pinned source/ingestion record the run names.
+
+    The source is created with a stable id *before* ``seed_candles`` so the
+    existing helper finds it by name instead of creating a second one.
+    """
+    session.add(
+        DataSource(
+            id=SOURCE_ID,
+            name="fixture",
+            provider_type="exchange",
+            base_url="https://fixture.invalid",
+            enabled=True,
+        )
+    )
+    await session.flush()
+    await seed_candles(session)
+    session.add(
+        DataQualityReport(
+            id=INGESTION_ID,
+            source_id=SOURCE_ID,
+            symbol="BTCUSDT",
+            timeframe="5m",
+            period_start=START - timedelta(days=30),
+            period_end=END,
+            row_count=400,
+            passed=True,
+            content_fingerprint="a" * 64,
+            fingerprint_version=DATASET_FINGERPRINT_VERSION,
+            import_kind="dataset_file",
+        )
+    )
+    await session.commit()
+
 
 @pytest.fixture
 async def experiment_db(db_session: AsyncSession) -> AsyncSession:
-    await seed_candles(db_session)
+    await seed_experiment_identity(db_session)
     return db_session
 
 
@@ -50,6 +90,8 @@ def payload(**changes: Any) -> dict[str, Any]:
         "end": END.isoformat(),
         "initial_capital": "10000",
         "max_candles": 1000,
+        "source_id": SOURCE_ID,
+        "ingestion_id": INGESTION_ID,
         "evaluation": {"resamples": 200, "seed": 7},
         "notes": "stage 3e synthetic run",
     }
