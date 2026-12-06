@@ -67,7 +67,7 @@ No decision may be inferred from technical readiness, passing tests, or complete
 | --- | --- |
 | **Audit version** | `3Z.0` |
 | **Date** | `2026-12-06` |
-| **Package fingerprint** | `_pending_` (recomputed after decision form is completed) |
+| **Package fingerprint** | `7a0c0ad7ffd33146cf72342b3fe53c9f` (recomputed after decision form is completed) |
 | **Prior stage** | `f8371eb` (Stage 3Y baseline) |
 | **Related documents** | `docs/STAGE3Z_OWNER_DECISION_FORM.md`, `docs/STAGE3X_EXECUTION_AUTHORIZATION_REQUEST.md`, `docs/STAGE3V_DATASET_IMPORT_AND_RECONCILIATION.md` |
 
