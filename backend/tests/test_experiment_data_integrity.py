@@ -11,6 +11,7 @@ import inspect
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from conftest import make_candle
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from test_experiment_pipeline import (
@@ -23,7 +24,8 @@ from test_experiment_pipeline import (
 )
 
 from app.models.backtest import BacktestRunRecord
-from app.models.market_data import Candle, DataQualityReport
+from app.models.market_data import Candle, DataQualityReport, DataSource, Instrument
+from app.repositories.market_data import MarketDataRepository
 from app.repositories.provenance import RunManifestRepository
 from app.services.data_integrity.policy import DATA_POLICY_VERSION
 from app.services.experiment import service as experiment_service
@@ -171,6 +173,38 @@ async def test_successful_run_records_policy_ingestion_and_preflight(
     assert integrity["preflight"]["observed_total_count"] == 400
     assert integrity["preflight"]["evaluation_count"] == 400
     assert len(integrity["preflight"]["dataset_fingerprint"]) == 64
+
+
+async def test_declared_warmup_is_loaded_and_counted_separately(
+    experiment_db: AsyncSession,
+) -> None:
+    repository = MarketDataRepository(experiment_db)
+    source = await experiment_db.scalar(
+        select(DataSource).where(DataSource.id == SOURCE_ID)
+    )
+    instrument = await experiment_db.scalar(
+        select(Instrument).where(Instrument.symbol == "BTCUSDT")
+    )
+    assert source is not None and instrument is not None
+    await repository.upsert_candles(
+        [make_candle(-5 * offset) for offset in range(5, 0, -1)],
+        source.id,
+        instrument.id,
+    )
+    await experiment_db.commit()
+
+    async with client_for(experiment_db) as client:
+        response = await submit(client, warmup_bars=5)
+    assert response.status_code == 201, response.text
+
+    run_id = response.json()["backtest_run_id"]
+    manifest = await RunManifestRepository(experiment_db).get_for_run(run_id)
+    assert manifest is not None
+    preflight = manifest.manifest["market"]["data_integrity"]["preflight"]
+    assert preflight["warmup_bars"] == 5
+    assert preflight["warmup_count"] == 5
+    assert preflight["evaluation_count"] == 400
+    assert preflight["observed_total_count"] == 405
 
 
 def test_experiment_service_has_no_alternate_unpinned_loader() -> None:
