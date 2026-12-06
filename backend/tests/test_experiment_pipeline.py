@@ -64,6 +64,7 @@ async def seed_experiment_identity(session: AsyncSession) -> None:
             content_fingerprint="a" * 64,
             fingerprint_version=DATASET_FINGERPRINT_VERSION,
             import_kind="dataset_file",
+            reconciliation_status="passed",
         )
     )
     await session.commit()
