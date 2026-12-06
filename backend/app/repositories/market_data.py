@@ -1,5 +1,6 @@
 from collections.abc import AsyncIterator, Sequence
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import Select, func, select, tuple_
 from sqlalchemy.dialects.postgresql import insert as postgres_insert
@@ -27,7 +28,13 @@ class MarketDataRepository:
         self.session = session
 
     async def ensure_catalog(
-        self, provider_name: str, provider_url: str, symbol: str
+        self,
+        provider_name: str,
+        provider_url: str,
+        symbol: str,
+        *,
+        provider_type: str = "exchange",
+        metadata: dict[str, Any] | None = None,
     ) -> tuple[DataSource, Instrument]:
         source = await self.session.scalar(
             select(DataSource).where(DataSource.name == provider_name)
@@ -35,9 +42,9 @@ class MarketDataRepository:
         if source is None:
             source = DataSource(
                 name=provider_name,
-                provider_type="exchange",
+                provider_type=provider_type,
                 base_url=provider_url,
-                metadata_json={"market_data_only": True},
+                metadata_json=metadata or {"market_data_only": True},
             )
             self.session.add(source)
 
