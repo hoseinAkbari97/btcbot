@@ -621,3 +621,75 @@ enforced. The code will not refuse a reserved interval; the owner must fix the
 interval and the authorization boundary explicitly. No out-of-sample operation
 was run in this audit, and the proposed interval does not cross the recorded
 reserved boundary.
+
+---
+
+## 9. Verification Capability and Limits
+
+### 9.1 What `verify_dataset()` does
+
+`verify_dataset(session, dataset, market)` in
+`backend/app/services/provenance/verification.py` is a read-only re-check of a
+stored manifest's dataset block. It:
+
+1. requires `fingerprint_version == "3h.1"`;
+2. requires a 64-hex fingerprint and a valid non-negative integer count;
+3. refuses a count above `MAX_VERIFY_CANDLES = 100_000`;
+4. requires a non-empty list of recorded source IDs;
+5. parses the manifest's `symbol`, `timeframe`, `period_start` and `period_end`;
+6. re-streams current PostgreSQL rows for those sources, symbol, timeframe and
+   **requested** period, in ascending `(open_time, source_id, id)` order, bounded
+   to `expected_count + 1` rows;
+7. rebuilds a `DatasetIdentity` and compares count first, then fingerprint;
+8. returns `verified`, `changed`, `unavailable`, or `corrupted` with a reason.
+
+The scan is keyset-paginated and bounded, and it reads only the recorded
+sources, so an unrecorded source cannot be silently included.
+
+### 9.2 What `verify_report()` does
+
+`verify_report()` reconciles a stored evaluation report against the run and,
+when present, the run manifest. It checks the report schema version, run ID,
+method version, accounting model version, reconciliation status, input
+fingerprint, and manifest fingerprint. It never re-runs the backtest and never
+edits stored evidence. Its role is to confirm that the stored report is the one
+computed from the recorded run, not to validate the underlying market data.
+
+### 9.3 The truncation inconsistency
+
+Verification re-scans **ascending from the requested `period_start`**, but the
+original loader selected the **newest** `max_candles` rows before reversing.
+When the requested period holds more rows than were consumed, the two scans do
+not describe the same rows:
+
+- the manifest records the latest `N` rows and their count/fingerprint;
+- verification scans the earliest `N + 1` rows from `period_start`.
+
+The observed count then differs from the manifest count, and an unchanged
+database is reported as `changed`. This is a self-consistency limitation, not
+data corruption. It does not arise when the period contains no more rows than
+`max_candles`, as would be the case for the proposed `26,280`-bar interval with
+an approved `max_candles=30000`, but it would arise with the default
+`max_candles=5000`.
+
+### 9.4 What verification cannot establish
+
+Even a `verified` result does not establish that:
+
+- the database is the intended database, or migrated to the code head;
+- the consumed window is complete for the requested interval;
+- the consumed rows match the dataset file;
+- the source choice is the intended source;
+- the manifest itself was not built from an already-incomplete selection.
+
+The identity and the verification are computed from the same selection. A
+selection that is consistently missing rows, or consistently drawn from the
+wrong-but-recorded source, produces a matching fingerprint and a `verified`
+result. Verification answers "do these stored rows still match the manifest?",
+not "is this the right data?".
+
+### 9.5 Consequence
+
+Manifest verification is a useful tamper and drift check. It is not a
+data-integrity audit of the experiment's inputs, and it cannot substitute for
+querying and reconciling the PostgreSQL population before execution.
