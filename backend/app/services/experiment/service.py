@@ -129,6 +129,42 @@ class ExperimentResult:
         return self.experiment.status == COMPLETED
 
 
+@dataclass
+class _ValidatedRequest:
+    """Artifacts produced by validating an experiment definition."""
+
+    request: ExperimentSubmission
+    configuration: dict[str, Any]
+    config_fingerprint: str
+    hypothesis_fingerprint: str | None
+    timeframe: Timeframe
+    policy: DataAccessPolicy
+    ingestion: IngestionIdentity
+    selection: CandleSelection
+    preflight: PreflightReport
+    candles: list[Any]
+    strategy_version: str
+    strategy_identity_record: StrategyIdentity
+    dataset_version: str
+
+
+class _ValidationFailure(Exception):
+    """Raised when an experiment definition fails a validation gate."""
+
+    def __init__(
+        self,
+        stage: str,
+        reason: str,
+        configuration: dict[str, Any],
+        hypothesis_fingerprint: str | None = None,
+    ) -> None:
+        super().__init__(reason)
+        self.stage = stage
+        self.reason = reason
+        self.configuration = configuration
+        self.hypothesis_fingerprint = hypothesis_fingerprint
+
+
 class ExperimentOrchestrationService:
     """Validate, execute, evaluate and link one experiment at a time."""
 
@@ -659,6 +695,202 @@ class ExperimentOrchestrationService:
             backtest_run=run_record,
             evaluation_report=payload,
             report_id=report_record.id,
+        )
+
+    async def register(self, request: ExperimentSubmission) -> ExperimentResult:
+        """Validate and persist an experiment definition without executing it.
+
+        Registration performs every governance and data-integrity gate that
+        ``submit`` performs, but stops before the backtest runner, evaluation
+        service, manifest creation or any execution. The persisted record has
+        status ``REGISTERED`` and no linked run or evaluation report.
+        """
+        configuration = self.configuration_of(request)
+        config_fingerprint = self.fingerprint(configuration)
+        configuration["configuration_fingerprint"] = config_fingerprint
+
+        # 0. Hypothesis binding.
+        try:
+            hypothesis_fingerprint = await self.resolve_hypothesis_binding(request)
+        except ValueError as error:
+            return await self._reject(
+                request,
+                configuration,
+                "hypothesis",
+                f"invalid hypothesis binding: {error}",
+            )
+
+        # 1. Interval policy, including warm-up.
+        try:
+            timeframe = Timeframe(request.timeframe)
+            warmup_start = warmup_start_for(
+                request.start, timeframe, request.warmup_bars
+            )
+            policy = enforce_development_interval(
+                requested_start=request.start,
+                requested_end=request.end,
+                warmup_start=warmup_start if request.warmup_bars > 0 else None,
+            )
+        except ValueError as error:
+            return await self._reject(
+                request,
+                configuration,
+                "policy",
+                f"data policy check failed: {error}",
+                hypothesis_fingerprint=hypothesis_fingerprint,
+            )
+
+        # 2. Source, ingestion, selection, preflight.
+        try:
+            if request.source_id is None or not request.source_id.strip():
+                raise SourceIdentityError(
+                    "source_id is required; an experiment must pin one source"
+                )
+            if request.ingestion_id is None or not request.ingestion_id.strip():
+                raise SourceIdentityError(
+                    "ingestion_id is required; an experiment must pin one ingestion batch"
+                )
+            ingestion = await resolve_ingestion_identity(
+                self.session,
+                source_id=request.source_id,
+                ingestion_id=request.ingestion_id,
+                symbol=request.symbol,
+                timeframe=timeframe,
+                requested_start=warmup_start,
+                requested_end=request.end,
+            )
+            selection = await load_experiment_selection(
+                self.session,
+                symbol=request.symbol,
+                timeframe=timeframe,
+                start=request.start,
+                end=request.end,
+                max_candles=request.max_candles,
+                source_id=request.source_id,
+                warmup_bars=request.warmup_bars,
+            )
+            preflight = run_preflight(
+                selection,
+                PreflightSpec(
+                    symbol=request.symbol,
+                    timeframe=timeframe,
+                    requested_start=request.start,
+                    requested_end=request.end,
+                    warmup_bars=request.warmup_bars,
+                    max_candles=request.max_candles,
+                    source_id=request.source_id,
+                    policy_version=policy.version,
+                ),
+            )
+            candles = selection.as_list()
+        except Exception as error:
+            return await self._reject(
+                request,
+                configuration,
+                "data",
+                f"data verification failed: {error}",
+                hypothesis_fingerprint=hypothesis_fingerprint,
+            )
+
+        if request.strategy not in default_registry:
+            return await self._reject(
+                request,
+                configuration,
+                "validation",
+                f"unknown strategy {request.strategy!r}",
+                hypothesis_fingerprint=hypothesis_fingerprint,
+            )
+        strategy_identity_record = strategy_identity(request.strategy)
+        strategy_version = strategy_identity_record.version
+
+        environment = StrategyEnvironment(
+            symbol=request.symbol,
+            timeframe=timeframe.value,
+            instruments=(request.symbol,),
+            input_data=frozenset({"ohlcv"}),
+            available_bars=len(candles),
+        )
+        try:
+            prepare_strategy(request.strategy, request.parameters, environment)
+        except (CapabilityError, ConfigError, TypeError, ValueError) as error:
+            return await self._reject(
+                request,
+                configuration,
+                "capability",
+                str(error),
+                hypothesis_fingerprint=hypothesis_fingerprint,
+            )
+
+        dataset_version = dataset_fingerprint(candles)
+        key = self.idempotency_key(
+            config_fingerprint,
+            dataset_version,
+            strategy_version,
+            request.client_idempotency_key,
+            replay=request.replay,
+        )
+        if not request.replay:
+            existing = await self.experiments.find_by_idempotency_key(key)
+            if existing is not None:
+                return ExperimentResult(experiment=existing, reused=True)
+
+        parent_id: str | None = None
+        if request.replay:
+            existing = await self.experiments.find_by_idempotency_key(
+                self.idempotency_key(
+                    config_fingerprint,
+                    dataset_version,
+                    strategy_version,
+                    request.client_idempotency_key,
+                    replay=False,
+                )
+            )
+            parent_id = existing.id if existing is not None else None
+
+        record = ExperimentRecord(
+            strategy_name=request.strategy,
+            strategy_version=strategy_version,
+            symbol=request.symbol,
+            timeframe=request.timeframe,
+            period_start=request.start,
+            period_end=request.end,
+            initial_capital=request.initial_capital,
+            accounting_currency=request.accounting_currency,
+            configuration=configuration,
+            configuration_fingerprint=config_fingerprint,
+            idempotency_key=key,
+            parent_experiment_id=parent_id,
+            hypothesis_id=request.hypothesis_id,
+            hypothesis_version=request.hypothesis_version,
+            hypothesis_definition_fingerprint=hypothesis_fingerprint,
+            status=REGISTERED,
+            notes=request.notes,
+        )
+        await self.experiments.save(record)
+        return ExperimentResult(experiment=record)
+
+    async def execute_registered(
+        self, experiment_id: str, *, authorized: bool = False,
+        authorization_reference: str | None = None,
+    ) -> ExperimentResult:
+        """Explicit execution path for a registered experiment.
+
+        Deny-by-default: execution is refused unless ``authorized`` is True and
+        the supplied authorization reference is accepted by the authorization
+        gate. Even then, execution is not implemented in this stage.
+        """
+        if not authorized:
+            raise PermissionError(
+                "execution of a registered experiment requires explicit authorization"
+            )
+        gate = AuthorizationGate()
+        decision = gate.authorize("development", authorization_reference)
+        if not decision.allowed:
+            raise PermissionError(
+                f"execution not authorized: {decision.reason}"
+            )
+        raise NotImplementedError(
+            "execution of registered experiments is not enabled in this stage"
         )
 
     async def submit_batch(

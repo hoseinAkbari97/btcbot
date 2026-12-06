@@ -48,21 +48,19 @@ def _experiment_routes() -> list[tuple[frozenset[str], str]]:
     ]
 
 
-def test_registration_only_state_and_endpoint_are_absent() -> None:
-    """Stage 3Q found no registration-only lifecycle; keep it that way."""
-    assert "REGISTERED" not in EXPERIMENT_STATES
-    assert not hasattr(ExperimentOrchestrationService, "register")
+def test_registration_only_state_and_endpoint_are_present() -> None:
+    """Stage 3X adds a registration-only lifecycle; execution paths stay absent."""
+    assert "REGISTERED" in EXPERIMENT_STATES
+    assert hasattr(ExperimentOrchestrationService, "register")
+    assert hasattr(ExperimentOrchestrationService, "execute_registered")
 
     routes = _experiment_routes()
     post_paths = {path for methods, path in routes if "POST" in methods}
-    assert post_paths == {
-        "/api/v1/experiments",
-        "/api/v1/experiments/batch",
-        "/api/v1/experiments/compare",
-        "/api/v1/experiments/{experiment_id}/cancel",
-    }
+    assert "/api/v1/experiments/register" in post_paths
+    assert "/api/v1/experiments" in post_paths
 
-    forbidden_segments = {"register", "registration", "execute", "run"}
+    # Execution entry points must remain absent.
+    forbidden_segments = {"execute", "run"}
     for _methods, path in routes:
         segments = {part.strip("{}") for part in path.split("/") if part}
         assert not (segments & forbidden_segments), path

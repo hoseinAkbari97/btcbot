@@ -106,6 +106,28 @@ async def submit_experiment(
     return _retrieval(result.experiment)
 
 
+@router.post("/register", response_model=ExperimentRetrieval, status_code=201)
+async def register_experiment(
+    request: ExperimentSubmission,
+    session: AsyncSession = Depends(get_db_session),
+    orchestration: ExperimentOrchestrationService = Depends(_orchestration),
+) -> ExperimentRetrieval:
+    """Validate and register an immutable experiment definition without executing it."""
+    result = await orchestration.register(request)
+    await _reject_if_failed(session, result)
+    await session.refresh(result.experiment, ["updated_at"])
+    logger.info(
+        "experiment registered",
+        extra={
+            "event": "EXPERIMENT_REGISTERED",
+            "experiment_id": result.experiment.id,
+            "status": result.experiment.status,
+            "reused": result.reused,
+        },
+    )
+    return _retrieval(result.experiment)
+
+
 @router.post("/batch", response_model=list[ExperimentBatchItem])
 async def submit_experiment_batch(
     request: ExperimentBatchRequest,
