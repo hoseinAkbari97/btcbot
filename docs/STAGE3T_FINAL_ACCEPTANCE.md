@@ -95,3 +95,54 @@ cd backend && ../.venv/bin/python -m pytest \
 All 41 tests used synthetic fixtures and SQLite only. They are evidence about
 code behavior, not about PostgreSQL contents, market data, or dataset-file
 integrity. They do not validate the proposed experiment.
+
+---
+
+## 5. Audit Findings
+
+The audit in `docs/STAGE3T_DATA_INTEGRITY_AUDIT.md` records ten findings. The
+ones that drive the verdict are:
+
+| ID | Finding | Severity |
+| --- | --- | --- |
+| F1 | The named dataset file and PostgreSQL are separate populations with no importer, hash link, or reconciliation. | High |
+| F2 | `max_candles` truncation silently drops the **earliest** rows; the default `5000` is far below the `26,280` bars the proposed interval needs. | High |
+| F3 | The loader does not pin a source and does not deduplicate equal timestamps. | High |
+| F4 | No completeness, continuity, gap, duplicate, or expected-count gate exists before execution. | High |
+| F5 | No reserved-interval guard exists on the experiment path; mode is always `research`, so the evaluation mode check cannot detect reserved dates. | High |
+| F6 | The legacy 16-hex hash omits `source_id`, `close_time`, quote/taker fields and `is_closed`; idempotency can mask such changes. | Medium |
+| F7 | Manifest verification is drift-only and inconsistent when `max_candles` binds. | Medium |
+| F8 | Runtime PostgreSQL existence, revision, and contents were never verified. | Blocking to certification |
+| F9 | No registration-only path exists; the endpoint executes synchronously. | High |
+| F10 | `max_candles=30000` is a recommendation, not an owner-approved value. | Blocking to execution |
+
+The full finding text, evidence, and section references are in the audit
+document.
+
+---
+
+## 6. What Could and Could Not Be Certified
+
+### 6.1 Established by code inspection
+
+- the experiment consumes PostgreSQL `candles`, not the dataset JSON;
+- the run manifest records the exact consumed selection with the `3h.1`
+  identity, including source IDs, row count, first/last `open_time`, and
+  duplicate count;
+- selection ordering is deterministic for fixed stored rows;
+- undersized `max_candles` silently drops the earliest rows;
+- no reserved-interval, completeness, or dataset-file check exists on the
+  experiment path;
+- the endpoint executes rather than merely registering.
+
+### 6.2 Not established
+
+- that a PostgreSQL database for this project exists and is migrated;
+- that it holds BTCUSDT `1h` rows for `[2021-01-01, 2024-01-01)`;
+- that those rows are complete, unique, single-source, closed, and gap-free;
+- that they correspond to the named dataset file;
+- that a future submission would consume the same rows a later verification
+  would see.
+
+Because the second list is empty of evidence, the dataset cannot be certified as
+complete and reproducible before execution.
