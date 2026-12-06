@@ -11,7 +11,7 @@ import hashlib
 import subprocess
 import uuid
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -61,9 +61,98 @@ class CandleSelection:
     candles: tuple[CandleData, ...]
     source_ids: tuple[str, ...]
     identity: DatasetIdentity
+    #: Experiment-path facts. Legacy callers leave these at their defaults.
+    requested_start: datetime | None = None
+    requested_end: datetime | None = None
+    warmup_start: datetime | None = None
+    warmup_count: int = 0
+    evaluation_count: int | None = None
+    max_candles: int | None = None
 
     def as_list(self) -> list[CandleData]:
         return list(self.candles)
+
+
+class CandleSelectionError(ValueError):
+    """The requested candle window cannot be loaded without violating a limit."""
+
+
+class CandleLimitExceeded(CandleSelectionError):
+    """The requested window holds more rows than the configured maximum."""
+
+
+def _as_utc(value: datetime) -> datetime:
+    """SQLite drops tzinfo on read; stored candle times are UTC by contract."""
+    return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
+
+
+def warmup_start_for(
+    start: datetime, timeframe: Timeframe, warmup_bars: int
+) -> datetime:
+    """Exact included start of the declared warm-up prefix."""
+    if warmup_bars < 0:
+        raise ValueError("warmup_bars cannot be negative")
+    return start - timedelta(seconds=timeframe.seconds * warmup_bars)
+
+
+async def load_experiment_selection(
+    session: AsyncSession,
+    *,
+    symbol: str,
+    timeframe: Timeframe,
+    start: datetime,
+    end: datetime,
+    max_candles: int,
+    source_id: str,
+    warmup_bars: int,
+) -> CandleSelection:
+    """Load exactly one pinned source for one explicit experiment window.
+
+    The limit counts **evaluation** candles only. Warm-up rows are a separate,
+    explicitly declared prefix and cannot consume the evaluation budget. If the
+    window holds more evaluation rows than allowed, the call raises instead of
+    silently returning the newest or oldest subset.
+    """
+    if start >= end:
+        raise CandleSelectionError("requested interval must be non-empty")
+    if max_candles < 2:
+        raise CandleSelectionError("max_candles must be at least 2")
+    if not source_id.strip():
+        raise CandleSelectionError("a single source_id is required")
+
+    warmup_start = warmup_start_for(start, timeframe, warmup_bars)
+    maximum_rows = warmup_bars + max_candles
+    rows = await MarketDataRepository(session).list_candles_ascending(
+        symbol,
+        timeframe,
+        warmup_start,
+        end,
+        maximum_rows + 1,
+        source_ids=(source_id,),
+    )
+    if len(rows) > maximum_rows:
+        raise CandleLimitExceeded(
+            "requested interval requires more candles than max_candles allows; "
+            "refusing to truncate the window"
+        )
+
+    candles = tuple(MarketDataRepository._candle_data(row) for row in rows)
+    source_ids = tuple(row.source_id for row in rows)
+    identity = dataset_identity(
+        candles, source_ids, symbol=symbol, timeframe=timeframe
+    )
+    warmup_count = sum(1 for candle in candles if _as_utc(candle.open_time) < start)
+    return CandleSelection(
+        candles=candles,
+        source_ids=source_ids,
+        identity=identity,
+        requested_start=start,
+        requested_end=end,
+        warmup_start=warmup_start,
+        warmup_count=warmup_count,
+        evaluation_count=len(candles) - warmup_count,
+        max_candles=max_candles,
+    )
 
 
 def dataset_fingerprint(candles: list[CandleData]) -> str:

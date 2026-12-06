@@ -173,6 +173,41 @@ class MarketDataRepository:
         candles.reverse()
         return candles
 
+    async def list_candles_ascending(
+        self,
+        symbol: str,
+        timeframe: Timeframe,
+        start: datetime,
+        end: datetime,
+        limit: int,
+        *,
+        source_ids: Sequence[str],
+    ) -> list[Candle]:
+        """Return the earliest bounded rows in deterministic ascending order.
+
+        The experiment path uses this rather than :meth:`list_candles`: asking
+        for the newest ``N`` rows and reversing them silently drops the earliest
+        part of a requested window. Here the interval is applied first and the
+        caller passes ``limit + 1`` so an over-limit window is detectable instead
+        of being truncated.
+        """
+        identifiers = tuple(source_ids)
+        if not identifiers:
+            return []
+        query: Select[tuple[Candle]] = (
+            select(Candle)
+            .where(
+                Candle.symbol == symbol,
+                Candle.timeframe == timeframe.value,
+                Candle.source_id.in_(identifiers),
+                Candle.open_time >= start,
+                Candle.open_time < end,
+            )
+            .order_by(Candle.open_time.asc(), Candle.source_id.asc(), Candle.id.asc())
+            .limit(limit)
+        )
+        return list((await self.session.scalars(query)).all())
+
     async def iter_candle_provenance_batches(
         self,
         symbol: str,
