@@ -152,3 +152,76 @@ This state does not prove:
 - that it contains BTCUSDT `1h` rows for the proposed interval;
 - that those rows match the dataset file named by prior stages;
 - that the rows are complete, single-source, or free of duplicates.
+
+---
+
+## 3. Experiment Submission and Validation Path
+
+### 3.1 Entry point
+
+`POST /api/v1/experiments` calls `submit_experiment()` in
+`backend/app/api/routes/experiment.py`, which calls
+`ExperimentOrchestrationService.submit()` in
+`backend/app/services/experiment/service.py`. Execution is synchronous inside
+the request; there is no queue and no separate execution step.
+
+There is no authentication or authorization layer on this route in the current
+repository. The only execution boundary is the owner decision process.
+
+### 3.2 Order of operations inside `submit()`
+
+The implementation performs these steps in this order:
+
+1. Freeze the submitted definition as JSON, remove the transport-only `replay`
+   and `client_idempotency_key` fields, and compute a SHA-256 configuration
+   fingerprint.
+2. Resolve the optional hypothesis binding before any candle access. A missing
+   or mismatched version is rejected at stage `hypothesis`.
+3. Load the candle window from PostgreSQL through `load_candle_selection(...)`.
+   Any exception is caught and converted to a rejection at stage `data`.
+4. Reject if fewer than two candles were loaded.
+5. Compute the legacy dataset content hash `dataset_fingerprint(candles)`.
+6. Check the strategy name against the live registry.
+7. Build the runtime strategy identity and the idempotency key.
+8. Reuse an existing experiment for the same key unless `replay` is true.
+9. Build a `StrategyEnvironment` with `available_bars=len(candles)` and call
+   `prepare_strategy(...)` to validate capability and configuration.
+10. Persist a `DRAFT` experiment and transition it through `VALIDATING`,
+    `QUEUED`, and `RUNNING`.
+11. Build costs and the optional risk engine, call `run_backtest(...)`, and
+    persist the run.
+12. Transition to `BACKTEST_COMPLETED`, link the run, and write the immutable
+    run manifest.
+13. Transition to `EVALUATING`, run the evaluation service, persist the report,
+    link it, and transition to `COMPLETED`.
+
+### 3.3 What the data step does not check
+
+The data step is a bounded read, not an integrity gate. It does not:
+
+- validate candle continuity against the timeframe;
+- compare the loaded count with the expected count for the interval;
+- consult any `DataQualityReport` produced at ingestion;
+- pin one data source;
+- reject duplicate `open_time` rows across sources;
+- reject rows outside the authorized development interval;
+- verify the database rows against the dataset-file manifest.
+
+The only data-shape condition before execution is `len(candles) >= 2`. Strategy
+capability validation occurs *after* the candle read, using the loaded count, so
+a data problem is not detected before the database is queried.
+
+### 3.4 Failure persistence
+
+A rejected submission still writes an `ExperimentRecord` with `status=REJECTED`
+and a failure stage/reason. A failure after the run is persisted leaves the run
+and any manifest in place and marks the experiment `FAILED`. This is useful for
+audit, but it means the endpoint is not a freeze-only registration path: it
+always attempts validation and data access first.
+
+### 3.5 Consequence for this audit
+
+The code establishes *what was consumed* after a successful run. It does not
+establish *what should have been consumed* before the run. The rest of this
+audit therefore separates the consumed-selection identity from the
+dataset-file identity and from the unverified database population.
