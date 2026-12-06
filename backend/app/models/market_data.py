@@ -129,6 +129,14 @@ class DataQualityReport(TimestampMixin, Base):
     invalid_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     anomaly_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     passed: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    #: Canonical identity of the candle population this ingestion accepted.
+    #: Historical reports keep it null; null is "unknown", never "matches".
+    content_fingerprint: Mapped[str | None] = mapped_column(String(64))
+    fingerprint_version: Mapped[str | None] = mapped_column(String(16))
+    #: Present only when a named dataset file was actually imported. Provider
+    #: ingestion leaves it null rather than implying a file-to-row link.
+    dataset_file_sha256: Mapped[str | None] = mapped_column(String(64))
+    import_kind: Mapped[str | None] = mapped_column(String(32))
     issues: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
     raw_file: Mapped[str | None] = mapped_column(String(512))
     parquet_files: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
