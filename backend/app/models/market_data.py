@@ -137,6 +137,10 @@ class DataQualityReport(TimestampMixin, Base):
     #: ingestion leaves it null rather than implying a file-to-row link.
     dataset_file_sha256: Mapped[str | None] = mapped_column(String(64))
     import_kind: Mapped[str | None] = mapped_column(String(32))
+    #: ``pending`` -> ``passed`` / ``failed`` for a dataset-file import. Null on
+    #: historical and provider reports means the import was never reconciled.
+    reconciliation_status: Mapped[str | None] = mapped_column(String(32))
+    importer_version: Mapped[str | None] = mapped_column(String(32))
     issues: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
     raw_file: Mapped[str | None] = mapped_column(String(512))
     parquet_files: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)

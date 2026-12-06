@@ -830,3 +830,80 @@ def test_stage3u_upgrade_preserves_history_and_downgrade_removes_only_identity(
         "dataset_file_sha256",
         "import_kind",
     } & columns
+
+
+def test_stage3v_upgrade_adds_nullable_reconciliation_columns(
+    monkeypatch: Any, tmp_path: Path
+) -> None:
+    """Reconciliation outcome is additive; unknown stays null, never "passed"."""
+    database = tmp_path / "fresh.sqlite"
+    _migrate(monkeypatch, database, "head")
+
+    with sqlite3.connect(database) as connection:
+        columns = {
+            row[1] for row in connection.execute("PRAGMA table_info(data_quality_reports)")
+        }
+
+    assert {"reconciliation_status", "importer_version"} <= columns
+
+
+def test_stage3v_upgrade_preserves_history_and_downgrade_removes_only_status(
+    monkeypatch: Any, tmp_path: Path
+) -> None:
+    """An existing report gains null reconciliation; no row is marked passed."""
+    database = tmp_path / "existing.sqlite"
+    _migrate(monkeypatch, database, "20261206_0012")
+    with sqlite3.connect(database) as connection:
+        connection.execute(
+            "INSERT INTO data_sources (id, name, provider_type, enabled, metadata_json) "
+            "VALUES (?, ?, ?, ?, ?)",
+            ("source-3v", "legacy-3v", "exchange", 1, "{}"),
+        )
+        connection.execute(
+            "INSERT INTO data_quality_reports (id, source_id, symbol, timeframe, "
+            "row_count, duplicate_count, missing_count, invalid_count, anomaly_count, "
+            "passed, issues, parquet_files) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                "report-3v",
+                "source-3v",
+                "BTCUSDT",
+                "1h",
+                10,
+                0,
+                0,
+                0,
+                0,
+                1,
+                "[]",
+                "[]",
+            ),
+        )
+        connection.commit()
+
+    _migrate(monkeypatch, database, "head")
+    with sqlite3.connect(database) as connection:
+        row = connection.execute(
+            "SELECT reconciliation_status, importer_version FROM data_quality_reports "
+            "WHERE id = ?",
+            ("report-3v",),
+        ).fetchone()
+    assert row == (None, None)
+
+    monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{database}")
+    get_settings.cache_clear()
+    config = Config(str(VERSIONS_DIR.parents[1] / "alembic.ini"))
+    config.set_main_option("script_location", str(VERSIONS_DIR.parent))
+    try:
+        command.downgrade(config, "20261206_0012")
+    finally:
+        get_settings.cache_clear()
+
+    with sqlite3.connect(database) as connection:
+        columns = {
+            row[1] for row in connection.execute("PRAGMA table_info(data_quality_reports)")
+        }
+        symbol = connection.execute(
+            "SELECT symbol FROM data_quality_reports WHERE id = ?", ("report-3v",)
+        ).fetchone()[0]
+    assert symbol == "BTCUSDT"
+    assert not {"reconciliation_status", "importer_version"} & columns
