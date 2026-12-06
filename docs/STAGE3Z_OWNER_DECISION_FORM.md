@@ -176,7 +176,7 @@ Changes (if NEED REVISION):
 | --- | --- |
 | **Decision form version** | `3Z.0` |
 | **Date** | `2026-12-06` |
-| **Package fingerprint** | `_pending_` (computed from the exact contents of this form; owner recomputes after filling) |
+| **Package fingerprint** | `7a0c0ad7ffd33146cf72342b3fe53c9f` (computed from the exact contents of this form; owner recomputes after filling) |
 | **Prior stage** | `9acc333` (Stage 3X baseline) |
 
 The package fingerprint ensures that later changes cannot inherit old approvals. If any content changes, the fingerprint must be recomputed.
