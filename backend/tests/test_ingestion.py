@@ -63,3 +63,8 @@ async def test_ingestion_persists_raw_parquet_database_and_quality_report(
     assert report is not None
     assert report.row_count == 2
     assert report.passed is True
+    assert report.import_kind == "provider"
+    assert report.dataset_file_sha256 is None
+    assert report.fingerprint_version is not None
+    assert report.content_fingerprint is not None
+    assert len(report.content_fingerprint) == 64

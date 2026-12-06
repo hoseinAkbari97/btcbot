@@ -11,6 +11,7 @@ from app.schemas.market_data import Timeframe
 from app.services.market_data.base import MarketDataProvider
 from app.services.market_data.storage import ParquetCandleStore, RawDataStore
 from app.services.market_data.validation import CandleValidator
+from app.services.provenance.dataset import DatasetFingerprintBuilder
 
 logger = logging.getLogger(__name__)
 
@@ -68,6 +69,14 @@ class HistoricalIngestionService:
             self.provider.name, str(provider_url), symbol
         )
         stored = await repository.upsert_candles(validation.valid_candles, source.id, instrument.id)
+        # Freeze the identity of the population this ingestion accepted. The
+        # builder is streaming and retains no candles; it uses the same canonical
+        # serialization as run provenance, so an experiment can later record the
+        # ingestion it was pinned to without inventing a file-to-row link.
+        builder = DatasetFingerprintBuilder(symbol=symbol, timeframe=timeframe.value)
+        for candle in validation.valid_candles:
+            builder.add(candle, source.id)
+        ingested_identity = builder.build()
         report = DataQualityReport(
             source_id=source.id,
             symbol=symbol,
@@ -83,6 +92,12 @@ class HistoricalIngestionService:
             issues=[issue.as_dict() for issue in validation.issues],
             raw_file=str(raw_file),
             parquet_files=[str(path) for path in parquet_files],
+            content_fingerprint=ingested_identity.fingerprint,
+            fingerprint_version=ingested_identity.version,
+            # Provider ingestion is not a dataset-file import. Leaving this null
+            # keeps the two identities distinguishable.
+            dataset_file_sha256=None,
+            import_kind="provider",
         )
         self.session.add(report)
         await self.session.commit()
