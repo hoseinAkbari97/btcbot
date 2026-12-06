@@ -467,3 +467,86 @@ population explicitly, or a dataset→database bridge must be added and verified
 first.
 
 That bridge is application work and was not implemented in this audit.
+
+---
+
+## 7. Completeness, Continuity, and Warm-Up
+
+### 7.1 Expected count for the proposed interval
+
+The proposed window is `[2021-01-01T00:00:00Z, 2024-01-01T00:00:00Z)`. The three
+calendar years 2021, 2022 and 2023 each contain 365 days and the window excludes
+2024, so it contains `1,095` days, or:
+
+```text
+1,095 days × 24 hours = 26,280 hourly bars
+```
+
+No code in the experiment path computes this number or compares it with the
+loaded row count.
+
+### 7.2 No completeness gate exists
+
+The experiment path accepts any non-empty selection of at least two candles. It
+never checks:
+
+- that the first consumed `open_time` equals the requested `start`;
+- that the last consumed `open_time` is within one timeframe of the requested
+  `end`;
+- that the consumed count equals the expected count;
+- that consecutive bars are exactly one timeframe apart;
+- that the consumed rows are unique by `open_time`.
+
+The `DataQualityReport.missing_count` recorded at ingestion is per fetched batch
+and is never read by the experiment. Even if it were, batch-level counts do not
+capture gaps between separate ingestion runs.
+
+### 7.3 Gaps are silently traversed
+
+The engine iterates over the supplied candles in order and does not synthesize,
+flag, or reject missing intervals. `backend/app/services/backtest/engine.py`
+contains no gap detection over the series; its `timedelta` use is for
+position time limits and ledger rules, not for data continuity. A missing hour
+therefore becomes a single step from one bar to the next, and pending orders
+fill at the next available bar rather than at the intended time.
+
+The previously recorded dataset-file metadata says the full 1h file contains
+`7` gaps and `14` missing bars over `2021-01-01` through `2026-09-01`. Those
+values are *recorded, not re-verified here*; they describe the file, not the
+PostgreSQL rows, and the experiment path would not enforce them even if they
+were loaded.
+
+### 7.4 Duplicate timestamps are not collapsed
+
+If two providers have written the same `open_time`, the loader returns both
+rows. The engine processes both as separate bars at the same timestamp. There is
+no deduplication in the loader, the engine, or the experiment service. The
+manifest records the `duplicate_open_times` count, so the condition is visible
+after the fact, but it does not block execution, alter the strategy input, or
+reduce the idempotency risk described in Section 5.4.
+
+### 7.5 Warm-up is inside the window, not before it
+
+The loader queries exactly `[request.start, request.end)`. It does not fetch any
+candles before `request.start` as warm-up context. The Donchian strategy needs
+`lookback + 1 = 21` bars of history before it can emit an entry, and
+`exit_lookback + 1 = 11` bars before it can emit an exit. Those initial bars are
+the first bars *inside* the requested window.
+
+Capability validation uses `available_bars=len(candles)`, so a very short window
+is rejected, but no mechanism supplies pre-window indicator state. The proposed
+interval is long enough that this affects only the opening bars, yet it means
+the first signals are computed from less history than the strategy's own
+definition assumes.
+
+### 7.6 Consequence
+
+For the proposed interval, completeness is an empirical property of the
+PostgreSQL rows, not something the code establishes. A clean run requires the
+database to contain all `26,280` unique, single-source, closed hourly bars with
+no gaps or duplicates, and the audit cannot confirm that without querying the
+database, which was out of scope.
+
+The loader would accept an incomplete or duplicated window and label it with a
+valid `DatasetIdentity`. The identity proves *what was consumed*, not that the
+window was complete.
