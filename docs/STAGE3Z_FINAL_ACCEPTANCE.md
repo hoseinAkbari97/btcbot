@@ -1,6 +1,6 @@
 # Stage 3Z — Final Acceptance
 
-**VERSION: 3Z.0 — 2026-12-06 — fingerprint: pending — STATUS: READY FOR OWNER DECISIONS**
+**VERSION: 3Z.0 — 2026-12-06 — fingerprint: 7a0c0ad7ffd33146cf72342b3fe53c9f — STATUS: READY FOR OWNER DECISIONS**
 
 ---
 
