@@ -146,3 +146,61 @@ document.
 
 Because the second list is empty of evidence, the dataset cannot be certified as
 complete and reproducible before execution.
+
+---
+
+## 7. Why the Verdict Is NOT READY
+
+The verdict is not a judgment about strategy quality, profitability, or the
+merit of the hypothesis. It is a data-integrity verdict.
+
+1. **The target database was never inspected.** No btcbot PostgreSQL instance was
+   running, and querying was out of scope. Nothing is known about its revision,
+   its candle rows, or their source mix.
+2. **The dataset file does not feed the experiment.** The file named by prior
+   stages is read only by research scripts. PostgreSQL is populated separately by
+   provider ingestion. No importer, hash link, or reconciliation ties them
+   together.
+3. **Completeness is unenforced.** There is no expected-count, continuity, gap,
+   duplicate, single-source, or closed-candle gate before execution.
+4. **The default read truncates.** `max_candles=5000` would silently drop the
+   earliest rows of a `26,280`-bar interval.
+5. **Reserved data is not code-guarded.** The experiment path accepts any
+   date range and always records `research` mode.
+6. **There is no freeze-only path.** The endpoint executes synchronously; a
+   registration-only step does not exist.
+7. **The owner decisions are absent.** No A–E decision was supplied at Stage 3S,
+   and none is supplied here.
+
+Any one of items 1–5 would prevent a complete, reproducible dataset from being
+certified before execution. Together they make `NOT READY` the only defensible
+verdict.
+
+---
+
+## 8. Conditions to Change the Verdict
+
+The verdict could move to `READY WITH CONDITIONS` only after the owner explicitly
+supplies or accepts, at minimum:
+
+1. **Stage 3R decisions A–E**, each recorded as an explicit decision rather than
+   inferred consent.
+2. **An approved `max_candles`** that cannot truncate the intended interval after
+   duplicate rows are counted; `30000` remains a recommendation only.
+3. **A source policy**: one authoritative `source_id`, or explicit deduplication
+   and precedence rules.
+4. **Authorized database evidence**: a read-only query establishing the runtime
+   revision and the row count, gaps, duplicates, and source mix for
+   `[2021-01-01, 2024-01-01)`.
+5. **A dataset identity decision**: import the named file into PostgreSQL with a
+   recorded bridge, or declare PostgreSQL authoritative and retire the file-based
+   claim for this experiment.
+6. **A reserved-data control**: an enforced interval guard, or a recorded
+   procedural control that compensates for its absence.
+7. **A registration-versus-execution decision**, including whether a freeze-only
+   registration path must be implemented first.
+8. **An explicit statement** that manifest verification is accepted as a drift
+   check, not as proof of completeness or dataset-file identity.
+
+Condition 4 requires reading the database. It is therefore work for a later,
+separately authorized stage, not for Stage 3T.
