@@ -142,6 +142,138 @@ def _parse_timestamp(value: str) -> datetime:
     return parsed.astimezone(UTC)
 
 
+class DatasetWindowReader:
+    """Stream one window of a dataset in bounded memory.
+
+    Iterating yields decoded in-window candles and stops at the first record at
+    or after ``end``. After the iterator is exhausted, :attr:`stats` holds what
+    the pass observed. Errors are raised from the iterator, not silently stored.
+    """
+
+    def __init__(
+        self,
+        path: Path,
+        *,
+        symbol: str,
+        timeframe: Timeframe,
+        start: datetime,
+        end: datetime,
+        chunk_size: int = DEFAULT_CHUNK_SIZE,
+    ) -> None:
+        if start.tzinfo is None or end.tzinfo is None:
+            raise DatasetFileError("window boundaries must carry a timezone")
+        if start >= end:
+            raise DatasetFileError("window start must be before window end")
+        self.path = path
+        self.symbol = symbol
+        self.timeframe = timeframe
+        self.start = start.astimezone(UTC)
+        self.end = end.astimezone(UTC)
+        self.chunk_size = chunk_size
+        self._stats: DatasetWindowScan | None = None
+
+    @property
+    def stats(self) -> DatasetWindowScan:
+        if self._stats is None:
+            raise RuntimeError("the window must be fully iterated before reading stats")
+        return self._stats
+
+    def __iter__(self) -> Iterator[CandleData]:
+        expected_start = self.start
+        expected_end = self.end
+        step = self.timeframe.seconds
+        count = 0
+        skipped = 0
+        duplicates = 0
+        missing = 0
+        first_open: datetime | None = None
+        last_open: datetime | None = None
+        first_record: datetime | None = None
+
+        with self.path.open("r", encoding="utf-8") as stream:
+            for raw in iter_json_array_records(stream, chunk_size=self.chunk_size):
+                match = _OPEN_TIME_RE.search(raw)
+                if match is None:
+                    raise DatasetFileError("dataset record has no open_time")
+                open_time = _parse_timestamp(match.group(1))
+                if first_record is None:
+                    first_record = open_time
+
+                if open_time >= expected_end:
+                    # Do not decode or validate this record: it belongs to the
+                    # window the importer is not authorized to read.
+                    break
+                if open_time < expected_start:
+                    skipped += 1
+                    continue
+
+                try:
+                    payload = json.loads(raw)
+                except json.JSONDecodeError as error:
+                    raise DatasetFileError(
+                        f"malformed dataset record at {open_time}"
+                    ) from error
+                candle = CandleData.model_validate(payload)
+                if candle.symbol != self.symbol:
+                    raise DatasetFileError(
+                        f"dataset symbol {candle.symbol!r} does not match {self.symbol!r}"
+                    )
+                if candle.timeframe != self.timeframe:
+                    raise DatasetFileError(
+                        f"dataset timeframe {candle.timeframe.value!r} does not match "
+                        f"{self.timeframe.value!r}"
+                    )
+
+                if last_open is not None:
+                    if open_time == last_open:
+                        duplicates += 1
+                    elif open_time < last_open:
+                        raise DatasetFileError(
+                            f"dataset open_time goes backwards at {open_time}"
+                        )
+                    else:
+                        gap = int((open_time - last_open).total_seconds())
+                        if gap % step != 0:
+                            raise DatasetFileError(
+                                f"misaligned dataset interval at {open_time}"
+                            )
+                        missing += gap // step - 1
+
+                if first_open is None:
+                    first_open = open_time
+                    if open_time != expected_start:
+                        raise DatasetFileError(
+                            f"dataset window starts at {open_time}, expected {expected_start}"
+                        )
+                last_open = open_time
+                count += 1
+                yield candle
+
+        if last_open is None:
+            raise DatasetFileError("dataset contains no records in the requested window")
+        covered = last_open.timestamp() + step == expected_end.timestamp()
+        if not covered:
+            raise DatasetFileError(
+                f"dataset window ends at {last_open}, does not cover {expected_end}"
+            )
+        if duplicates:
+            raise DatasetFileError(f"dataset contains {duplicates} duplicate open times")
+
+        self._stats = DatasetWindowScan(
+            path=self.path,
+            requested_start=expected_start,
+            requested_end=expected_end,
+            candle_count=count,
+            first_open_time=first_open,
+            last_open_time=last_open,
+            duplicate_open_times=duplicates,
+            missing_intervals=missing,
+            skipped_before_start=skipped,
+            first_record_open_time=first_record,
+            covered_through_end=covered,
+        )
+
+
 def scan_dataset_window(
     path: Path,
     *,
@@ -152,113 +284,24 @@ def scan_dataset_window(
     on_candle: Callable[[CandleData], None] | None = None,
     chunk_size: int = DEFAULT_CHUNK_SIZE,
 ) -> DatasetWindowScan:
-    """Scan ``[start, end)`` of ``path``, decoding only in-window records.
-
-    Raises :class:`DatasetFileError` for unordered or duplicate timestamps,
-    non-contiguous intervals, wrong symbol/timeframe, malformed records, and a
-    window that the file does not fully cover. Records at or after ``end`` are
-    never decoded: the scan stops at the first such record.
-    """
-    if start.tzinfo is None or end.tzinfo is None:
-        raise DatasetFileError("window boundaries must carry a timezone")
-    if start >= end:
-        raise DatasetFileError("window start must be before window end")
-
-    expected_start = start.astimezone(UTC)
-    expected_end = end.astimezone(UTC)
-    step = timeframe.seconds
-
-    count = 0
-    skipped = 0
-    duplicates = 0
-    missing = 0
-    first_open: datetime | None = None
-    last_open: datetime | None = None
-    first_record: datetime | None = None
-    covered = False
-
-    with path.open("r", encoding="utf-8") as stream:
-        for raw in iter_json_array_records(stream, chunk_size=chunk_size):
-            match = _OPEN_TIME_RE.search(raw)
-            if match is None:
-                raise DatasetFileError("dataset record has no open_time")
-            open_time = _parse_timestamp(match.group(1))
-            if first_record is None:
-                first_record = open_time
-
-            if open_time >= expected_end:
-                # Do not decode or validate this record: it belongs to the
-                # window the importer is not authorized to read.
-                break
-            if open_time < expected_start:
-                skipped += 1
-                continue
-
-            try:
-                payload = json.loads(raw)
-            except json.JSONDecodeError as error:
-                raise DatasetFileError(f"malformed dataset record at {open_time}") from error
-            candle = CandleData.model_validate(payload)
-            if candle.symbol != symbol:
-                raise DatasetFileError(
-                    f"dataset symbol {candle.symbol!r} does not match {symbol!r}"
-                )
-            if candle.timeframe != timeframe:
-                raise DatasetFileError(
-                    f"dataset timeframe {candle.timeframe.value!r} does not match "
-                    f"{timeframe.value!r}"
-                )
-
-            if last_open is not None:
-                if open_time == last_open:
-                    duplicates += 1
-                elif open_time < last_open:
-                    raise DatasetFileError(f"dataset open_time goes backwards at {open_time}")
-                else:
-                    gap = int((open_time - last_open).total_seconds())
-                    if gap % step != 0:
-                        raise DatasetFileError(f"misaligned dataset interval at {open_time}")
-                    missing += gap // step - 1
-
-            if first_open is None:
-                first_open = open_time
-                if open_time != expected_start:
-                    raise DatasetFileError(
-                        f"dataset window starts at {open_time}, expected {expected_start}"
-                    )
-            last_open = open_time
-            count += 1
-            if on_candle is not None:
-                on_candle(candle)
-
-    if last_open is None:
-        raise DatasetFileError("dataset contains no records in the requested window")
-    covered = last_open.timestamp() + step == expected_end.timestamp()
-    if not covered:
-        raise DatasetFileError(
-            f"dataset window ends at {last_open}, does not cover {expected_end}"
-        )
-
-    if duplicates:
-        raise DatasetFileError(f"dataset contains {duplicates} duplicate open times")
-
-    return DatasetWindowScan(
-        path=path,
-        requested_start=expected_start,
-        requested_end=expected_end,
-        candle_count=count,
-        first_open_time=first_open,
-        last_open_time=last_open,
-        duplicate_open_times=duplicates,
-        missing_intervals=missing,
-        skipped_before_start=skipped,
-        first_record_open_time=first_record,
-        covered_through_end=covered,
+    """Scan ``[start, end)`` of ``path``, decoding only in-window records."""
+    reader = DatasetWindowReader(
+        path,
+        symbol=symbol,
+        timeframe=timeframe,
+        start=start,
+        end=end,
+        chunk_size=chunk_size,
     )
+    for candle in reader:
+        if on_candle is not None:
+            on_candle(candle)
+    return reader.stats
 
 
 __all__ = [
     "DatasetFileError",
+    "DatasetWindowReader",
     "DatasetWindowScan",
     "iter_json_array_records",
     "scan_dataset_window",

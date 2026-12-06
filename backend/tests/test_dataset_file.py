@@ -17,6 +17,7 @@ import pytest
 from app.schemas.market_data import CandleData, Timeframe
 from app.services.market_data.dataset_file import (
     DatasetFileError,
+    DatasetWindowReader,
     iter_json_array_records,
     scan_dataset_window,
     sha256_file,
@@ -204,3 +205,16 @@ def test_sha256_file_matches_bytes(tmp_path: Path) -> None:
     path = _write(tmp_path, [_row(START)])
 
     assert sha256_file(path) == hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def test_reader_is_a_streaming_iterator_with_stats(tmp_path: Path) -> None:
+    rows = [_row(START + timedelta(hours=hour)) for hour in range(6)]
+    path = _write(tmp_path, rows)
+
+    reader = DatasetWindowReader(
+        path, symbol="BTCUSDT", timeframe=Timeframe.H1, start=START, end=END
+    )
+    candles = list(reader)
+
+    assert len(candles) == 6
+    assert reader.stats.candle_count == 6
