@@ -204,3 +204,34 @@ supplies or accepts, at minimum:
 
 Condition 4 requires reading the database. It is therefore work for a later,
 separately authorized stage, not for Stage 3T.
+
+---
+
+## 9. Attestation
+
+- **Audit base:** `174b591ef40e39008e79ca5b69aa8227f78081cd`, equal to
+  `origin/main` at the start.
+- **Audit document:** `docs/STAGE3T_DATA_INTEGRITY_AUDIT.md`, ten sections,
+  completed at `9a63dc8`.
+- **Acceptance document:** this file, added in small documentation commits after
+  the audit document.
+- **Application changes:** none. Only the two Stage 3T documents were added.
+- **Migrations, services, records, data access, experiments, validation, OOS,
+  parameter changes, and trading:** none.
+- **Owner decisions A–E:** still absent; not inferred.
+- **Registration-only support:** still absent; not claimed.
+- **PostgreSQL dataset:** not inspected; not certified.
+
+Stage 3T is inspection, design, and documentation only. It does not authorize
+registration, execution, validation, out-of-sample work, or trading.
+
+---
+
+## 10. Final Verdict
+
+The proposed experiment is not tied to a verified, complete, reproducible
+PostgreSQL candle dataset, and the structural gaps documented above prevent that
+certification. The audit is complete and ready for owner review; the dataset
+readiness itself is not.
+
+NOT READY
