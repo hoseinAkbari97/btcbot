@@ -49,7 +49,6 @@ from app.services.backtest.runner import (
     warmup_start_for,
 )
 from app.services.data_integrity.policy import DataAccessPolicy, enforce_development_interval
-from app.services.validation.authorization import AuthorizationGate
 from app.services.data_integrity.preflight import PreflightReport, PreflightSpec, run_preflight
 from app.services.evaluation.config import EvaluationConfig
 from app.services.evaluation.service import EvaluationService
@@ -67,6 +66,7 @@ from app.services.strategy.capabilities import (
     ConfigError,
     StrategyEnvironment,
 )
+from app.services.validation.authorization import AuthorizationGate
 
 logger = logging.getLogger(__name__)
 
@@ -750,7 +750,7 @@ class ExperimentOrchestrationService:
                 raise SourceIdentityError(
                     "ingestion_id is required; an experiment must pin one ingestion batch"
                 )
-            ingestion = await resolve_ingestion_identity(
+            await resolve_ingestion_identity(
                 self.session,
                 source_id=request.source_id,
                 ingestion_id=request.ingestion_id,
@@ -769,7 +769,7 @@ class ExperimentOrchestrationService:
                 source_id=request.source_id,
                 warmup_bars=request.warmup_bars,
             )
-            preflight = run_preflight(
+            run_preflight(
                 selection,
                 PreflightSpec(
                     symbol=request.symbol,
