@@ -693,3 +693,82 @@ not "is this the right data?".
 Manifest verification is a useful tamper and drift check. It is not a
 data-integrity audit of the experiment's inputs, and it cannot substitute for
 querying and reconciling the PostgreSQL population before execution.
+
+---
+
+## 10. Findings and Preconditions
+
+### 10.1 Findings
+
+| ID | Finding | Severity | Evidence |
+| --- | --- | --- | --- |
+| F1 | The named dataset file and the PostgreSQL rows are separate populations with no importer, hash link, or reconciliation between them. | High | Sections 6.1–6.5 |
+| F2 | `max_candles` truncation is silent and drops the **earliest** rows; the default `5000` is far below the `26,280` bars the proposed interval needs. | High | Sections 4.2, 7.1 |
+| F3 | The loader does not pin a source and does not deduplicate equal timestamps, so multi-source rows can be mixed and counted twice. | High | Sections 4.1, 4.4, 7.4 |
+| F4 | No completeness, continuity, gap, duplicate, or expected-count gate exists before execution. | High | Sections 3.3, 7.2–7.3 |
+| F5 | The experiment path has no reserved-interval guard; mode is hardcoded `research`, so the evaluation mode check cannot detect a reserved-date request. | High | Section 8.2 |
+| F6 | The legacy 16-hex dataset hash omits `source_id`, `close_time`, quote/taker fields and `is_closed`; idempotency can reuse a run across such changes. | Medium | Sections 5.1, 5.4 |
+| F7 | Manifest verification is drift-only and has an ascending-versus-latest truncation inconsistency when `max_candles` binds. | Medium | Section 9.3 |
+| F8 | Runtime PostgreSQL existence, revision, and candle contents were not verified because no database was running and querying was out of scope. | Blocking to certification | Section 2.2 |
+| F9 | There is no registration-only path; `POST /api/v1/experiments` executes synchronously and always attempts data access. | High | Section 3.1, 3.4 |
+| F10 | `max_candles=30000` is a Stage 3R recommendation, not an owner-approved value. | Blocking to execution | Section 1.1, 4.2 |
+
+### 10.2 What the code inspection establishes
+
+The following are supported by current code and are not in doubt:
+
+- the experiment consumes PostgreSQL `candles`, not the dataset JSON;
+- the manifest records the exact consumed selection with the `3h.1` identity,
+  including source IDs, row count, first/last `open_time`, and duplicate count;
+- selection ordering is deterministic for fixed stored rows;
+- undersized `max_candles` silently drops the earliest rows;
+- no reserved-interval check, completeness check, or dataset-file link exists on
+  the experiment path;
+- the endpoint executes rather than merely registering.
+
+### 10.3 What remains unestablished
+
+The audit cannot currently certify:
+
+- that a PostgreSQL database for this project exists and is migrated;
+- that it holds BTCUSDT `1h` rows for `[2021-01-01, 2024-01-01)`;
+- that those rows are complete, unique, single-source, closed, and gap-free;
+- that they correspond to the named dataset file;
+- that a future submission would consume the same rows a later verification
+  would see.
+
+### 10.4 Preconditions before execution
+
+Before the proposed experiment can be executed, the owner must resolve, at
+minimum:
+
+1. **Owner decisions A–E** prepared in Stage 3R. None were supplied at Stage 3S
+   and none are supplied here.
+2. **`max_candles`**: approve an explicit value that cannot truncate the intended
+   interval, accounting for duplicate rows. `30000` is a recommendation, not an
+   approval.
+3. **Source policy**: pin one authoritative `source_id` for the experiment, or
+   define deduplication and precedence rules.
+4. **Database population evidence**: an authorized read-only query establishing
+   the runtime revision and the row count, gaps, duplicates, and source mix for
+   the interval.
+5. **Dataset identity decision**: either import the named dataset file into
+   PostgreSQL with a recorded bridge, or declare PostgreSQL authoritative and
+   retire the file-based claim for this experiment.
+6. **Reserved-data control**: add an enforced interval guard or record an
+   explicit procedural control that the code does not currently provide.
+7. **Registration versus execution**: decide whether a freeze-only registration
+   path is required; it does not exist today.
+8. **Verification scope**: treat manifest verification as a drift check, not as
+   proof of completeness or of dataset-file identity.
+
+### 10.5 Audit conclusion
+
+The code can identify and reproduce *what it consumed*. It cannot, by itself,
+establish that what it would consume is the complete, intended dataset. At the
+time of this audit the PostgreSQL population was never inspected, so no
+dataset-level integrity claim can be certified. The verdict and its conditions
+are recorded in `docs/STAGE3T_FINAL_ACCEPTANCE.md`.
+
+This audit does not authorize registration, execution, validation,
+out-of-sample work, or trading.
