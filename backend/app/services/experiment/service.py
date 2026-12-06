@@ -49,6 +49,7 @@ from app.services.backtest.runner import (
     warmup_start_for,
 )
 from app.services.data_integrity.policy import DataAccessPolicy, enforce_development_interval
+from app.services.validation.authorization import AuthorizationGate
 from app.services.data_integrity.preflight import PreflightReport, PreflightSpec, run_preflight
 from app.services.evaluation.config import EvaluationConfig
 from app.services.evaluation.service import EvaluationService
@@ -69,6 +70,7 @@ from app.services.strategy.capabilities import (
 
 logger = logging.getLogger(__name__)
 
+REGISTERED = "REGISTERED"
 DRAFT = "DRAFT"
 VALIDATING = "VALIDATING"
 REJECTED = "REJECTED"
@@ -81,6 +83,7 @@ FAILED = "FAILED"
 CANCELLED = "CANCELLED"
 
 EXPERIMENT_STATES = (
+    REGISTERED,
     DRAFT,
     VALIDATING,
     REJECTED,
@@ -93,8 +96,9 @@ EXPERIMENT_STATES = (
     CANCELLED,
 )
 TERMINAL_STATES = frozenset({COMPLETED, FAILED, CANCELLED, REJECTED})
-CANCELLABLE_STATES = frozenset({DRAFT, VALIDATING, QUEUED})
+CANCELLABLE_STATES = frozenset({REGISTERED, DRAFT, VALIDATING, QUEUED})
 TRANSITIONS: dict[str, frozenset[str]] = {
+    REGISTERED: frozenset({CANCELLED}),
     DRAFT: frozenset({VALIDATING, CANCELLED, REJECTED}),
     VALIDATING: frozenset({QUEUED, REJECTED, CANCELLED}),
     QUEUED: frozenset({RUNNING, CANCELLED}),
