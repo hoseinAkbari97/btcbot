@@ -1,6 +1,5 @@
 from sqlalchemy.ext.asyncio import AsyncSession
-from test_backtest_api import seed_candles
-from test_experiment_pipeline import client_for, submit
+from test_experiment_pipeline import client_for, seed_experiment_identity, submit
 
 from app.repositories.backtest import BacktestRepository
 from app.repositories.evaluation import EvaluationReportRepository
@@ -26,7 +25,7 @@ async def _completed_records(db_session: AsyncSession):
 
 
 async def test_generated_report_verifies_against_its_run_and_manifest(db_session) -> None:
-    await seed_candles(db_session)
+    await seed_experiment_identity(db_session)
     run, report, manifest = await _completed_records(db_session)
 
     result = verify_report(report, run, manifest)
@@ -44,7 +43,7 @@ async def test_generated_report_verifies_against_its_run_and_manifest(db_session
 
 
 async def test_report_without_a_manifest_is_partial_not_verified(db_session) -> None:
-    await seed_candles(db_session)
+    await seed_experiment_identity(db_session)
     run, report, _ = await _completed_records(db_session)
 
     result = verify_report(report, run, None)
@@ -55,7 +54,7 @@ async def test_report_without_a_manifest_is_partial_not_verified(db_session) -> 
 
 
 async def test_tampered_report_content_is_changed(db_session) -> None:
-    await seed_candles(db_session)
+    await seed_experiment_identity(db_session)
     run, report, manifest = await _completed_records(db_session)
     report.report["performance"] = {"net_pnl": "999999"}
 
@@ -66,7 +65,7 @@ async def test_tampered_report_content_is_changed(db_session) -> None:
 
 
 async def test_changed_stored_run_identity_is_changed(db_session) -> None:
-    await seed_candles(db_session)
+    await seed_experiment_identity(db_session)
     run, report, manifest = await _completed_records(db_session)
     report.report["provenance"]["run"]["cost_model"]["fee_rate"] = "0.002"
 
@@ -78,7 +77,7 @@ async def test_changed_stored_run_identity_is_changed(db_session) -> None:
 
 
 async def test_record_method_version_mismatch_is_changed(db_session) -> None:
-    await seed_candles(db_session)
+    await seed_experiment_identity(db_session)
     run, report, manifest = await _completed_records(db_session)
     report.method_version = "other"
 
@@ -89,7 +88,7 @@ async def test_record_method_version_mismatch_is_changed(db_session) -> None:
 
 
 async def test_unreadable_report_is_corrupted(db_session) -> None:
-    await seed_candles(db_session)
+    await seed_experiment_identity(db_session)
     run, report, manifest = await _completed_records(db_session)
     report.report = {}
 
