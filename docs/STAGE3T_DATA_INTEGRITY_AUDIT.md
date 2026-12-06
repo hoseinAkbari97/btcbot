@@ -225,3 +225,83 @@ The code establishes *what was consumed* after a successful run. It does not
 establish *what should have been consumed* before the run. The rest of this
 audit therefore separates the consumed-selection identity from the
 dataset-file identity and from the unverified database population.
+
+---
+
+## 4. Candle Selection Semantics
+
+### 4.1 The query
+
+`load_candle_selection()` calls `MarketDataRepository.list_candles(symbol,
+timeframe, start, end, limit)`. The query in
+`backend/app/repositories/market_data.py` is:
+
+```text
+WHERE candle.symbol = :symbol AND candle.timeframe = :timeframe
+  [AND candle.open_time >= :start] [AND candle.open_time < :end]
+ORDER BY open_time DESC, source_id DESC, id DESC
+LIMIT :limit
+```
+
+The rows are then `reverse()`d into chronological order before the engine sees
+them.
+
+The experiment loader passes **no** `source_ids`, so the selection is not pinned
+to one provider. It filters on the denormalized `Candle.symbol`, not on
+`instrument_id`, so two instruments sharing a ticker string would be merged.
+
+### 4.2 Truncation is silent and drops the earliest bars
+
+Because the database query takes the **newest** `limit` rows first and only then
+reverses them, an undersized `max_candles` does not fail, warn, or report a
+truncation. It silently discards the **earliest** rows of the requested window
+and runs the strategy on the most recent tail.
+
+For the proposed window `[2021-01-01, 2024-01-01)` the expected hourly count is
+`26,280` bars. With the submission default `max_candles=5000`, only the final
+5,000 hourly rows would reach the engine — roughly the last 208 days, around
+`2023-06` through `2023-12`. The strategy's warm-up and most of the requested
+period would be absent, while the manifest would still record the requested
+`period_start` of `2021-01-01`.
+
+Duplicates make this worse: rows are counted, not unique timestamps. If the same
+timestamp is stored under two sources, both consume the limit, so truncation can
+begin even when the unique-timestamp count is below the limit.
+
+Stage 3R's proposed `max_candles=30000` exceeds `26,280` and would not truncate a
+clean single-source interval. That value is **not owner-approved**, and it does
+not protect against duplicate-source inflation.
+
+### 4.3 Bounds
+
+| Bound | Value | Enforced where |
+| --- | --- | --- |
+| Schema minimum / maximum | `100` / `100_000` | `ExperimentSubmission.max_candles` |
+| Loader-side hard cap | none | none in `load_candle_selection` |
+| `runner.MAX_CANDLES = 100_000` | declared but unused | not referenced anywhere |
+
+The module constant `MAX_CANDLES` in `backend/app/services/backtest/runner.py` is
+dead: a repository-wide search finds no use. The only effective bound is the
+Pydantic field constraint.
+
+### 4.4 Determinism, not correctness
+
+Given fixed stored rows, the ordering is deterministic: after reversal, equal
+`open_time` values are ordered by ascending `source_id`, then ascending row `id`.
+That makes a run reproducible *from whatever the database held at that moment*.
+
+It does not make the selection *correct*:
+
+- it does not pick a canonical source;
+- it does not deduplicate equal timestamps;
+- it does not filter on `is_closed`;
+- it does not check timeframe continuity or gaps;
+- it does not check the loaded count against the interval's expected count;
+- it does not consult the ingestion-time `DataQualityReport`;
+- it does not reject rows outside the authorized development interval.
+
+### 4.5 Consequence
+
+The selection layer is a bounded, deterministic read of current PostgreSQL rows.
+It is not an integrity gate. Any completeness claim for the proposed experiment
+must therefore be established separately, and is not guaranteed by the loader.
