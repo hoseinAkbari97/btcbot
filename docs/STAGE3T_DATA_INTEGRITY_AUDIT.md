@@ -70,3 +70,85 @@ would require reading candle data to re-verify are labelled as *recorded, not
 re-verified here*. A file hash is never treated as proof of database contents. A
 synthetic-fixture test is never treated as evidence of PostgreSQL or market-data
 integrity.
+
+---
+
+## 2. Repository and Runtime State at Audit
+
+### 2.1 Repository state
+
+| Item | Value |
+| --- | --- |
+| Repository | `/home/hakbari/projects/btcbot` |
+| Branch | `main` |
+| Audit base HEAD | `174b591ef40e39008e79ca5b69aa8227f78081cd` |
+| `origin/main` at audit base | identical to the audit base HEAD |
+| Worktree at audit base | clean |
+| Stage 3T documents | added after the audit base only |
+| Alembic code head | `20261201_0011` (single head) |
+
+### 2.2 Runtime state
+
+| Item | State at audit |
+| --- | --- |
+| btcbot PostgreSQL service | not running |
+| Runtime database revision | not verified |
+| Runtime candle rows | not queried or inspected |
+| Database connection attempted | no |
+| Migration applied | no |
+| Hypothesis record | none created in this audit |
+| Experiment record | none created in this audit |
+
+A read-only `docker ps` showed unrelated containers only. No `btcbot` PostgreSQL
+container was present, so even the existence of the target database could not be
+confirmed without starting a service, which this audit was not authorized to do.
+
+### 2.3 Recorded metadata, not re-verified here
+
+The following values were recorded by Stage 3N and Stage 3R. They describe the
+dataset file and the strategy source; they are not evidence of PostgreSQL rows
+and were not recomputed in Stage 3T.
+
+| Fact | Recorded value |
+| --- | --- |
+| Dataset file | `backend/data/datasets/BTCUSDT-1h-20210101-20260901.json` |
+| Manifest 1h SHA-256 | `52e9ce9b8924bbcb9ed9c69a25017ec5547f7dce6dc79fd70657d9cc7ea8fe69` |
+| Manifest 1h bars | `49,642` |
+| Manifest 1h gaps / missing | `7` gaps / `14` missing bars |
+| Manifest full span | `2021-01-01` through `2026-09-01` |
+| Strategy file SHA-256 | `6374b66e450b6eb8c82f5f238d56cdd81b024629af2e0b069847922da6a960a2` |
+| Runtime strategy source SHA-256 | `caff67ce7bcf89a1f8e39fa31af4e1f322e8a91be44ec76feb0f6d242539745d` |
+
+The dataset file spans the reserved interval. Stage 3T did not read it.
+
+### 2.4 Synthetic-fixture tests run
+
+The following existing tests were run because the audit makes claims about
+candle selection, dataset verification, manifest construction, and the
+experiment pipeline:
+
+```text
+cd backend && ../.venv/bin/python -m pytest \
+  tests/test_dataset_verification.py \
+  tests/test_provenance_market_data.py \
+  tests/test_validation_partition_loader.py \
+  tests/test_provenance_manifest.py \
+  tests/test_provenance_strategy.py \
+  tests/test_experiment_pipeline.py \
+  -q -p no:cacheprovider -o addopts=""
+→ 41 passed in 10.15s
+```
+
+All 41 tests used synthetic fixtures and SQLite only. They are evidence about
+code behavior, not about PostgreSQL contents, market data, or dataset-file
+integrity.
+
+### 2.5 What this state does not prove
+
+This state does not prove:
+
+- that a PostgreSQL database exists for this project;
+- that it is migrated to the code head;
+- that it contains BTCUSDT `1h` rows for the proposed interval;
+- that those rows match the dataset file named by prior stages;
+- that the rows are complete, single-source, or free of duplicates.
