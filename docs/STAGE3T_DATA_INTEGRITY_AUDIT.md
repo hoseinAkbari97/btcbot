@@ -305,3 +305,83 @@ It does not make the selection *correct*:
 The selection layer is a bounded, deterministic read of current PostgreSQL rows.
 It is not an integrity gate. Any completeness claim for the proposed experiment
 must therefore be established separately, and is not guaranteed by the loader.
+
+---
+
+## 5. Consumed-Selection Identity and Manifest
+
+### 5.1 Two different dataset hashes exist
+
+The codebase carries two unrelated data hashes. They are not interchangeable and
+they cover different fields.
+
+| Property | `dataset_fingerprint` (legacy) | `DatasetIdentity` (3h.1) |
+| --- | --- | --- |
+| Location | `backend/app/services/backtest/runner.py` | `backend/app/services/provenance/dataset.py` |
+| Length | 16 hex characters (truncated) | 64 hex characters (full SHA-256) |
+| Inputs per row | `open_time`, `open`, `high`, `low`, `close`, `volume` | all candle fields plus `source_id` |
+| Header | none | version, symbol, timeframe |
+| Footer | none | row count, first/last `open_time`, duplicate count, sorted `source_ids` |
+| Stored as | `run.dataset_version` | manifest `dataset` block |
+
+The legacy hash omits `source_id`, `close_time`, `quote_volume`, `trade_count`,
+the taker-buy fields, and `is_closed`. It cannot distinguish the same OHLCV row
+served by two providers, and it cannot detect a changed close time or a changed
+taker-buy value. It is still computed on submission for the idempotency key and
+again inside `run_backtest()` for the persisted run.
+
+`DatasetIdentity` is the stronger record. It is built by
+`load_candle_selection()` from the exact ordered rows and their `source_id`s and
+is passed unchanged into the manifest, so the manifest's dataset block describes
+the rows the engine actually saw, not a re-query.
+
+### 5.2 What the manifest records
+
+The immutable manifest (`RunManifest`, schema `3h.0`) is created after the run is
+persisted and contains:
+
+| Block | Contents relevant to this audit |
+| --- | --- |
+| `strategy` | name, declared version, contract version `3c.0`, capabilities, module, qualname, source SHA-256, source-unavailable reason |
+| `dataset` | full `DatasetIdentity`: fingerprint, fingerprint version `3h.1`, candle count, first/last consumed `open_time`, duplicate count, source IDs |
+| `market` | requested symbol/timeframe, requested `period_start`/`period_end`, requested `max_candles`, initial capital, currency, parameters fingerprint, hypothesis binding |
+| `execution` | mode, accounting model version, git commit, library version, evaluation method version, `allow_short`, risk limits, random seed |
+| `cost_model` | fee, spread, slippage, latency, cost scale |
+| `declared_outputs` | final equity, trade count, bars processed, legacy dataset version |
+| `unavailable` | explicit list of facts that could not be captured (for example a missing git commit) |
+
+The manifest fingerprint is the SHA-256 of the canonical JSON payload. The
+requested period and the consumed first/last times are both present, so a
+truncated read is *visible after the fact* as a divergence between
+`market.period_start` and `dataset.first_open_time`.
+
+### 5.3 What the manifest does not record
+
+The manifest does not record:
+
+- the PostgreSQL server identity, database revision, or migration state;
+- when or by which ingestion run the rows were written;
+- the raw provider pages or the parquet files written at ingestion;
+- the `DataQualityReport` produced at ingestion;
+- a hash of `backend/data/datasets/BTCUSDT-1h-20210101-20260901.json`;
+- any link asserting that the consumed rows came from that dataset file;
+- any expected count derived from the requested interval;
+- whether the window was complete, gap-free, or single-source.
+
+It is a faithful record of *what was consumed*, not a certificate that the
+consumed data is the dataset the owner intends.
+
+### 5.4 Replay and idempotency
+
+The configuration fingerprint excludes the transport-only `replay` and
+`client_idempotency_key` fields. The idempotency key combines that fingerprint
+with the legacy dataset hash, the strategy version, the current git commit, and
+the optional client key. A replay deliberately salts the key so two executions
+are recorded instead of one overwriting the other.
+
+This means resubmitting the same definition against unchanged rows reuses the
+existing experiment rather than re-reading the database. A change in rows that
+only affects fields outside the legacy hash — a new `source_id` with identical
+OHLCV, a changed `close_time`, or a changed taker-buy value — does **not** change
+the idempotency key, so such a change could be masked by reuse even though the
+stronger `DatasetIdentity` would differ.
