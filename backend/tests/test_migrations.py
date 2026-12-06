@@ -743,3 +743,90 @@ def test_stage3l_upgrade_preserves_history_and_downgrade_removes_only_binding(
         "hypothesis_version",
         "hypothesis_definition_fingerprint",
     } & columns
+
+
+def test_stage3u_upgrade_adds_nullable_ingestion_identity_columns(
+    monkeypatch: Any, tmp_path: Path
+) -> None:
+    """Ingestion identity is additive; no existing report is retro-fingerprinted."""
+    database = tmp_path / "fresh.sqlite"
+    _migrate(monkeypatch, database, "head")
+
+    with sqlite3.connect(database) as connection:
+        columns = {
+            row[1] for row in connection.execute("PRAGMA table_info(data_quality_reports)")
+        }
+
+    assert {
+        "content_fingerprint",
+        "fingerprint_version",
+        "dataset_file_sha256",
+        "import_kind",
+    } <= columns
+
+
+def test_stage3u_upgrade_preserves_history_and_downgrade_removes_only_identity(
+    monkeypatch: Any, tmp_path: Path
+) -> None:
+    """A historical report keeps null identity; null is not a matching batch."""
+    database = tmp_path / "existing.sqlite"
+    _migrate(monkeypatch, database, "20261201_0011")
+    with sqlite3.connect(database) as connection:
+        connection.execute(
+            "INSERT INTO data_sources (id, name, provider_type, enabled, metadata_json) "
+            "VALUES (?, ?, ?, ?, ?)",
+            ("source-legacy", "legacy", "exchange", 1, "{}"),
+        )
+        connection.execute(
+            "INSERT INTO data_quality_reports (id, source_id, symbol, timeframe, "
+            "row_count, duplicate_count, missing_count, invalid_count, anomaly_count, "
+            "passed, issues, parquet_files) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                "report-legacy",
+                "source-legacy",
+                "BTCUSDT",
+                "1h",
+                10,
+                0,
+                0,
+                0,
+                0,
+                1,
+                "[]",
+                "[]",
+            ),
+        )
+        connection.commit()
+
+    _migrate(monkeypatch, database, "head")
+    with sqlite3.connect(database) as connection:
+        row = connection.execute(
+            "SELECT symbol, content_fingerprint, fingerprint_version, "
+            "dataset_file_sha256, import_kind FROM data_quality_reports WHERE id = ?",
+            ("report-legacy",),
+        ).fetchone()
+    assert row == ("BTCUSDT", None, None, None, None)
+
+    monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{database}")
+    get_settings.cache_clear()
+    config = Config(str(VERSIONS_DIR.parents[1] / "alembic.ini"))
+    config.set_main_option("script_location", str(VERSIONS_DIR.parent))
+    try:
+        command.downgrade(config, "20261201_0011")
+    finally:
+        get_settings.cache_clear()
+
+    with sqlite3.connect(database) as connection:
+        columns = {
+            row[1] for row in connection.execute("PRAGMA table_info(data_quality_reports)")
+        }
+        symbol = connection.execute(
+            "SELECT symbol FROM data_quality_reports WHERE id = ?", ("report-legacy",)
+        ).fetchone()[0]
+    assert symbol == "BTCUSDT"
+    assert not {
+        "content_fingerprint",
+        "fingerprint_version",
+        "dataset_file_sha256",
+        "import_kind",
+    } & columns
