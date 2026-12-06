@@ -104,6 +104,10 @@ async def resolve_ingestion_identity(
         raise SourceIdentityError("ingestion report symbol does not match the experiment")
     if report.timeframe != timeframe.value:
         raise SourceIdentityError("ingestion report timeframe does not match the experiment")
+    if not report.passed:
+        raise SourceIdentityError(
+            "pinned ingestion report did not pass quality checks"
+        )
 
     fingerprint = report.content_fingerprint
     if not isinstance(fingerprint, str) or len(fingerprint) != 64:

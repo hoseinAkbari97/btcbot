@@ -32,6 +32,7 @@ async def seed_identity(
     period_end: datetime | None = END - timedelta(minutes=5),
     fingerprint: str | None = FINGERPRINT,
     fingerprint_version: str | None = DATASET_FINGERPRINT_VERSION,
+    passed: bool = True,
 ) -> str:
     source = DataSource(
         id=source_id,
@@ -48,7 +49,7 @@ async def seed_identity(
         period_start=period_start,
         period_end=period_end,
         row_count=2,
-        passed=True,
+        passed=passed,
         content_fingerprint=fingerprint,
         fingerprint_version=fingerprint_version,
         import_kind="provider",
@@ -120,6 +121,14 @@ async def test_unfingerprinted_history_and_version_mismatch_fail(
     await db_session.rollback()
     await seed_identity(db_session, fingerprint_version="0.0.0")
     with pytest.raises(SourceIdentityError, match="version"):
+        await resolve(db_session)
+
+
+async def test_a_failed_quality_report_cannot_identify_a_run(
+    db_session: AsyncSession,
+) -> None:
+    await seed_identity(db_session, passed=False)
+    with pytest.raises(SourceIdentityError, match="did not pass quality checks"):
         await resolve(db_session)
 
 
