@@ -119,6 +119,13 @@ async def resolve_ingestion_identity(
         raise SourceIdentityError(
             "ingestion report fingerprint version is not the supported version"
         )
+    if report.import_kind == "dataset_file" and report.reconciliation_status not in {
+        "passed",
+        "passed_with_gaps",
+    }:
+        raise SourceIdentityError(
+            "dataset-file ingestion has not been reconciled against the stored rows"
+        )
 
     required_start = requested_start
     required_end = requested_end - timedelta(seconds=timeframe.seconds)

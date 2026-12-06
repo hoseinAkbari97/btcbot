@@ -33,6 +33,8 @@ async def seed_identity(
     fingerprint: str | None = FINGERPRINT,
     fingerprint_version: str | None = DATASET_FINGERPRINT_VERSION,
     passed: bool = True,
+    import_kind: str | None = "provider",
+    reconciliation_status: str | None = None,
 ) -> str:
     source = DataSource(
         id=source_id,
@@ -52,7 +54,8 @@ async def seed_identity(
         passed=passed,
         content_fingerprint=fingerprint,
         fingerprint_version=fingerprint_version,
-        import_kind="provider",
+        import_kind=import_kind,
+        reconciliation_status=reconciliation_status,
     )
     session.add(report)
     await session.flush()
@@ -143,3 +146,30 @@ async def test_report_must_cover_the_requested_interval(
     await seed_identity(db_session, period_end=END - timedelta(minutes=10))
     with pytest.raises(SourceIdentityError, match="requested end"):
         await resolve(db_session)
+
+
+async def test_unreconciled_dataset_import_cannot_be_pinned(
+    db_session: AsyncSession,
+) -> None:
+    await seed_identity(
+        db_session,
+        import_kind="dataset_file",
+        reconciliation_status="pending",
+    )
+
+    with pytest.raises(SourceIdentityError, match="not been reconciled"):
+        await resolve(db_session)
+
+
+async def test_reconciled_dataset_import_can_be_pinned(
+    db_session: AsyncSession,
+) -> None:
+    await seed_identity(
+        db_session,
+        import_kind="dataset_file",
+        reconciliation_status="passed",
+    )
+
+    identity = await resolve(db_session)
+
+    assert identity.import_kind == "dataset_file"
