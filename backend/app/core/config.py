@@ -20,6 +20,13 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://btcbot:btcbot@localhost:5433/btcbot"
     redis_url: str = "redis://localhost:6379/0"
     market_data_provider: Literal["kraken", "binance"] = "kraken"
+
+    # Nobitex trading (disabled by default)
+    nobitex_base_url: str = "https://apiv2.nobitex.ir"
+    nobitex_token: str | None = None
+    nobitex_api_key: str | None = None
+    nobitex_api_secret: str | None = None
+    live_trading_enabled: bool = False
     kraken_rest_base_url: str = "https://api.kraken.com"
     kraken_ws_base_url: str = "wss://ws.kraken.com/v2"
     binance_rest_base_url: str = "https://api.binance.com"

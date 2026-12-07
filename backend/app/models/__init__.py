@@ -34,6 +34,19 @@ from app.models.market_data import (
     OrderBookSnapshot,
     Trade,
 )
+from app.models.trading import (
+    BotMode,
+    BotStatus,
+    OrderSide,
+    OrderStatus,
+    OrderType,
+    RiskEvent,
+    TradingBotInstance,
+    TradingFill,
+    TradingOrder,
+    TradingPosition,
+    TradingSignal,
+)
 from app.models.provenance import RunManifestRecord
 from app.models.validation import ValidationFoldRecord, ValidationPlanRecord
 
@@ -56,6 +69,11 @@ __all__ = [
     "OrderBookSnapshot",
     "RunManifestRecord",
     "Trade",
+    "TradingBotInstance",
+    "TradingFill",
+    "TradingOrder",
+    "TradingPosition",
+    "TradingSignal",
     "ValidationFoldRecord",
     "ValidationPlanRecord",
 ]
