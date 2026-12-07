@@ -1,6 +1,7 @@
 import { NavLink, Route, Routes } from "react-router-dom";
 
 import { Dashboard } from "./pages/Dashboard";
+import { Trading } from "./pages/Trading";
 import { ExperimentCompare } from "./pages/ExperimentCompare";
 import { ExperimentDetail } from "./pages/ExperimentDetail";
 import { Experiments } from "./pages/Experiments";
@@ -27,6 +28,13 @@ export default function App() {
           >
             <i>◈</i>
             <span>Market overview</span>
+          </NavLink>
+          <NavLink
+            to="/trading"
+            className={({ isActive }) => `nav-button${isActive ? " selected" : ""}`}
+          >
+            <i>₿</i>
+            <span>Trading</span>
           </NavLink>
           <NavLink
             to="/experiments"
@@ -59,6 +67,7 @@ export default function App() {
       <div className="workspace-host">
         <Routes>
           <Route path="/" element={<Dashboard />} />
+          <Route path="/trading" element={<Trading />} />
           <Route path="/experiments" element={<Experiments />} />
           <Route path="/experiments/compare" element={<ExperimentCompare />} />
           <Route path="/experiments/:id" element={<ExperimentDetail />} />
