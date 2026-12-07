@@ -59,6 +59,8 @@ class TradingBotInstance(Base, TimestampMixin):
     mode: Mapped[BotMode] = mapped_column(SAEnum(BotMode), nullable=False)
     status: Mapped[BotStatus] = mapped_column(SAEnum(BotStatus), nullable=False, default=BotStatus.STOPPED)
     strategy_name: Mapped[str] = mapped_column(String(128), nullable=False)
+    strategy_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    strategy_source_fingerprint: Mapped[str | None] = mapped_column(String(128), nullable=True)
     strategy_params: Mapped[str | None] = mapped_column(Text, nullable=True)
     symbol: Mapped[str] = mapped_column(String(32), nullable=False)
     timeframe: Mapped[str] = mapped_column(String(8), nullable=False)
@@ -92,6 +94,7 @@ class TradingOrder(Base, TimestampMixin):
     slippage: Mapped[Decimal] = mapped_column(Numeric(28, 12), nullable=False, default=Decimal("0"))
     status: Mapped[OrderStatus] = mapped_column(SAEnum(OrderStatus), nullable=False, default=OrderStatus.PENDING)
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    risk_config_snapshot: Mapped[str | None] = mapped_column(Text, nullable=True)
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     filled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
@@ -116,6 +119,7 @@ class TradingPosition(Base, TimestampMixin):
     __tablename__ = "trading_positions"
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    bot_id: Mapped[str | None] = mapped_column(ForeignKey("trading_bot_instances.id"), nullable=True, index=True)
     account_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     mode: Mapped[BotMode] = mapped_column(SAEnum(BotMode), nullable=False)
     symbol: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
@@ -150,3 +154,20 @@ class RiskEvent(Base, TimestampMixin):
     code: Mapped[str] = mapped_column(String(64), nullable=False)
     message: Mapped[str] = mapped_column(Text, nullable=False)
     blocked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+
+class TradingEvent(Base, TimestampMixin):
+    __tablename__ = "trading_events"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    bot_id: Mapped[str | None] = mapped_column(ForeignKey("trading_bot_instances.id"), nullable=True, index=True)
+    account_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    correlation_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    event_type: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    market: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    mode: Mapped[BotMode | None] = mapped_column(SAEnum(BotMode), nullable=True)
+    strategy_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    strategy_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    config_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    payload: Mapped[str | None] = mapped_column(Text, nullable=True)

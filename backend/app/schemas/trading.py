@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict
 class BotCreateRequest(BaseModel):
     account_id: str = "default"
     mode: str = "DEMO"
-    strategy_name: str = "donchian"
+    strategy_name: str = "donchian_agent"
     strategy_params: dict[str, Any] | None = None
     symbol: str = "BTCUSDT"
     timeframe: str = "5m"
@@ -25,6 +25,10 @@ class BotResponse(BaseModel):
     mode: str
     status: str
     strategy_name: str
+    strategy_version: str | None = None
+    strategy_source_fingerprint: str | None = None
+    strategy_params: str | None = None
+    risk_config: str | None = None
     symbol: str
     timeframe: str
     live_enabled: bool

@@ -95,14 +95,15 @@ class DemoExecutor:
         )
         self.session.add(fill)
 
-        # update position
-        await self._update_position(account_id, symbol, side, quantity, fill_price, fee)
+        # update position, attributed to this bot instance
+        await self._update_position(account_id, bot_id, symbol, side, quantity, fill_price, fee)
         await self.session.flush()
         return order
 
     async def _update_position(
         self,
         account_id: str,
+        bot_id: str | None,
         symbol: str,
         side: OrderSide,
         quantity: Decimal,
@@ -112,6 +113,7 @@ class DemoExecutor:
         from sqlalchemy import select
         stmt = select(TradingPosition).where(
             TradingPosition.account_id == account_id,
+            TradingPosition.bot_id == bot_id,
             TradingPosition.mode == BotMode.DEMO,
             TradingPosition.symbol == symbol,
             TradingPosition.closed_at.is_(None),
@@ -122,6 +124,7 @@ class DemoExecutor:
             if pos is None:
                 pos = TradingPosition(
                     id=_uid("pos"),
+                    bot_id=bot_id,
                     account_id=account_id,
                     mode=BotMode.DEMO,
                     symbol=symbol,

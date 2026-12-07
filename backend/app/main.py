@@ -27,8 +27,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         Path(config.raw_data_path).mkdir(parents=True, exist_ok=True)
         Path(config.parquet_data_path).mkdir(parents=True, exist_ok=True)
+        # Code-based strategies from the strategy directory are registered at
+        # startup so they appear in listings and can be selected by name.
+        try:
+            from app.services.strategy.loader import discover_strategies
+
+            discover_strategies()
+        except Exception:
+            pass
         scheduler = CandleScheduler(config, SessionFactory)
         await scheduler.start()
+        # Recover any trading bots that were running before restart (DEMO only).
+        try:
+            from app.services.trading.bot_runner import recover_running_bots
+
+            await recover_running_bots(SessionFactory, config)
+        except Exception:
+            pass
         try:
             yield
         finally:

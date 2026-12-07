@@ -8,16 +8,71 @@ from typing import Any
 
 @dataclass
 class RiskConfig:
-    max_quote_per_trade: Decimal = Decimal("100")
+    # position sizing / capital
+    risk_per_trade: Decimal = Decimal("0.02")
+    max_position_size: Decimal = Decimal("1000")
+    max_capital_allocation: Decimal = Decimal("500")
+    max_simultaneous_positions: int = 1
     max_total_allocated: Decimal = Decimal("500")
-    max_open_positions: int = 1
+    max_total_account_exposure: Decimal = Decimal("1000")
+    max_exposure_per_market: Decimal = Decimal("500")
+    # loss limits
     max_daily_loss: Decimal = Decimal("50")
     max_drawdown: Decimal = Decimal("100")
+    max_consecutive_losses: int = 5
+    # brackets
+    stop_loss_pct: Decimal | None = Decimal("2")
+    take_profit_pct: Decimal | None = Decimal("4")
+    risk_reward_ratio: Decimal | None = None
+    trailing_stop: bool = False
+    trailing_stop_pct: Decimal | None = None
+    # frequency / timing
     min_time_between_orders_seconds: int = 60
     max_order_frequency_per_hour: int = 10
+    cooldown_between_trades_seconds: int = 0
+    # order constraints
+    max_quote_per_trade: Decimal = Decimal("100")
     min_order_size: Decimal = Decimal("1")
     stale_data_seconds: int = 120
     max_consecutive_errors: int = 3
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any] | None) -> "RiskConfig":
+        if not data:
+            return cls()
+        kwargs: dict[str, Any] = {}
+        for field_name in cls.__dataclass_fields__:
+            if field_name in data and data[field_name] is not None:
+                kwargs[field_name] = data[field_name]
+        # backward-compat aliases
+        if "max_open_positions" in data:
+            kwargs.setdefault("max_simultaneous_positions", data["max_open_positions"])
+        if "max_total_allocated" in data:
+            kwargs.setdefault("max_capital_allocation", data["max_total_allocated"])
+        if "cooldown_between_trades" in data:
+            kwargs.setdefault("cooldown_between_trades_seconds", data["cooldown_between_trades"])
+        return cls(**kwargs)
+
+    def to_dict(self) -> dict[str, Any]:
+        from dataclasses import asdict
+
+        return asdict(self)
+
+    def merged_with(self, overrides: dict[str, Any] | None) -> "RiskConfig":
+        if not overrides:
+            return self
+        base = self.to_dict()
+        for k, v in overrides.items():
+            if v is not None:
+                base[k] = v
+        return RiskConfig.from_dict(base)
+
+    def validate_proposed_stop(self, proposed_stop_pct: float | None) -> tuple[bool, str]:
+        if proposed_stop_pct is None or self.stop_loss_pct is None:
+            return True, ""
+        if Decimal(str(proposed_stop_pct)) > self.stop_loss_pct:
+            return False, "proposed stop exceeds configured max stop-loss"
+        return True, ""
 
 
 @dataclass
@@ -86,10 +141,12 @@ class RiskManager:
             return False, "order below minimum size"
         if quote_amount > self.config.max_quote_per_trade:
             return False, "exceeds max quote per trade"
-        if self.state.allocated_capital + quote_amount > self.config.max_total_allocated:
+        if self.state.allocated_capital + quote_amount > self.config.max_capital_allocation:
             return False, "exceeds total allocated capital"
-        if self.state.open_positions >= self.config.max_open_positions:
+        if self.state.open_positions >= self.config.max_simultaneous_positions:
             return False, "max open positions reached"
+        if quote_amount > self.config.max_position_size:
+            return False, "exceeds max position size"
         return True, ""
 
     def record_order(self, now: datetime, quote_amount: Decimal) -> None:
