@@ -33,8 +33,8 @@ import subprocess
 import sys
 import time
 from collections import Counter, defaultdict
-from datetime import datetime, timedelta, timezone
-from decimal import Decimal, ROUND_FLOOR
+from datetime import UTC, datetime, timedelta
+from decimal import ROUND_FLOOR, Decimal
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -64,7 +64,7 @@ def git_head() -> str:
 
 
 def utc_now() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def parse_time(value: str) -> datetime:
@@ -81,7 +81,7 @@ def fmt_time(value: datetime) -> str:
 def iter_json_array(path: Path):
     """Yield objects from a top-level JSON array without loading the file."""
     decoder = json.JSONDecoder()
-    with open(path, "r", encoding="utf-8") as handle:
+    with open(path, encoding="utf-8") as handle:
         buffer = handle.read(1 << 25)
         if not buffer.lstrip().startswith("["):
             raise ValueError(f"{path} is not a JSON array")
@@ -212,7 +212,7 @@ def load_series(
 
 def gap_details(bars: list[dict], step_seconds: int, step_label: str) -> dict:
     gaps = []
-    for previous, current in zip(bars, bars[1:]):
+    for previous, current in zip(bars, bars[1:], strict=False):
         delta = (parse_time(current["open_time"]) - parse_time(previous["open_time"])).total_seconds()
         if delta > step_seconds:
             gaps.append({

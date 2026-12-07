@@ -17,8 +17,8 @@ from __future__ import annotations
 
 import random
 import statistics
-from decimal import Decimal
 from dataclasses import astuple
+from decimal import Decimal
 from math import sqrt
 
 import pytest
@@ -59,7 +59,6 @@ from app.services.research.statistics import (
     paired_difference,
     standard_error,
 )
-
 
 #: The same excursion window the segmented runner uses, so the audit exercises
 #: the path real runs take rather than the zero-window default.

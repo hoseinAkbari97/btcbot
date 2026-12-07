@@ -28,7 +28,7 @@ import json
 import math
 import sys
 from collections import Counter, defaultdict
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 
@@ -38,8 +38,6 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / "backend"))
-
-from app.services.research.aggregate import assign_episodes  # noqa: E402
 
 from accounting import (  # noqa: E402
     ADVERSE_RATE,
@@ -63,6 +61,8 @@ from accounting import (  # noqa: E402
     summarize,
 )
 from portfolio import run_portfolio, scenario_exit_raw  # noqa: E402
+
+from app.services.research.aggregate import assign_episodes  # noqa: E402
 
 BARRIER_HORIZON = 12
 TARGET_KEY = "1"
@@ -259,7 +259,7 @@ def stream_ledger(path, bars, *, max_rows=None, progress_every=250_000):
     out_of_range = 0
     unique_events = set()
 
-    with open(path, "r", buffering=1 << 20) as f:
+    with open(path, buffering=1 << 20) as f:
         for line in f:
             rows_read += 1
             if max_rows is not None and rows_read > max_rows:
@@ -651,7 +651,7 @@ def feasibility_report(trades, *, initial_capital, risk_fraction, resamples, see
     bucket_rows = []
     for low, high, label in buckets:
         group = []
-        for t, bps in zip(trades, stop_bps):
+        for t, bps in zip(trades, stop_bps, strict=False):
             if bps is None:
                 continue
             if bps >= low and (high is None or bps < high):
@@ -885,7 +885,7 @@ def write_report(path, *, summary, feasibility, signal, portfolios, boot, integr
     # --- opening ---------------------------------------------------------
     add("# Stage 6 — Setup 1 accounting rebuild")
     add()
-    add(f"Generated {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')} from the frozen "
+    add(f"Generated {datetime.now(UTC).strftime('%Y-%m-%d %H:%M UTC')} from the frozen "
         "Setup 1 development ledger and the 5m BTCUSDT dataset.")
     add()
     add("## Two answers, kept separate")
@@ -1157,8 +1157,8 @@ def write_report(path, *, summary, feasibility, signal, portfolios, boot, integr
         "therefore saturates near 8.66 instead of exploding. The economics are unchanged; the "
         "denominator is now the risk an executed position actually carries.")
     add()
-    add(f"On this sample the tick, lot and minimum-notional checks never bind on their own: every "
-        f"infeasible trade fails the cost envelope. The binding constraint is `cost/risk`, not a "
+    add("On this sample the tick, lot and minimum-notional checks never bind on their own: every "
+        "infeasible trade fails the cost envelope. The binding constraint is `cost/risk`, not a "
         "venue minimum or a discretionary stop floor.")
     add()
     add("### Infeasible counts and reasons")
@@ -1528,7 +1528,7 @@ def main():
         writer.writerows(primary_daily)
 
     summary = {
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": datetime.now(UTC).isoformat(),
         "inputs": {
             "ledger": args.ledger,
             "bars": args.bars,

@@ -40,9 +40,7 @@ import pytest
 
 from app.core.resources import ResourceLimits
 from app.services.research.aggregate import EventSpill
-from app.services.research.events import ResearchEvent
 from app.services.research.segmented_runner import SegmentedResearchRunner
-from app.services.research.streaming import stream_candles
 
 DATASET = (
     Path(__file__).resolve().parents[1]

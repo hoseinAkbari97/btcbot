@@ -8,9 +8,8 @@ testable without a 2.5 GB ledger.
 
 from __future__ import annotations
 
-import math
+from collections.abc import Sequence
 from decimal import Decimal
-from typing import Iterable, Sequence
 
 import numpy as np
 

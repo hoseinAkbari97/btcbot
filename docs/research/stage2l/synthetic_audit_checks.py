@@ -17,8 +17,8 @@ from stage2i_readiness.loader import DEV_END_MS, DEV_START_MS, TIMEFRAME_MS, Loa
 from stage2j_census.candidate_b import COST_FRACTION, _permission_at, run_candidate_b
 from stage2j_census.candidate_d import run_candidate_d
 from stage2j_census.series import (
-    CandleSeries,
     NAN,
+    CandleSeries,
     compute_segments_and_atr,
     first_known_index,
     first_known_pct_index,

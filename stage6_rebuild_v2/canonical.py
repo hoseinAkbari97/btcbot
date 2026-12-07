@@ -21,13 +21,13 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "backend"))
 
-from app.services.research.aggregate import assign_episodes  # noqa: E402
-
 from accounting import (  # noqa: E402
     BARRIER_HORIZON,
     TARGET_R,
     InvariantError,
 )
+
+from app.services.research.aggregate import assign_episodes  # noqa: E402
 
 TARGET_KEY = "1"
 DEV_END = "2024-07-01T00:00:00+00:00"
@@ -114,7 +114,7 @@ def stream_ledger(path: str | Path, bars: dict, *, progress_every: int = 500_000
     alignment_checked = 0
     alignment_bad = 0
 
-    with open(path, "r", encoding="utf-8", buffering=1 << 20) as handle:
+    with open(path, encoding="utf-8", buffering=1 << 20) as handle:
         for line in handle:
             rows_read += 1
             row = json.loads(line)

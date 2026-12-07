@@ -32,8 +32,7 @@ from decimal import Decimal
 import pytest
 
 from app.schemas.market_data import CandleData, Timeframe
-from app.services.market_structure import LiquidityLevel
-from app.services.market_structure import MarketStructureResult
+from app.services.market_structure import LiquidityLevel, MarketStructureResult
 from app.services.market_structure.analysis import analyze_market_structure
 from app.services.research.events import (
     SWEEP_MEASURE_WINDOW,
@@ -306,7 +305,7 @@ def reference_sweeps(
     return events
 
 
-def identity(events: list) -> "collections.Counter":
+def identity(events: list) -> collections.Counter:
     """Everything an event carries, as a countable value.
 
     Not just the index and the price: ``features`` and ``context`` hold the

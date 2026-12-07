@@ -20,8 +20,8 @@ to decide *when* the swing became known — never to place it earlier.
 from __future__ import annotations
 
 from bisect import bisect_left, bisect_right, insort
+from collections.abc import Sequence
 from decimal import Decimal
-from typing import Sequence
 
 from app.schemas.market_data import CandleData, Timeframe
 
@@ -340,7 +340,7 @@ class _TouchCounter:
     either reached the level or did not.
     """
 
-    __slots__ = ("_ranks", "_tree", "_values", "_prefix", "_cursor", "_above", "_pending")
+    __slots__ = ("_above", "_cursor", "_pending", "_prefix", "_ranks", "_tree", "_values")
 
     def __init__(self, prices: list[Decimal], *, above: bool) -> None:
         self._above = above

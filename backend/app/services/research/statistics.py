@@ -33,10 +33,8 @@ the width.
 
 from __future__ import annotations
 
-import random
 from collections.abc import Sequence
 from dataclasses import dataclass
-from decimal import Decimal
 from math import sqrt
 
 import numpy as np
@@ -511,7 +509,6 @@ def difference_p_value(
     zero out of 2000 gives ``1/2001``, not zero, because "no resample was this
     extreme" is not the same as "this is impossible".
     """
-    import math
 
     if len(event_samples) < 2 or not baseline_samples:
         return None

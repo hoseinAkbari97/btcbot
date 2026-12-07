@@ -15,7 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
 
-from app.services.research.streaming import stream_json_records  # noqa: E402
+from app.services.research.streaming import stream_json_records
 
 DATASET = Path(__file__).resolve().parent.parent / "backend/data/datasets/BTCUSDT-5m-20210101-20260901.json"
 MANIFEST = DATASET.parent / "manifest.json"

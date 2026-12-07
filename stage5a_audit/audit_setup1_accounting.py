@@ -12,7 +12,6 @@ Usage:
 from __future__ import annotations
 
 import json
-import math
 import sys
 import time
 from collections import Counter
@@ -393,7 +392,7 @@ def main() -> int:
     distinct_per_ep = np.zeros(u_ep.size, dtype=np.int64)
     boundaries = np.searchsorted(ep_sorted, u_ep, side="left")
     ends = np.searchsorted(ep_sorted, u_ep, side="right")
-    for j, (a, b) in enumerate(zip(boundaries, ends)):
+    for j, (a, b) in enumerate(zip(boundaries, ends, strict=False)):
         distinct_per_ep[j] = np.unique(entry_sorted[a:b]).size
 
     # concurrency: bars during which each observation is open

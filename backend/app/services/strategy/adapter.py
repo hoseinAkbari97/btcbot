@@ -16,6 +16,7 @@ from decimal import Decimal
 from types import MappingProxyType
 from typing import Any, cast
 
+from app.services.backtest.decimal_canonical import canonical_decimal_string
 from app.services.backtest.engine import (
     CLOSE,
     HOLD,
@@ -26,7 +27,6 @@ from app.services.backtest.engine import (
 from app.services.backtest.engine import (
     StrategyContext as LegacyStrategyContext,
 )
-from app.services.backtest.decimal_canonical import canonical_decimal_string
 from app.services.backtest.registry import StrategyRegistry, default_registry
 
 from .capabilities import (

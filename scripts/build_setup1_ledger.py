@@ -42,11 +42,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
 
-from app.schemas.market_data import Timeframe  # noqa: E402
-from app.services.research.events import ResearchEvent  # noqa: E402
-from app.services.research.outcomes import ENTRY_OFFSET  # noqa: E402
-from app.services.research.setup1 import Setup1Config, Setup1Evaluator  # noqa: E402
-from app.services.research.streaming import stream_json_records  # noqa: E402
+from app.schemas.market_data import Timeframe
+from app.services.research.events import ResearchEvent
+from app.services.research.outcomes import ENTRY_OFFSET
+from app.services.research.setup1 import Setup1Config, Setup1Evaluator
+from app.services.research.streaming import stream_json_records
 
 SPLIT_START = datetime(2021, 1, 1, tzinfo=UTC)
 SPLIT_END = datetime(2024, 7, 1, tzinfo=UTC)
@@ -71,7 +71,7 @@ _ROW_FIELDS = {
 class Bar:
     """The five fields the labeller and the barrier resolver read."""
 
-    __slots__ = ("open_time", "close_time", "open", "high", "low", "close")
+    __slots__ = ("close", "close_time", "high", "low", "open", "open_time")
 
     def __init__(self, open_time, close_time, open_, high, low, close) -> None:
         self.open_time = open_time

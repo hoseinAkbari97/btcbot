@@ -13,6 +13,7 @@ from decimal import Decimal
 import pytest
 from conftest import make_candle
 
+from app.schemas.market_data import Timeframe
 from app.services.backtest.distributions import (
     MIN_TRADES_FOR_DISTRIBUTION,
     summarize_r_distribution,
@@ -25,7 +26,6 @@ from app.services.backtest.engine import (
     SizingModel,
     Trade,
 )
-from app.schemas.market_data import Timeframe
 
 
 def trade(

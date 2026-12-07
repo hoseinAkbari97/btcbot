@@ -103,7 +103,7 @@ class ResourceLimits(BaseSettings):
 
     @field_validator("critical_ram_gb")
     @classmethod
-    def critical_under_ceiling(cls, value: float, info) -> float:  # noqa: ANN001
+    def critical_under_ceiling(cls, value: float, info) -> float:
         """The abort threshold must sit below the ceiling.
 
         Otherwise the process would hit the ceiling before the code noticed, and
@@ -120,7 +120,7 @@ class ResourceLimits(BaseSettings):
 
     @field_validator("warning_ram_gb")
     @classmethod
-    def warning_under_critical(cls, value: float, info) -> float:  # float:  # noqa: ANN001
+    def warning_under_critical(cls, value: float, info) -> float:  # float:
         """Warning must precede the abort, or the reaction window is zero."""
         critical = info.data.get("critical_ram_gb")
         if critical is not None and value > critical:

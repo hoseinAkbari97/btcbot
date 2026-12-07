@@ -27,9 +27,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.schemas.market_data import CandleData, Timeframe  # noqa: E402
-from app.services.research.events import detect_all  # noqa: E402
-from app.services.research.report import run_research  # noqa: E402
+from app.schemas.market_data import CandleData, Timeframe
+from app.services.research.events import detect_all
+from app.services.research.report import run_research
 
 OUT = Path("data/research")
 

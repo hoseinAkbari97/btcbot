@@ -27,7 +27,7 @@ import re
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-__all__ = ["canonical_decimal_string", "CANONICAL_DECIMAL_RE"]
+__all__ = ["CANONICAL_DECIMAL_RE", "canonical_decimal_string"]
 
 CANONICAL_DECIMAL_RE = re.compile(r"^-?(0|[1-9][0-9]*)(\.[0-9]+)?$")
 

@@ -31,10 +31,11 @@ from __future__ import annotations
 import json
 import math
 from bisect import insort
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
-from typing import TYPE_CHECKING, Iterable, Iterator
+from typing import TYPE_CHECKING
 
 from app.schemas.market_data import CandleData
 from app.services.research.events import ResearchEvent
@@ -93,7 +94,7 @@ class Moment:
         }
 
     @classmethod
-    def from_dict(cls, payload: dict) -> "Moment":
+    def from_dict(cls, payload: dict) -> Moment:
         """Rebuild from :meth:`as_dict`.
 
         Needed because ``as_dict`` reports *absence* as ``None`` -- an empty
@@ -821,7 +822,7 @@ class ClusteredBootstrapper:
 
     def episode_means(
         self,
-        values: "np.ndarray",
+        values: np.ndarray,
         episode_of: list[int],
         n_episodes: int,
     ) -> list[float]:
@@ -840,10 +841,10 @@ class ClusteredBootstrapper:
 
     def episode_sums_and_counts(
         self,
-        values: "np.ndarray",
+        values: np.ndarray,
         episode_of: list[int],
         n_episodes: int,
-    ) -> tuple["np.ndarray", "np.ndarray"]:
+    ) -> tuple[np.ndarray, np.ndarray]:
         """Per-episode ``(sum, count)`` pairs, the input to the exact bootstrap.
 
         :meth:`episode_means` throws the counts away; the exact cluster bootstrap
@@ -862,8 +863,8 @@ class ClusteredBootstrapper:
 
     def resample_cluster_means(
         self,
-        episode_sums: "np.ndarray",
-        episode_counts: "np.ndarray",
+        episode_sums: np.ndarray,
+        episode_counts: np.ndarray,
         *,
         n_resamples: int,
     ) -> list[float]:
@@ -956,16 +957,16 @@ class ClusteredBootstrapper:
 
     def interval(
         self,
-        values: "np.ndarray",
+        values: np.ndarray,
         episode_of: list[int],
         n_episodes: int,
         *,
         n_resamples: int,
     ) -> dict[str, object]:
         """Point estimate and percentile interval, respecting episode clusters."""
-        from app.services.research.statistics import BootstrapResult, _percentile
-
         import numpy as np
+
+        from app.services.research.statistics import _percentile
 
         if len(episode_of) == 0:
             return {"n": 0, "mean": None, "interval": None, "n_episodes": 0}

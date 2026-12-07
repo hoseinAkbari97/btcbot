@@ -11,6 +11,7 @@ from decimal import Decimal
 
 import pytest
 from conftest import make_candle
+from test_backtest_engine import ZERO_COSTS, engine_for, flat_candles
 
 from app.schemas.market_data import Timeframe
 from app.services.backtest.engine import CLOSE, OPEN_LONG, BacktestEngine, Signal
@@ -23,7 +24,6 @@ from app.services.backtest.risk import (
     RiskEngine,
     RiskLimits,
 )
-from test_backtest_engine import ZERO_COSTS, engine_for, flat_candles
 
 CAPITAL = Decimal("10000")
 

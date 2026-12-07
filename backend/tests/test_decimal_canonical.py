@@ -9,10 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from decimal import Decimal
-
 from app.services.backtest.decimal_canonical import (
-    CANONICAL_DECIMAL_RE,
     canonical_decimal_string,
 )
 

@@ -8,9 +8,8 @@ and its R multiple.  That keeps venue/accounting rules testable without a
 
 from __future__ import annotations
 
-import math
+from collections.abc import Sequence
 from decimal import Decimal
-from typing import Sequence
 
 import numpy as np
 

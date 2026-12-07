@@ -30,7 +30,6 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import Settings
-from app.core.database import SessionFactory
 from app.repositories.market_data import MarketDataRepository
 from app.schemas.market_data import Timeframe
 from app.services.market_data.base import MarketDataProvider

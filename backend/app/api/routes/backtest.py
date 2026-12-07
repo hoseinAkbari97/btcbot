@@ -27,16 +27,15 @@ from app.schemas.market_data import Timeframe
 from app.services.backtest.baselines import STRATEGY_NAMES
 from app.services.backtest.comparison import ComparisonError, RunsNotFoundError, compare_runs
 from app.services.backtest.costs import BacktestCosts
-from app.services.backtest.engine import BacktestRun
+from app.services.backtest.engine import RISK_REQUIRED_MODES, BacktestRun
 from app.services.backtest.risk import RiskEngine
-from app.services.backtest.engine import RISK_REQUIRED_MODES
 from app.services.backtest.runner import LIBRARY_VERSION, load_candles, run_backtest
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/backtests", tags=["backtests"])
 
 
-def _to_summary(record) -> BacktestRunSummary:  # noqa: ANN001 - SQLAlchemy row
+def _to_summary(record) -> BacktestRunSummary:
     metrics = record.metrics or {}
     return BacktestRunSummary(
         id=record.id,
@@ -58,7 +57,7 @@ def _to_summary(record) -> BacktestRunSummary:  # noqa: ANN001 - SQLAlchemy row
     )
 
 
-def _run_response(result, run_id: str) -> BacktestRunResponse:  # noqa: ANN001
+def _run_response(result, run_id: str) -> BacktestRunResponse:
     run: BacktestRun = result.run
     return BacktestRunResponse(
         run_id=run_id,

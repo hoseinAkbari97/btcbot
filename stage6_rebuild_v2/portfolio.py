@@ -14,12 +14,10 @@ slippage; positions are marked to market at each bar close.
 
 from __future__ import annotations
 
-import math
 from collections import Counter, defaultdict
 from decimal import Decimal
 
 import numpy as np
-
 from accounting import (
     ADVERSE_RATE,
     BARRIER_HORIZON,

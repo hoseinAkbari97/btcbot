@@ -50,13 +50,11 @@ the swing list already retained.
 
 from __future__ import annotations
 
-import json
 from bisect import bisect_left, bisect_right, insort
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
-from pathlib import Path
-from typing import Iterable, Sequence
 
 from app.schemas.market_data import CandleData, Timeframe
 
@@ -113,7 +111,7 @@ class TouchIndex:
     a single bar.
     """
 
-    __slots__ = ("_above", "_values", "_counts", "_tree", "_total", "_pending")
+    __slots__ = ("_above", "_counts", "_pending", "_total", "_tree", "_values")
 
     def __init__(self, *, above: bool) -> None:
         self._above = above

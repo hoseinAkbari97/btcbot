@@ -18,7 +18,6 @@ import io
 import json
 import math
 import sys
-from collections import Counter
 from decimal import Decimal
 from pathlib import Path
 
@@ -30,9 +29,6 @@ from accounting import (  # noqa: E402
     ADVERSE_RATE,
     BARRIER_HORIZON,
     BLOCK_DAYS,
-    block_bootstrap,
-    cluster_bootstrap,
-    cluster_total_bootstrap,
     DEFAULT_BOOTSTRAP_RESAMPLES,
     DEFAULT_BOOTSTRAP_SEED,
     DEFAULT_INITIAL_CAPITAL,
@@ -44,6 +40,9 @@ from accounting import (  # noqa: E402
     SLIPPAGE_RATE,
     SPREAD_RATE,
     TICK,
+    block_bootstrap,
+    cluster_bootstrap,
+    cluster_total_bootstrap,
 )
 from canonical import (  # noqa: E402
     DEV_END,

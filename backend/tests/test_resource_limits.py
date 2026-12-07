@@ -15,8 +15,6 @@ disk check happens before any work is done.
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import pytest
 
 from app.core import resources as R

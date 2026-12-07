@@ -106,11 +106,10 @@ holds its high for forty bars therefore produces one level, not forty.
 
 from __future__ import annotations
 
-from bisect import insort
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Iterable, Sequence
 
 from app.schemas.market_data import CandleData, Timeframe
 

@@ -172,7 +172,7 @@ class BacktestTradeRecord(TimestampMixin, Base):
     market_regime: Mapped[str] = mapped_column(String(24), default="", nullable=False)
     strategy_context: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
 
-    run: Mapped["BacktestRunRecord"] = relationship(back_populates="trades")
+    run: Mapped[BacktestRunRecord] = relationship(back_populates="trades")
 
 
 class BacktestEquityPointRecord(TimestampMixin, Base):

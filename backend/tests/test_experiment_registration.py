@@ -8,14 +8,13 @@ from __future__ import annotations
 
 import pytest
 from httpx import AsyncClient
-
 from test_experiment_pipeline import (
     INGESTION_ID,
     SOURCE_ID,
     client_for,
     seed_experiment_identity,
-    submit as submit_payload,
 )
+
 from app.services.experiment.service import ExperimentOrchestrationService
 
 pytestmark = pytest.mark.asyncio

@@ -328,7 +328,7 @@ def _eligible_levels(
     levels: Sequence[LiquidityLevel],
     swept: dict[tuple[int, str, str], int],
     inside: set[tuple[int, str, str]],
-    penetrates: "Callable[[LiquidityLevel], bool]",
+    penetrates: Callable[[LiquidityLevel], bool],
 ) -> list[LiquidityLevel]:
     """The candidates that could actually be reported on this bar.
 

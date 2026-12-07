@@ -9,7 +9,7 @@ and no result here should be read as evidence that it is.
 from decimal import Decimal
 
 import pytest
-from conftest import make_candle
+from test_backtest_engine import flat_candles
 
 from app.schemas.market_data import Timeframe
 from app.services.backtest.baselines import (
@@ -29,7 +29,6 @@ from app.services.backtest.engine import (
     Signal,
     StrategyContext,
 )
-from test_backtest_engine import flat_candles
 
 
 def a_long_position() -> OpenPosition:

@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     app_env: str = "development"
     log_level: str = "INFO"
     api_v1_prefix: str = "/api/v1"
-    database_url: str = "postgresql+asyncpg://btcbot:btcbot@localhost:5432/btcbot"
+    database_url: str = "postgresql+asyncpg://btcbot:btcbot@localhost:5433/btcbot"
     redis_url: str = "redis://localhost:6379/0"
     market_data_provider: Literal["kraken", "binance"] = "kraken"
     kraken_rest_base_url: str = "https://api.kraken.com"

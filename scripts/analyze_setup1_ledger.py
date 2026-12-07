@@ -53,9 +53,9 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
 
-from app.services.backtest.costs import BacktestCosts, apply_slippage  # noqa: E402
-from app.services.research.aggregate import assign_episodes  # noqa: E402
-from app.services.research.statistics import clustered_bootstrap_mean  # noqa: E402
+from app.services.backtest.costs import BacktestCosts, apply_slippage
+from app.services.research.aggregate import assign_episodes
+from app.services.research.statistics import clustered_bootstrap_mean
 
 #: The frozen assumptions, taken from ``backtest/costs.py`` defaults.
 FROZEN_COSTS = BacktestCosts()

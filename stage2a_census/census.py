@@ -29,7 +29,7 @@ import os
 import resource
 import sys
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -77,7 +77,7 @@ CONTROL_WINDOW = 20      # control arm: 20-bar-high breakouts
 def iter_json_array(path: Path):
     """Yield objects from a top-level JSON array without loading it twice."""
     decoder = json.JSONDecoder()
-    with open(path, "r", encoding="utf-8") as handle:
+    with open(path, encoding="utf-8") as handle:
         buffer = handle.read(1 << 25)
         if not buffer.lstrip().startswith("["):
             raise ValueError(f"{path} is not a JSON array")
@@ -709,7 +709,7 @@ def clustering(rows: list[dict], key: str = "trigger_time") -> dict:
     times = sorted(parse_time(r[key]) for r in rows if r.get(key))
     if len(times) < 2:
         return {"n": len(times)}
-    gaps = [(b - a).total_seconds() / 86400.0 for a, b in zip(times, times[1:])]
+    gaps = [(b - a).total_seconds() / 86400.0 for a, b in zip(times, times[1:], strict=False)]
     gaps_sorted = sorted(gaps)
     median_gap = gaps_sorted[len(gaps_sorted) // 2]
     # events closer together than the 3-day maximum hold would overlap
@@ -824,7 +824,6 @@ def main() -> int:
 
     # statistical feasibility arithmetic (no performance data)
     def required_n(delta: float, sigma: float, alpha: float, power: float) -> float:
-        from math import sqrt
         # normal approximation; z values for alpha=0.05 two-sided, power in {0.8, 0.9}
         z_alpha = {0.05: 1.959964, 0.10: 1.644854}[alpha]
         z_power = {0.80: 0.841621, 0.90: 1.281552}[power]
@@ -842,7 +841,7 @@ def main() -> int:
 
     result = {
         "census": "Stage 2A feasibility census — counting only, no P&L",
-        "generated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "generated_utc": datetime.now(UTC).isoformat(timespec="seconds"),
         "git_head": os.popen("git rev-parse HEAD").read().strip(),
         "script": {
             "path": str(Path(__file__).resolve().relative_to(ROOT)),

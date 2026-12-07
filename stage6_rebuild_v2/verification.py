@@ -13,21 +13,15 @@ import json
 import math
 import random
 import subprocess
-from collections import Counter
 from decimal import Decimal
 from pathlib import Path
 
 from accounting import (
-    ADVERSE_RATE,
     BARRIER_HORIZON,
     FEE_RATE,
-    LOT,
-    MIN_NOTIONAL,
-    TICK,
-    InvariantError,
 )
 from canonical import window_has_gap
-from portfolio import TIME_STOP_POLICY, executable_exit
+from portfolio import TIME_STOP_POLICY
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -203,7 +197,7 @@ def independent_recompute(
         for i in ids
     }
     raw_rows: dict[int, list[dict]] = {i: [] for i in ids}
-    with open(ledger_path, "r", encoding="utf-8", buffering=1 << 20) as handle:
+    with open(ledger_path, encoding="utf-8", buffering=1 << 20) as handle:
         for line in handle:
             row = json.loads(line)
             key = (

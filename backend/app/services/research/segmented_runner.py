@@ -70,12 +70,11 @@ import itertools
 import json
 import time
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 
 from app.core.resources import (
-    GIB,
     ResourceGuard,
     ResourceLimits,
     ensure_disk_space,
@@ -100,8 +99,8 @@ from app.services.research.aggregate import (
     restore_outcome_accumulator,
 )
 from app.services.research.events import (
-    ResearchEvent,
     SWEEP_MEASURE_WINDOW,
+    ResearchEvent,
     SweepCarried,
     detect_compression,
     detect_liquidity_sweeps,

@@ -20,7 +20,6 @@ import pytest
 
 from app.services.research.aggregate import (
     ClusteredBootstrapper,
-    Episode,
     adaptive_resamples,
     assign_episodes,
 )

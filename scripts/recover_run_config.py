@@ -16,9 +16,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
 
-from app.core.resources import ResourceLimits  # noqa: E402
-from app.services.research.segmented_runner import SegmentedResearchRunner  # noqa: E402
-from app.services.research.setup1 import Setup1Config  # noqa: E402
+from app.core.resources import ResourceLimits
+from app.services.research.segmented_runner import SegmentedResearchRunner
+from app.services.research.setup1 import Setup1Config
 
 TARGETS = {
     "71ab2005064f30f7": "run-setup1-dev-20261027-approved (in progress)",

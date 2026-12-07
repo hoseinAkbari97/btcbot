@@ -19,10 +19,8 @@ from __future__ import annotations
 import math
 from collections import Counter, defaultdict
 from decimal import Decimal
-from typing import Iterable
 
 import numpy as np
-
 from accounting import (
     ADVERSE_RATE,
     FEE_RATE,

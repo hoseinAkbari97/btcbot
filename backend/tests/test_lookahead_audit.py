@@ -13,7 +13,6 @@ cries to flag everything will be switched off.
 
 from __future__ import annotations
 
-import math
 from datetime import timedelta
 from decimal import Decimal
 
@@ -23,7 +22,6 @@ from conftest import make_candle
 from app.schemas.market_data import Timeframe
 from app.services.market_structure.analysis import analyze_market_structure
 from app.services.research.lookahead import (
-    AuditReport,
     audit,
     audit_no_future_timestamps,
     audit_prefix_invariance,

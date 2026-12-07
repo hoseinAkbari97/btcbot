@@ -28,7 +28,7 @@ import hashlib
 import json
 from collections import Counter, defaultdict
 from datetime import datetime
-from decimal import Decimal, ROUND_CEILING, ROUND_FLOOR
+from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
 from pathlib import Path
 
 # --- frozen constants, restated independently (not imported) --------------
@@ -160,7 +160,7 @@ def main() -> int:
         {"field_diffs": time_field_diffs},
     )
     check("rows_sorted_by_exit_index", exit_idx == sorted(exit_idx))
-    check("entry_not_after_exit", all(e <= x for e, x in zip(entry_idx, exit_idx)))
+    check("entry_not_after_exit", all(e <= x for e, x in zip(entry_idx, exit_idx, strict=False)))
     check(
         "exit_reason_partition",
         Counter(r["exit_reason"] for r in trades)
@@ -796,14 +796,14 @@ def main() -> int:
             portfolios[a]["n_taken"] >= portfolios[b]["n_taken"]
             for a, b in zip(
                 sorted(fixed_names, key=lambda n: portfolios[n]["settings"]["cost_scale"]),
-                sorted(fixed_names, key=lambda n: portfolios[n]["settings"]["cost_scale"])[1:],
+                sorted(fixed_names, key=lambda n: portfolios[n]["settings"]["cost_scale"])[1:], strict=False,
             )
         )
         and all(
             portfolios[a]["n_taken"] >= portfolios[b]["n_taken"]
             for a, b in zip(
                 sorted(refiltered_names, key=lambda n: portfolios[n]["settings"]["cost_scale"]),
-                sorted(refiltered_names, key=lambda n: portfolios[n]["settings"]["cost_scale"])[1:],
+                sorted(refiltered_names, key=lambda n: portfolios[n]["settings"]["cost_scale"])[1:], strict=False,
             )
         ),
         {

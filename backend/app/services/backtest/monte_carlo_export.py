@@ -41,7 +41,7 @@ import csv
 import json
 from collections.abc import Iterable, Iterator
 from pathlib import Path
-from typing import IO, Any, Protocol
+from typing import Any, Protocol
 
 #: The canonical Monte Carlo column order. Fixed, and asserted against the rows
 #: the projection produces, so a field cannot be added to

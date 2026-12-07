@@ -644,7 +644,7 @@ class OffsetCandles(Sequence):
         """Length of the whole dataset, in bars."""
         return self._total
 
-    def __getitem__(self, index):  # noqa: ANN001 - slice returns a list, not a view
+    def __getitem__(self, index):
         if isinstance(index, slice):
             start, stop, step = index.indices(len(self))
             return [

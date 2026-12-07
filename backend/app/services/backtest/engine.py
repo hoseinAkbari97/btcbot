@@ -112,7 +112,7 @@ class StrategyContext:
     index: int
     history: Sequence[CandleData]
     equity: Decimal
-    position: "OpenPosition | None"
+    position: OpenPosition | None
 
     @property
     def last(self) -> CandleData:

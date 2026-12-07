@@ -196,7 +196,7 @@ def main() -> int:
     conflicts = Counter()
     sample_rows = defaultdict(list)
     selected = set(sample_keys)
-    for line in open(LEDGER, "r", encoding="utf-8", buffering=1 << 20):
+    for line in open(LEDGER, encoding="utf-8", buffering=1 << 20):
         rows_read += 1
         row = json.loads(line)
         entry_index = int(row["entry_index"])

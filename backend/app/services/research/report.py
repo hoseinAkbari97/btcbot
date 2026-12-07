@@ -36,19 +36,17 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 
 from app.schemas.market_data import CandleData
+from app.services.research.aggregate import OutcomeAccumulator
 from app.services.research.baselines import (
     MIN_SAMPLES_FOR_MEAN,
-    Baseline,
     all_bars,
     buy_and_hold,
     random_events,
 )
-from app.services.research.aggregate import OutcomeAccumulator
 from app.services.research.events import ResearchEvent
 from app.services.research.outcomes import (
     FORWARD_HORIZONS,
     TARGET_R_GRID,
-    EventOutcome,
     label_events,
 )
 from app.services.research.statistics import (
@@ -171,7 +169,7 @@ class ResearchReport:
                     "",
                     f"- Buy and hold over the same bars: "
                     f"{float(buy_hold['total_return']) * 100:+.2f}%.",
-                    f"- All-bars forward mean is the control every family is measured against.",
+                    "- All-bars forward mean is the control every family is measured against.",
                     "",
                 ]
             )

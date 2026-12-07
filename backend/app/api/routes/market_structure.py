@@ -3,19 +3,18 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies import get_market_data_provider
 from app.core.database import get_db_session
 from app.repositories.market_data import MarketDataRepository
 from app.schemas.market_data import Timeframe
 from app.schemas.market_structure import (
     LiquidityLevelResponse,
     LiquidityLevelType,
+    MarketRegime,
     MarketStructureResponse,
     StructureEventResponse,
     StructureEventType,
     SwingKind,
     SwingPointResponse,
-    MarketRegime,
 )
 from app.services.market_structure.analysis import analyze_market_structure
 

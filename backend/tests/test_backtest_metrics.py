@@ -1,5 +1,8 @@
 from decimal import Decimal
 
+from conftest import make_candle
+from test_backtest_engine import flat_candles
+
 from app.schemas.market_data import Timeframe
 from app.services.backtest.costs import BacktestCosts
 from app.services.backtest.engine import HOLD, OPEN_LONG, BacktestEngine, Signal
@@ -10,8 +13,6 @@ from app.services.backtest.metrics import (
     group_monthly_pnl,
     summarize_trade_exits,
 )
-from test_backtest_engine import flat_candles
-from conftest import make_candle
 
 ZERO_COSTS = BacktestCosts(
     fee_rate=Decimal(0), spread_rate=Decimal(0), slippage_rate=Decimal(0), latency_bars=1
