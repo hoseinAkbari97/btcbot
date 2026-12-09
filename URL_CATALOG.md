@@ -1,7 +1,7 @@
 # Frontend and Backend URL Catalog
 
-Last reviewed: **November 8, 2026** (reviewed for the Stage 2J feasibility census; no URL routes
-changed)
+Last reviewed: **December 9, 2026** (Stage 3AF DEMO competition; trading routes, Nobitex outbound
+endpoints, and the current React Router pages catalogued)
 
 This file inventories the URL routes and external service URLs defined in the current source tree.
 Examples are illustrative; database contents, generated IDs, timestamps, and output file names vary at
@@ -20,7 +20,20 @@ The frontend uses relative API URLs. When a frontend reverse proxy is active, AP
 frontend origin, for example `http://localhost:3000/api/v1/candles`. Every backend example below uses
 the direct backend address, `http://localhost:8000`, which avoids proxy ambiguity.
 
-## Frontend Route
+## Frontend Routes
+
+The React Router table (`frontend/src/App.tsx`) defines these pages. Every one of them is served at
+the same origin, so the Docker and Vite development hosts below apply to all of them.
+
+| Route | Page component | Purpose |
+|---|---|---|
+| `/` | `Dashboard.tsx` | Market dashboard, system status cards, timeframe controls, candles, live stream |
+| `/trading` | `Trading.tsx` | DEMO competition console: bots, performance, orders, positions, events, intelligence, benchmark |
+| `/experiments` | `Experiments.tsx` | Experiment list and creation |
+| `/experiments/compare` | `ExperimentCompare.tsx` | Side-by-side experiment comparison |
+| `/experiments/:id` | `ExperimentDetail.tsx` | One experiment's status, result, curves and evaluation |
+| `/validation` | `Validation.tsx` | Walk-forward validation plans, folds, and OOS authorization |
+| `/hypotheses` | `Hypotheses.tsx` | Hypothesis registry and transitions |
 
 ### `GET /`
 
@@ -29,8 +42,20 @@ Public examples:
 - Docker: `http://localhost:3000/`
 - Vite development: `http://localhost:5173/`
 
-This is the only React Router page currently defined. It renders the BTC market dashboard, system
-status cards, timeframe controls, historical candles, and the live candle stream.
+It renders the BTC market dashboard, system status cards, timeframe controls, historical candles,
+and the live candle stream.
+
+### `GET /trading`
+
+Public examples:
+
+- Docker: `http://localhost:3000/trading`
+- Vite development: `http://localhost:5173/trading`
+
+This is the page used for the Stage 3AF competition. It polls the `/api/v1/trading/*` routes listed
+below, and its buttons issue `POST /bots/start-all-demo`, `POST /bots/stop-all`,
+`POST /intelligence/run`, and the per-bot start/stop/emergency-stop routes. The events export link
+points at `GET /api/v1/trading/events/export?symbol=BTCUSDT`.
 
 Example request:
 
@@ -641,6 +666,33 @@ Abbreviated example message:
 The provider normalizes the nested `k` object and sends the resulting candle to project WebSocket
 clients.
 
+## Nobitex Outbound URLs (Stage 3A/3AE/3AF)
+
+`backend/app/services/exchange/nobitex.py` targets `https://apiv2.nobitex.ir` by default
+(`settings.nobitex_base_url`). Public market-data calls need no credentials; authenticated calls need
+`settings.nobitex_token`.
+
+| Method and path | Auth | Used for |
+|---|---|---|
+| `GET /market/udf/history` | no | Candles for DEMO bots and the benchmark |
+| `GET /market/stats` | no | Latest price / 24 h market statistics |
+| `GET /v3/orderbook/{symbol}` | no | Order-book depth |
+| `GET /v2/trades/{symbol}` | no | Recent public trades |
+| `POST /users/wallets/list`, `POST /users/wallets/balance` | yes | Wallet inspection |
+| `POST /market/orders/add` | yes | Order placement — reached only from LIVE execution, never from a DEMO bot |
+| `POST /market/orders/status`, `POST /market/orders/update-status` | yes | Order status and cancellation |
+| `GET /market/orders/list`, `GET /market/trades/list` | yes | Order and trade history |
+
+Symbols are the exchange's own market codes (for example `BTCUSDT`); the adapter maps project
+symbols to them and reports an unsupported pair rather than substituting another market.
+
+### `GET https://www.coindesk.com/arc/outboundfeeds/rss/`
+
+The news intelligence agent (`backend/app/services/intelligence/news.py`) fetches this RSS feed for
+`POST /api/v1/trading/intelligence/run` and for the observations shown on `/trading`. The feed URL
+can be overridden by constructing `NewsAgent(sources=[...])`; the stored default is the single URL
+above. Observations are advisory only and never feed an order decision directly.
+
 ## Frontend Outbound Asset URL
 
 ### `GET https://fonts.googleapis.com/css2?...`
@@ -671,6 +723,79 @@ Abbreviated example response:
 
 The returned CSS references font files hosted by `fonts.gstatic.com`. Exact file URLs vary by browser,
 font subset, and Google Fonts response and therefore are not fixed in this repository.
+
+## Trading API Routes (DEMO competition)
+
+All of these are implemented in `backend/app/api/routes/trading.py` under the router prefix
+`/api/v1/trading`. Direct URL: `http://localhost:8000/api/v1/trading/...`; frontend-proxy form:
+`http://localhost:3000/api/v1/trading/...`.
+
+DEMO bots fill through the local demo executor in `backend/app/services/trading/`. Only a LIVE bot
+dispatches to the exchange, and LIVE is additionally gated by `settings.live_trading_enabled`
+(`POST /bots/{bot_id}/start` returns `403` when it is false).
+
+### Bot lifecycle
+
+| Method and path | Parameters / body | Notes |
+|---|---|---|
+| `POST /bots` | JSON `BotCreateRequest`: `bot_id?`, `account_id`, `mode` (`DEMO`\|`LIVE`), `strategy_name`, `strategy_params?`, `symbol`, `timeframe`, `live_enabled`, `risk_config?`, `execution_config?`, `initial_capital` | `422` for an unknown strategy or non-positive capital, `403` for a LIVE bot without `live_enabled`, `409` when `bot_id` already exists in the other mode. Re-posting an existing id in the same mode returns the stored row unchanged. |
+| `GET /bots` | `symbol`, `timeframe`, `strategy_name`, `status`, `account_id`, `limit` (1–500) | `422` on an unknown `status` member |
+| `GET /bots/{bot_id}` | — | `404` if absent |
+| `POST /bots/{bot_id}/start` | — | `404` absent, `403` LIVE disabled, `409` when the global gate refuses the start |
+| `POST /bots/{bot_id}/stop` | — | `404` when the bot is not loaded in this process |
+| `POST /bots/{bot_id}/emergency-stop` | — | `404` when not loaded |
+| `POST /bots/{bot_id}/resume` | — | Clears a risk halt latch; records a `BOT_RESUMED` event |
+| `POST /bots/start-all-demo` | `symbol?`, `timeframe?`, `account_id?` | Starts every matching DEMO bot; returns `{"started", "errors", "count"}` |
+| `POST /bots/stop-all` | `symbol?`, `timeframe?`, `account_id?` | Stops every loaded runner matching the filters |
+
+### Status, risk and portfolios
+
+| Method and path | Parameters | Notes |
+|---|---|---|
+| `GET /bots/{bot_id}/status` | — | Runner health, last price and timestamp, last decision reason, strategy identity/fingerprint/params, portfolio snapshot, open position, pending orders, recent signals and errors, risk status. Returns `{"status": "NOT_LOADED"}` when the bot is not running. |
+| `GET /bots/{bot_id}/health` | — | `404` when not loaded; otherwise the runner's health payload |
+| `GET /risk/{bot_id}` | — | `404` when the bot is not running |
+| `POST /bots/{bot_id}/risk` | JSON body, `approve` query flag | Without `approve=true` returns `200` with `status: "approval_required"` and the proposed limits; only `approve=true` persists them |
+| `GET /performance` | `symbol?`, `timeframe?` | One row per bot: orders, trades, wins/losses, win rate, profit factor, gross/realized/unrealized P&L, fees, return, equity, exposure, open positions, allocated capital |
+
+### Orders, positions, signals, events
+
+| Method and path | Parameters | Notes |
+|---|---|---|
+| `GET /bots/{bot_id}/orders` | `status?` | Last 200 orders; `422` on an unknown status |
+| `POST /bots/{bot_id}/orders/{client_order_id}/cancel` | — | `404` when the order is not found |
+| `GET /orders` | `account_id?`, `mode?`, `bot_id?`, `status?`, `limit` (1–500) | `422` on unknown `mode`/`status` |
+| `GET /positions` | `account_id?`, `mode?`, `bot_id?`, `open_only` | Last 500 positions; `422` on unknown `mode` |
+| `GET /signals` | `bot_id?` | Last 200 signals |
+| `GET /events` | `bot_id?`, `event_type?`, `symbol?`, `limit` (1–1000) | Newest first; `symbol` matches the stored `market` value |
+| `GET /events/export` | `bot_id?`, `event_type?`, `symbol?` | Streams newline-delimited JSON (`application/x-ndjson`, attachment `trading-events.jsonl`) oldest first. Unlike `/events`, `symbol=BTCUSDT` also matches observations stored under the base asset `BTC`, so the export stays self-contained. |
+
+### Market context
+
+| Method and path | Parameters | Notes |
+|---|---|---|
+| `GET /strategies` | — | Discovered trading strategy names |
+| `GET /benchmark` | `symbol` (default `BTCUSDT`), `timeframe` (default `1h`), `capital?`, `start?`, `end?` | Buy-and-hold benchmark from Nobitex candles with the applicable cost model; defaults to the earliest matching DEMO bot's capital and start time |
+| `POST /intelligence/run` | `asset` (default `BTC`) | Runs the news and fundamental agents and records new observations; returns `advisory_only: true` |
+| `GET /intelligence` | `asset` (default `BTC`), `limit` (1–100) | Most recent stored observations |
+
+Example — create the three Stage 3AF DEMO bots:
+
+```http
+POST /api/v1/trading/bots HTTP/1.1
+Host: localhost:8000
+Content-Type: application/json
+
+{
+  "bot_id": "comp_donchian",
+  "account_id": "competition",
+  "mode": "DEMO",
+  "strategy_name": "donchian_breakout",
+  "symbol": "BTCUSDT",
+  "timeframe": "1h",
+  "initial_capital": "1000"
+}
+```
 
 ## Common Error Responses
 
@@ -712,9 +837,9 @@ response with `status: "degraded"`.
   Therefore, direct backend URLs on port `8000` are the reliable API URLs unless deployment is adjusted
   to activate the reverse proxy.
 - CORS allows browser origins `http://localhost:3000` and `http://localhost:5173` by default.
-- There are no trading, order execution, account, authentication, or quality-report retrieval HTTP routes
-  in the current application. The `/api/v1/backtests/*` routes run strategies against stored candles and
-  persist the result; they place no order and contact no exchange.
+- The `/api/v1/trading/*` routes do exist (see the section above) and are polled by `/trading`. The
+  `/api/v1/backtests/*` routes run strategies against stored candles and persist the result; they place
+  no order and contact no exchange. There are no authentication or quality-report retrieval HTTP routes.
 
 ### `GET /api/v1/structure/analyze`
 
@@ -1242,8 +1367,20 @@ The printed output includes a `risk_violations` list for every run, empty when n
 
 ## Source Locations
 
-- Frontend page route: `frontend/src/App.tsx`
+- Frontend page routes: `frontend/src/App.tsx`
 - Frontend API URL construction: `frontend/src/services/api.ts`
+- Trading console page and its fetch calls: `frontend/src/pages/Trading.tsx`
+- Backend trading routes: `backend/app/api/routes/trading.py`
+- Trading request/response schemas: `backend/app/schemas/trading.py`
+- Bot runner and restart recovery: `backend/app/services/trading/bot_runner.py`
+- DEMO execution and simulation assumptions: `backend/app/services/trading/execution.py`,
+  `backend/app/services/trading/demo_executor.py`, `backend/app/services/trading/simulation.py`
+- Nobitex adapter (all outbound exchange URLs): `backend/app/services/exchange/nobitex.py`
+- Benchmark and news agents: `backend/app/services/trading/benchmark.py`,
+  `backend/app/services/intelligence/news.py`
+- Backend experiment routes: `backend/app/api/routes/experiment.py`
+- Backend validation routes: `backend/app/api/routes/validation.py`
+- Backend hypothesis routes: `backend/app/api/routes/hypothesis.py`
 - Backend health routes: `backend/app/api/routes/health.py`
 - Backend market-data routes: `backend/app/api/routes/market_data.py`
 - Backend market-structure routes: `backend/app/api/routes/market_structure.py`
@@ -1303,6 +1440,11 @@ The printed output includes a `risk_violations` list for every run, empty when n
   - `frontend/src/components/SetupMarkers.tsx`
 
 ## Research-only additions with no URL surface
+
+Stage 3AF (2026-12-09) added no new routes; it hardened existing `/api/v1/trading/*` handlers
+(LIVE start gate, filter validation, scoped stop-all, realized P&L for open positions, strategy and
+simulation evidence on close events, mode-conflict handling). Its operational record is in
+`docs/STAGE3AF_DEMO_COMPETITION.md`.
 
 Stage 2J (2026-11-08) added no HTTP routes, WebSocket endpoints, or external
 service URLs. It is a file-only feasibility census under
