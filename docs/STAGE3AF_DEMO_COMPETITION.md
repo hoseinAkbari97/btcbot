@@ -154,7 +154,8 @@ invented production fills.
 - Simulated fills use observed best bid/ask and depth with explicit fees,
   slippage and partial-fill assumptions; they do not reproduce exchange
   matching, latency or queue position.
-- Daily-loss accounting resets with the process, not at UTC midnight.
+- Daily-loss accounting resets when the UTC date changes or the process is
+  restarted. A daily-loss halt stays latched until an operator resumes the bot.
 - Expiry is simulated from a TTL; no exchange-side GTD/GTC semantics exist.
 - Stop/target brackets are evaluated on each snapshot and the last traded
   price, not on historical tick wicks.
