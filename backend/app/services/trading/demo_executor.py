@@ -508,6 +508,9 @@ class DemoExecutor:
         net = gross - entry_fee_portion - fee
         position.realized_pnl += net
         position.exit_fee += fee
+        # Accumulate the whole trade's gross result; a close can span several
+        # partial exits, and each tranche contributes its own gross PnL.
+        position.gross_pnl = (position.gross_pnl or ZERO) + gross
         # Keep the entry fee on a fully closed trade so the completed-trade
         # record retains the total cost; only a partial close consumes a share.
         if not full_close:
@@ -517,8 +520,7 @@ class DemoExecutor:
         if position.quantity <= self.rules.quantity_step / Decimal("2"):
             position.quantity = ZERO
             position.closed_at = now
-            position.gross_pnl = gross
-            position.net_pnl = net
+            position.net_pnl = position.realized_pnl
             position.holding_seconds = int((now - _aware(position.opened_at)).total_seconds())
             if position.exit_reason is None:
                 position.exit_reason = "strategy_exit"

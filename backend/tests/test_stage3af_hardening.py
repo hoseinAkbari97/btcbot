@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import select
@@ -23,7 +24,7 @@ from app.services.intelligence.base import IntelligenceBus, IntelligenceResult
 from app.services.intelligence.store import load_recent_observations, record_observation
 from app.services.strategy.loader import discover_strategies
 from app.services.trading.benchmark import BenchmarkBar, buy_and_hold
-from app.services.trading.bot_runner import BotRunner
+from app.services.trading.bot_runner import BotRunner, stop_all_runners
 from app.services.trading.demo_executor import DemoExecutor
 from app.services.trading.risk import RiskConfig
 from app.services.trading.simulation import ExecutionSimConfig, OrderBook
@@ -648,3 +649,122 @@ async def test_jsonl_export_keeps_base_asset_intelligence(db_session, monkeypatc
     rows = [json.loads(line) for line in body.splitlines()]
     assert {row["market"] for row in rows} == {"BTC", "BTCUSDT"}
     assert any(row["event_type"] == "NEWS_OBSERVATION" for row in rows)
+
+
+@pytest.mark.asyncio
+async def test_shutdown_keeps_bot_resumable(db_session):
+    await _bot(db_session, "bot-shutdown")
+    runner = BotRunner(
+        bot_id="bot-shutdown",
+        session_factory=async_sessionmaker(db_session.bind, expire_on_commit=False),
+        account_id="competition",
+        mode="DEMO",
+        symbol="BTCUSDT",
+        timeframe="1h",
+        strategy_name="donchian_breakout",
+        risk_config=_risk(),
+    )
+    BotRunner.register(runner)
+    runner.status = BotStatus.RUNNING
+
+    await stop_all_runners()
+
+    bot = await db_session.get(TradingBotInstance, "bot-shutdown")
+    await db_session.refresh(bot)
+    # A graceful process shutdown must not look like an operator stop; startup
+    # recovery resumes RUNNING or STOPPING bots.
+    assert bot.status == BotStatus.STOPPING
+
+
+@pytest.mark.asyncio
+async def test_multi_fill_close_keeps_whole_trade_pnl(db_session):
+    ex = DemoExecutor(
+        db_session,
+        config=ExecutionSimConfig(
+            taker_fee_rate=Decimal("0.001"),
+            slippage_bps=Decimal("0"),
+            spread_bps=Decimal("0"),
+        ),
+    )
+    await ex.submit_market_order(
+        account_id="acc2",
+        bot_id=None,
+        symbol="BTCUSDT",
+        side=OrderSide.BUY,
+        quantity=Decimal("0.2"),
+        market_price=Decimal("100"),
+        client_order_id="mb",
+    )
+    await db_session.commit()
+    for cid in ("ms1", "ms2"):
+        await ex.submit_market_order(
+            account_id="acc2",
+            bot_id=None,
+            symbol="BTCUSDT",
+            side=OrderSide.SELL,
+            quantity=Decimal("0.1"),
+            market_price=Decimal("110"),
+            client_order_id=cid,
+        )
+        await db_session.commit()
+    pos = (
+        await db_session.execute(
+            select(TradingPosition).where(TradingPosition.account_id == "acc2")
+        )
+    ).scalar_one()
+    assert pos.closed_at is not None
+    assert pos.gross_pnl == Decimal("2.0")
+    assert pos.net_pnl == pos.realized_pnl
+    assert pos.net_pnl < pos.gross_pnl
+    assert pos.entry_fee > ZERO
+    assert pos.exit_fee > ZERO
+
+
+@pytest.mark.asyncio
+async def test_realized_total_accumulates_across_trades(db_session):
+    await _bot(db_session, "bot-pnl")
+    runner = BotRunner(
+        bot_id="bot-pnl",
+        session_factory=async_sessionmaker(db_session.bind, expire_on_commit=False),
+        account_id="competition",
+        mode="DEMO",
+        symbol="BTCUSDT",
+        timeframe="1h",
+        strategy_name="donchian_breakout",
+        risk_config=_risk(),
+    )
+    BotRunner.register(runner)
+    await runner._restore_accounting()
+
+    for idx, net in enumerate((Decimal("5"), Decimal("2")), start=1):
+        pos = TradingPosition(
+            id=f"pos-{idx}",
+            bot_id="bot-pnl",
+            account_id="competition",
+            mode=BotMode.DEMO,
+            symbol="BTCUSDT",
+            side=OrderSide.BUY,
+            quantity=ZERO,
+            avg_entry_price=Decimal("100"),
+            realized_pnl=net,
+            unrealized_pnl=ZERO,
+            entry_fee=Decimal("0.1"),
+            exit_fee=Decimal("0.1"),
+            gross_pnl=net + Decimal("0.2"),
+            net_pnl=net,
+            exit_price=Decimal("101"),
+            exit_reason="strategy_exit",
+            opened_at=datetime.now(UTC) - timedelta(hours=1),
+            closed_at=datetime.now(UTC),
+        )
+        db_session.add(pos)
+        await db_session.commit()
+        await runner._record_close(
+            SimpleNamespace(id=f"order-{idx}"),
+            SimpleNamespace(fee=Decimal("0.1"), average_price=Decimal("101")),
+            "corr",
+            position_id=pos.id,
+        )
+
+    assert runner._realized_total == Decimal("7")
+    BotRunner.unregister("bot-pnl")

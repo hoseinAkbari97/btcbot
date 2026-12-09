@@ -138,6 +138,7 @@ class BotRunner:
         self._tick_count: int = 0
         self.position: PositionState | None = None
         self._realized_total: Decimal = ZERO
+        self._position_realized_seen: dict[str, Decimal] = {}
         self._last_bar_open: datetime | None = None
         self._acted_bars: list[str] = []
         self._strategy_restore_state: dict[str, Any] = {}
@@ -228,7 +229,7 @@ class BotRunner:
         await self._set_status(BotStatus.RUNNING)
         self._task = asyncio.create_task(self._loop())
 
-    async def stop(self, graceful: bool = True) -> None:
+    async def stop(self, graceful: bool = True, *, for_shutdown: bool = False) -> None:
         self.status = BotStatus.STOPPING
         self._stop_event.set()
         if self._task is not None:
@@ -237,7 +238,12 @@ class BotRunner:
             except (asyncio.TimeoutError, asyncio.CancelledError):
                 self._task.cancel()
         await self._persist_strategy_state()
-        await self._set_status(BotStatus.STOPPED)
+        if for_shutdown:
+            # A process shutdown is not an operator decision. Leave the bot in
+            # STOPPING so startup recovery resumes it with its restored state.
+            await self._set_status(BotStatus.STOPPING)
+        else:
+            await self._set_status(BotStatus.STOPPED)
 
     async def emergency_stop(self) -> None:
         self.risk.halt("emergency stop")
@@ -364,10 +370,15 @@ class BotRunner:
             positions = list((await session.execute(stmt)).scalars().all())
         open_positions = [p for p in positions if p.closed_at is None]
         closed = [p for p in positions if p.closed_at is not None]
-        realized = sum((p.net_pnl if p.net_pnl is not None else p.realized_pnl) or ZERO for p in closed)
+        realized = sum(
+            (p.net_pnl if p.net_pnl is not None else p.realized_pnl) or ZERO for p in closed
+        ) + sum((p.realized_pnl or ZERO) for p in open_positions)
         fees = sum(((p.entry_fee or ZERO) + (p.exit_fee or ZERO)) for p in positions)
         position = open_positions[0] if open_positions else None
         self._realized_total = realized
+        self._position_realized_seen = (
+            {position.id: position.realized_pnl or ZERO} if position is not None else {}
+        )
         if position is not None:
             self.position = PositionState(
                 id=position.id,
@@ -1001,7 +1012,6 @@ class BotRunner:
                 return
             closed = row.closed_at is not None
             realized = row.net_pnl if closed and row.net_pnl is not None else row.realized_pnl
-            exit_fee = (row.exit_fee or ZERO) if closed else ZERO
             payload = {
                 "order_id": order.id,
                 "position_id": row.id,
@@ -1019,10 +1029,16 @@ class BotRunner:
                 "closed": closed,
             }
             await session.commit()
-        delta = realized - self._realized_total if closed else ZERO
-        if closed:
-            self._realized_total = realized
-            self.portfolio.record_realized(self.bot_id, delta, exit_fee)
+        cumulative = realized
+        seen = self._position_realized_seen.get(row.id, ZERO)
+        delta = cumulative - seen
+        self._position_realized_seen[row.id] = cumulative
+        # ``net_pnl`` is the full result of the completed trade while
+        # ``realized_pnl`` accumulates across partial exits. Track what has
+        # already been recognised so the bot-wide total never overwrites
+        # earlier closed trades.
+        self._realized_total += delta
+        self.portfolio.record_realized(self.bot_id, delta, result.fee)
         await self._restore_position_from_db()
         self.risk.sync_position(
             allocated_capital=_allocated(self.portfolio, self.bot_id),
@@ -1406,7 +1422,7 @@ def _allocated(portfolio: PortfolioManager, bot_id: str) -> Decimal:
 async def stop_all_runners() -> None:
     for runner in list(BotRunner.all()):
         try:
-            await runner.stop(graceful=False)
+            await runner.stop(graceful=False, for_shutdown=True)
         except Exception:
             continue
 
@@ -1415,7 +1431,7 @@ async def recover_running_bots(session_factory, settings) -> None:
     async with session_factory() as session:
         result = await session.execute(
             select(TradingBotInstance).where(
-                TradingBotInstance.status == BotStatus.RUNNING,
+                TradingBotInstance.status.in_((BotStatus.RUNNING, BotStatus.STOPPING)),
                 TradingBotInstance.mode == BotMode.DEMO,
             )
         )
