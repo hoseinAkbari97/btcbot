@@ -8,8 +8,9 @@ Usage (backend must be running):
     python scripts/stage3af_competition.py stop
 
 The script is idempotent: fixed bot ids are reused, so running it twice does
-not create duplicate agents. It never enables LIVE trading and never touches
-the research dataset.
+not create duplicate agents. An existing bot keeps its stored configuration;
+editing this file and re-running ``create`` does not update a live bot.
+It never enables LIVE trading and never touches the research dataset.
 """
 
 from __future__ import annotations

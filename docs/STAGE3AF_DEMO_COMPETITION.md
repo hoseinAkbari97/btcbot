@@ -53,8 +53,9 @@ Open `http://127.0.0.1:3001/trading`.
 
 ## 4. Create and run the three bots
 
-The competition script is idempotent (fixed bot ids). It only creates/updates
-DEMO bots and never enables LIVE.
+The competition script is idempotent (fixed bot ids). It only creates or
+reuses existing DEMO bots, never enables LIVE, and keeps the stored
+configuration of a bot it reuses.
 
 ```bash
 .venv/bin/python scripts/stage3af_competition.py create --base http://127.0.0.1:8010
