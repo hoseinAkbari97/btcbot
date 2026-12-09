@@ -1410,7 +1410,11 @@ class BotRunner:
             "open_position": self.position is not None,
             "halted": self.risk.state.trading_halted,
             "halt_reason": self.risk.state.halt_reason,
-            "trading_allowed": not self.risk.state.trading_halted and self._last_success is not None,
+            "trading_allowed": (
+                not self.risk.state.trading_halted
+                and self._last_success is not None
+                and self._candles_ok
+            ),
             "simulated_execution": self.execution_config.to_dict(),
         }
 
