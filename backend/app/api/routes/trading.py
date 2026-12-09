@@ -131,6 +131,14 @@ async def create_bot(
     if request.bot_id:
         existing = await session.get(TradingBotInstance, request.bot_id)
         if existing is not None:
+            if existing.mode != BotMode(mode):
+                raise HTTPException(
+                    status_code=409,
+                    detail=(
+                        f"bot {request.bot_id!r} already exists in {existing.mode.value} mode; "
+                        "refusing to reuse it for a " + mode + " bot"
+                    ),
+                )
             return BotResponse.model_validate(existing)
     strategy_name = request.strategy_name
     from app.services.strategy.loader import discover_strategies, trading_registry
