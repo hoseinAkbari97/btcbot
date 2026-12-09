@@ -446,7 +446,9 @@ class BotRunner:
             return
 
         self.last_price = price
-        self.last_market_ts = now
+        # Prefer the venue's own order-book timestamp: a frozen book must count
+        # as stale even if we received it a moment ago.
+        self.last_market_ts = book.updated_at or now
         self._last_success = now
         self._market_error_streak = 0
         self.portfolio.mark_to_market(self.bot_id, price)
@@ -1048,7 +1050,9 @@ class BotRunner:
         await self._event("TRADE_CLOSED" if closed else "POSITION_REDUCED", correlation_id=corr, payload=payload)
 
     async def _check_bracket_exits(self, book: OrderBook, price: Decimal, corr: str) -> None:
-        if self.position is None or self.risk.state.trading_halted:
+        # Protective exits must still run while trading is halted: a halt
+        # blocks new entries, not the liquidation of an existing position.
+        if self.position is None:
             return
         stop = self.position.stop_price
         target = self.position.target_price

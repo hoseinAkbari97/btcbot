@@ -15,7 +15,7 @@ optimistic full-fill-at-mid assumptions.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import ROUND_DOWN, ROUND_UP, Decimal
 from typing import Any, Iterable
 
@@ -124,7 +124,7 @@ class OrderBook:
         raw_ts = data.get("lastUpdate")
         if raw_ts is not None:
             try:
-                updated = datetime.fromtimestamp(int(raw_ts) / 1000, tz=None)
+                updated = datetime.fromtimestamp(int(raw_ts) / 1000, tz=UTC)
             except (ValueError, TypeError, OSError):
                 updated = None
         if not bids and not asks and last is None:

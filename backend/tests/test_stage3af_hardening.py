@@ -768,3 +768,67 @@ async def test_realized_total_accumulates_across_trades(db_session):
 
     assert runner._realized_total == Decimal("7")
     BotRunner.unregister("bot-pnl")
+
+
+def test_orderbook_exchange_timestamp_is_utc():
+    book = OrderBook.from_nobitex(
+        {
+            "status": "ok",
+            "lastUpdate": 1700000000000,
+            "lastTradePrice": "100",
+            "bids": [["99", "1"]],
+            "asks": [["101", "1"]],
+        }
+    )
+    assert book is not None
+    assert book.updated_at is not None
+    assert book.updated_at.tzinfo is not None
+    assert book.updated_at == datetime.fromtimestamp(1700000000, tz=UTC)
+
+
+@pytest.mark.asyncio
+async def test_halted_bot_still_runs_protective_stop(db_session):
+    bot = await _bot(db_session, "bot-halt")
+    db_session.add(
+        TradingPosition(
+            id="pos-halt",
+            bot_id=bot.id,
+            account_id=bot.account_id,
+            mode=BotMode.DEMO,
+            symbol="BTCUSDT",
+            side=OrderSide.BUY,
+            quantity=Decimal("1"),
+            avg_entry_price=Decimal("100"),
+            realized_pnl=ZERO,
+            unrealized_pnl=ZERO,
+            entry_fee=Decimal("0.25"),
+            exit_fee=ZERO,
+            stop_price=Decimal("95"),
+            target_price=Decimal("110"),
+            opened_at=datetime.now(UTC) - timedelta(hours=1),
+        )
+    )
+    await db_session.commit()
+
+    runner = BotRunner(
+        bot_id="bot-halt",
+        session_factory=async_sessionmaker(db_session.bind, expire_on_commit=False),
+        account_id="competition",
+        mode="DEMO",
+        symbol="BTCUSDT",
+        timeframe="1h",
+        strategy_name="donchian_breakout",
+        risk_config=_risk(),
+    )
+    BotRunner.register(runner)
+    await runner._restore_accounting()
+    runner.last_price = Decimal("90")
+    runner.risk.halt("drawdown")
+
+    await runner._check_bracket_exits(_book(), Decimal("90"), "corr-halt")
+
+    row = await db_session.get(TradingPosition, "pos-halt")
+    await db_session.refresh(row)
+    assert row.closed_at is not None
+    assert row.exit_reason == "stop_loss"
+    BotRunner.unregister("bot-halt")
