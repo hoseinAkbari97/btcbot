@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -118,6 +118,7 @@ class RiskState:
     allocated_capital: Decimal = Decimal("0")
     open_positions: int = 0
     daily_realized_loss: Decimal = Decimal("0")
+    daily_loss_date: date | None = None
     peak_equity: Decimal = Decimal("0")
     current_equity: Decimal = Decimal("0")
     last_order_time: datetime | None = None
@@ -144,7 +145,21 @@ class RiskManager:
             return False, "stale market data"
         return True, ""
 
+    def _roll_daily_window(self, now: datetime) -> None:
+        """Reset the daily loss counter when the UTC day changes.
+
+        The process can outlive a calendar day (or survive a restart), so the
+        counter is keyed by date instead of being reset only at construction.
+        """
+        today = now.date()
+        if self.state.daily_loss_date is None:
+            self.state.daily_loss_date = today
+        elif self.state.daily_loss_date != today:
+            self.state.daily_loss_date = today
+            self.state.daily_realized_loss = Decimal("0")
+
     def check_can_trade(self, now: datetime) -> tuple[bool, str]:
+        self._roll_daily_window(now)
         if self.state.trading_halted:
             return False, self.state.halt_reason or "trading halted"
         if self.state.consecutive_errors >= self.config.max_consecutive_errors:
@@ -205,14 +220,19 @@ class RiskManager:
         allocated_capital: Decimal,
         is_open: bool,
         realized_delta: Decimal = Decimal("0"),
+        now: datetime | None = None,
     ) -> None:
         """Make risk state match executed positions after a fill/recovery."""
+        self._roll_daily_window(now or datetime.now(UTC))
         self.state.allocated_capital = max(Decimal("0"), allocated_capital)
         self.state.open_positions = 1 if is_open else 0
         if realized_delta < 0:
             self.state.daily_realized_loss += abs(realized_delta)
 
-    def record_fill_result(self, realized_pnl: Decimal, quote_freed: Decimal) -> None:
+    def record_fill_result(
+        self, realized_pnl: Decimal, quote_freed: Decimal, now: datetime | None = None
+    ) -> None:
+        self._roll_daily_window(now or datetime.now(UTC))
         if realized_pnl < 0:
             self.state.daily_realized_loss += abs(realized_pnl)
         self.state.allocated_capital = max(Decimal("0"), self.state.allocated_capital - quote_freed)
