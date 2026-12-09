@@ -534,9 +534,19 @@ async def start_all_demo(
 
 
 @router.post("/bots/stop-all")
-async def stop_all() -> dict[str, list[str]]:
+async def stop_all(
+    symbol: str | None = None,
+    timeframe: str | None = None,
+    account_id: str | None = None,
+) -> dict[str, list[str]]:
     stopped: list[str] = []
     for runner in list(BotRunner.all()):
+        if symbol and runner.symbol != symbol.upper():
+            continue
+        if timeframe and runner.timeframe != timeframe:
+            continue
+        if account_id and runner.account_id != account_id:
+            continue
         await runner.stop()
         stopped.append(runner.bot_id)
     return {"stopped": stopped}
