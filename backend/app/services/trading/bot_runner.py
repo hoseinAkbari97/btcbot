@@ -1412,7 +1412,8 @@ class BotRunner:
             "halt_reason": self.risk.state.halt_reason,
             "trading_allowed": (
                 not self.risk.state.trading_halted
-                and self._last_success is not None
+                and age is not None
+                and age <= self.risk.config.stale_data_seconds
                 and self._candles_ok
             ),
             "simulated_execution": self.execution_config.to_dict(),
