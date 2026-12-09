@@ -678,6 +678,11 @@ class BotRunner:
                 decision_side = "SELL"
 
         payload = {
+            "market": {
+                "symbol": self.symbol,
+                "timeframe": self.timeframe,
+                "price_source": "nobitex",
+            },
             "candle": {
                 "open_time": bar.open_time.isoformat(),
                 "close_time": bar.close_time.isoformat(),

@@ -398,6 +398,8 @@ async def test_unclosed_bar_is_never_evaluated_or_traded(db_session):
     assert len(events) == 1
     payload = json.loads(events[0].payload)
     assert payload["candle"]["is_closed"] is True
+    assert payload["market"]["symbol"] == "BTCUSDT"
+    assert payload["market"]["timeframe"] == "5m"
     # The forming 200.0 bar was dropped; the last closed bar closed at 100.0.
     assert Decimal(payload["candle"]["close"]) == Decimal("100")
     BotRunner.unregister("bot-unclosed")
@@ -610,3 +612,39 @@ def test_buy_and_hold_benchmark_includes_fees_and_places_no_orders():
 def test_strategy_discovery_still_works():
     report = discover_strategies()
     assert not report.errors
+
+
+@pytest.mark.asyncio
+async def test_jsonl_export_keeps_base_asset_intelligence(db_session, monkeypatch):
+    from app.api.routes import trading as trading_routes
+
+    db_session.add_all(
+        [
+            TradingEvent(
+                id="evt-export-trade",
+                timestamp=datetime.now(UTC),
+                event_type="STRATEGY_EVALUATION",
+                market="BTCUSDT",
+                payload=json.dumps({"decision": {"kind": "hold"}}),
+            ),
+            TradingEvent(
+                id="evt-export-news",
+                timestamp=datetime.now(UTC),
+                event_type="NEWS_OBSERVATION",
+                market="BTC",
+                payload=json.dumps({"source_url": "https://example.test/a"}),
+            ),
+        ]
+    )
+    await db_session.commit()
+    monkeypatch.setattr(
+        trading_routes,
+        "SessionFactory",
+        async_sessionmaker(db_session.bind, expire_on_commit=False),
+    )
+
+    response = await trading_routes.export_events(symbol="BTCUSDT")
+    body = "".join([chunk async for chunk in response.body_iterator])
+    rows = [json.loads(line) for line in body.splitlines()]
+    assert {row["market"] for row in rows} == {"BTC", "BTCUSDT"}
+    assert any(row["event_type"] == "NEWS_OBSERVATION" for row in rows)

@@ -8,7 +8,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
@@ -447,7 +447,6 @@ async def export_events(
     bot_id: str | None = None,
     event_type: str | None = None,
     symbol: str | None = None,
-    session: AsyncSession = Depends(get_db_session),
 ):
     async def gen():
         stmt = select(TradingEvent)
@@ -456,26 +455,34 @@ async def export_events(
         if event_type:
             stmt = stmt.where(TradingEvent.event_type == event_type)
         if symbol:
-            stmt = stmt.where(TradingEvent.market == symbol.upper())
+            # Intelligence observations are stored under the base asset
+            # (``BTC``) while trading events use the symbol (``BTCUSDT``).
+            # Keep both so the JSONL export stays a self-contained stream.
+            code = symbol.upper()
+            base = code.removesuffix("USDT").removesuffix("USD")
+            stmt = stmt.where(or_(TradingEvent.market == code, TradingEvent.market == base))
         stmt = stmt.order_by(TradingEvent.timestamp.asc())
-        res = await session.execute(stmt)
-        for e in res.scalars().all():
-            yield json.dumps(
-                {
-                    "id": e.id,
-                    "timestamp": e.timestamp.isoformat() if e.timestamp else None,
-                    "bot_id": e.bot_id,
-                    "account_id": e.account_id,
-                    "correlation_id": e.correlation_id,
-                    "event_type": e.event_type,
-                    "market": e.market,
-                    "mode": e.mode.value if e.mode else None,
-                    "strategy_name": e.strategy_name,
-                    "strategy_version": e.strategy_version,
-                    "config_ref": json.loads(e.config_ref) if e.config_ref else None,
-                    "payload": json.loads(e.payload) if e.payload else None,
-                }
-            ) + "\n"
+        # Own the session for the lifetime of the streamed response: FastAPI
+        # tears down ``Depends`` sessions before the body is consumed.
+        async with SessionFactory() as session:
+            result = await session.stream(stmt)
+            async for e in result.scalars():
+                yield json.dumps(
+                    {
+                        "id": e.id,
+                        "timestamp": e.timestamp.isoformat() if e.timestamp else None,
+                        "bot_id": e.bot_id,
+                        "account_id": e.account_id,
+                        "correlation_id": e.correlation_id,
+                        "event_type": e.event_type,
+                        "market": e.market,
+                        "mode": e.mode.value if e.mode else None,
+                        "strategy_name": e.strategy_name,
+                        "strategy_version": e.strategy_version,
+                        "config_ref": json.loads(e.config_ref) if e.config_ref else None,
+                        "payload": json.loads(e.payload) if e.payload else None,
+                    }
+                ) + "\n"
 
     return StreamingResponse(
         gen(),
