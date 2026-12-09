@@ -2934,6 +2934,73 @@ No P&L, return, expectancy, win rate, drawdown, Sharpe, Sortino, CAGR, equity
 curve, bootstrap, Monte Carlo, optimisation, backtest, paper trade, or live
 trade was produced. **Stage 2K was not started.**
 
+## Stage 3AF — multi-strategy DEMO competition hardening (2026-12-09)
+
+Stage 3AF is the operational milestone: three existing strategies (`donchian_breakout`, `ma_trend`,
+`mean_reversion`) on Nobitex BTCUSDT 1h, DEMO mode, equal virtual capital, identical conservative
+risk, no leverage. This session did **not** re-run the competition. It reviewed the existing
+implementation against the spec and fixed thirteen concrete defects, each as its own small commit.
+
+### What was actually running before this session
+
+| Item | Value |
+|---|---|
+| Bots | `comp_donchian`, `comp_ma_trend`, `comp_mean_reversion` |
+| Account | `competition` (shared allocation) |
+| Market / timeframe | `BTCUSDT` / `1h` (Nobitex) |
+| Mode | DEMO, LIVE disabled, no leverage |
+| Starting capital | 1000 virtual units each |
+| Event export | 29 JSONL lines |
+| Benchmark | buy-and-hold net `-4.81`, return `-0.48%` |
+| Trades | **none** — every decision was HOLD |
+
+No trade, fill, or profit was invented: the recorded result is a flat competition with a negative
+benchmark over the observed window, not an edge.
+
+### Fixes (one commit each)
+
+| Commit | Change |
+|---|---|
+| `5762884` | `POST /bots/{id}/start` and `_start_bot` refuse a LIVE bot when `settings.live_trading_enabled` is false (`403`), so the global gate can no longer be bypassed by a per-bot `live_enabled=True` |
+| `0ded09d` | `RiskState.daily_loss_date` + `RiskManager._roll_daily_window(now)` — the daily-loss counter now resets at UTC midnight instead of latching forever |
+| `4a14497` | `test_daily_loss_resets_at_utc_midnight` pins the rollover |
+| `cfa6453` | Corrected the daily-loss known-limitation text |
+| `c8d6433` | `_parse_enum()` — unknown bot status, order status or mode filters return `422` naming the allowed values instead of an unhandled `ValueError` → `500` |
+| `5ba439f` | API tests use a module-unique account id, removing the flake caused by stale dev-DB rows |
+| `ef35ec1` | `/performance` realized P&L now includes `realized_pnl` from still-open, partially reduced positions |
+| `e24d3e0` | Health `trading_allowed` requires `age <= stale_data_seconds`; a merely fresh-looking feed past the stale bound no longer reports healthy |
+| `a77c295` | `POST /bots/stop-all` accepts `symbol`, `timeframe`, `account_id` filters |
+| `5533e15` | Dashboard Stop all button passes the displayed `symbol`/`timeframe`, so it cannot stop unrelated bots |
+| `33f9435` | Docs: re-creating a fixed bot id keeps the stored configuration |
+| `248c520` | `TRADE_CLOSED` / `POSITION_REDUCED` events carry `strategy` (name, version, params) and `simulation` (`ExecutionAssumptions`), plus `config_ref`, so a close is reproducible from the event log |
+| `00475d8` | Creating a `bot_id` that already exists in the other mode returns `409` instead of silently reusing it |
+
+### Verification performed
+
+- Backend: **33 passed** across `test_stage3af_hardening.py`, `test_demo_executor.py`,
+  `test_trading_api.py`, `test_trading_risk.py` (run against the real dev PostgreSQL on port 5433).
+- Frontend: `npm run lint` (tsc, no type errors) and `npm run test` (**21 passed**).
+- Working tree clean; `main` in sync with `origin/main` at `00475d8`.
+
+TypeScript compilation is not browser evidence, and none of the above proves dashboard behaviour.
+
+### Still open (not claimed as done)
+
+- **No fresh browser or restart run this session.** The browser checks in spec §6 and the restart
+  recovery checks in §5 were last exercised in the earlier acceptance session; their evidence in
+  `docs/STAGE3AF_DEMO_COMPETITION.md` §8 still refers to that run.
+- **No shared market-data snapshot feed.** Each `BotRunner` polls Nobitex independently, so bots are
+  not guaranteed to read the identical snapshot within a bar. Documented as limitation 1 in
+  `docs/STAGE3AF_DEMO_COMPETITION.md`; fixing it needs a module-level cache with careful test
+  isolation, so it was deliberately not rushed.
+- **Bracket evaluation uses the last price, not bar wicks.** A stop or target that is only touched
+  intrabar is not filled in DEMO. Conservative, but not the same as the backtest engine's wick rules.
+- **No seven-day observation has elapsed.** The competition has not been left running for the period;
+  the exact startup commands remain in `docs/STAGE3AF_DEMO_COMPETITION.md`.
+- **Stale `STOPPING` rows remain in the dev database** (for example `bot_a66033c2e1e5`,
+  `bot_50c0e742a952`) from interrupted earlier runs. Startup recovery resumes them; they were left
+  untouched rather than deleting user data.
+
 ## Project Philosophy
 
 ### Research-First Approach
