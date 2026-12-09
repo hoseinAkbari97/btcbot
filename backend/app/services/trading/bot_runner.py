@@ -39,6 +39,7 @@ from app.services.trading.execution import ExecutionService
 from app.services.trading.portfolio import PortfolioManager
 from app.services.trading.risk import RiskConfig, RiskManager
 from app.services.trading.simulation import (
+    ExecutionAssumptions,
     ExecutionSimConfig,
     OrderBook,
     SymbolRules,
@@ -1034,6 +1035,14 @@ class BotRunner:
                 "remaining_quantity": str(row.quantity),
                 "fees_total": str((row.entry_fee or ZERO) + (row.exit_fee or ZERO)),
                 "closed": closed,
+                "strategy": {
+                    "name": self.strategy_name,
+                    "version": self.strategy_version,
+                    "params": self.strategy_params,
+                },
+                "simulation": ExecutionAssumptions(
+                    self.execution_config, self.rules
+                ).as_dict(),
             }
             await session.commit()
         cumulative = realized
@@ -1052,7 +1061,12 @@ class BotRunner:
             is_open=self.position is not None,
             realized_delta=delta,
         )
-        await self._event("TRADE_CLOSED" if closed else "POSITION_REDUCED", correlation_id=corr, payload=payload)
+        await self._event(
+            "TRADE_CLOSED" if closed else "POSITION_REDUCED",
+            correlation_id=corr,
+            config_ref=self.strategy_params,
+            payload=payload,
+        )
 
     async def _check_bracket_exits(self, book: OrderBook, price: Decimal, corr: str) -> None:
         # Protective exits must still run while trading is halted: a halt
