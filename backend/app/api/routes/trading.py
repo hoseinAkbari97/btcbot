@@ -55,6 +55,17 @@ def _uid(prefix: str) -> str:
     return f"{prefix}_{uuid.uuid4().hex[:12]}"
 
 
+def _parse_enum(enum_cls: Any, value: str, field: str) -> Any:
+    """Parse a query/filter value, turning an unknown member into a 422."""
+    try:
+        return enum_cls(value.upper())
+    except ValueError as exc:
+        allowed = ", ".join(member.value for member in enum_cls)
+        raise HTTPException(
+            status_code=422, detail=f"unknown {field} {value!r} (allowed: {allowed})"
+        ) from exc
+
+
 def _adapter(settings: Settings) -> NobitexAdapter:
     return NobitexAdapter(
         base_url=getattr(settings, "nobitex_base_url", "https://apiv2.nobitex.ir"),
@@ -166,7 +177,7 @@ async def list_bots(
     if strategy_name:
         stmt = stmt.where(TradingBotInstance.strategy_name == strategy_name)
     if status:
-        stmt = stmt.where(TradingBotInstance.status == BotStatus(status.upper()))
+        stmt = stmt.where(TradingBotInstance.status == _parse_enum(BotStatus, status, "status"))
     if account_id:
         stmt = stmt.where(TradingBotInstance.account_id == account_id)
     stmt = stmt.order_by(TradingBotInstance.created_at.desc()).limit(min(max(limit, 1), 500))
@@ -296,7 +307,7 @@ async def bot_orders(
 ) -> list[dict[str, Any]]:
     stmt = select(TradingOrder).where(TradingOrder.bot_id == bot_id)
     if status:
-        stmt = stmt.where(TradingOrder.status == OrderStatus(status.upper()))
+        stmt = stmt.where(TradingOrder.status == _parse_enum(OrderStatus, status, "status"))
     stmt = stmt.order_by(TradingOrder.created_at.desc()).limit(200)
     orders = (await session.execute(stmt)).scalars().all()
     return [
@@ -354,11 +365,11 @@ async def list_orders(
     if account_id:
         stmt = stmt.where(TradingOrder.account_id == account_id)
     if mode:
-        stmt = stmt.where(TradingOrder.mode == BotMode(mode.upper()))
+        stmt = stmt.where(TradingOrder.mode == _parse_enum(BotMode, mode, "mode"))
     if bot_id:
         stmt = stmt.where(TradingOrder.bot_id == bot_id)
     if status:
-        stmt = stmt.where(TradingOrder.status == OrderStatus(status.upper()))
+        stmt = stmt.where(TradingOrder.status == _parse_enum(OrderStatus, status, "status"))
     result = await session.execute(
         stmt.order_by(TradingOrder.created_at.desc()).limit(min(max(limit, 1), 500))
     )
@@ -378,7 +389,7 @@ async def list_positions(
     if account_id:
         stmt = stmt.where(TradingPosition.account_id == account_id)
     if mode:
-        stmt = stmt.where(TradingPosition.mode == BotMode(mode.upper()))
+        stmt = stmt.where(TradingPosition.mode == _parse_enum(BotMode, mode, "mode"))
     if bot_id:
         stmt = stmt.where(TradingPosition.bot_id == bot_id)
     if open_only:
