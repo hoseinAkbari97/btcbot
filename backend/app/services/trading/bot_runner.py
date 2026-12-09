@@ -560,6 +560,13 @@ class BotRunner:
                 seen.add(raw_ts)
                 ot = datetime.fromtimestamp(raw_ts, tz=UTC)
                 ct = ot + timedelta(seconds=tf.seconds) - timedelta(milliseconds=1)
+                is_closed = ct <= now
+                # A strategy must never decide on the bar that is still forming:
+                # its high/low/close change until the timeframe actually ends.
+                # The exchange returns that bar as the last element, so drop it
+                # rather than letting it leak into history or features.
+                if not is_closed:
+                    continue
                 out.append(
                     CandleData(
                         symbol=symbol,
@@ -575,7 +582,7 @@ class BotRunner:
                         trade_count=0,
                         taker_buy_base_volume=ZERO,
                         taker_buy_quote_volume=ZERO,
-                        is_closed=ct <= now,
+                        is_closed=is_closed,
                     )
                 )
             except (ValueError, TypeError, IndexError):

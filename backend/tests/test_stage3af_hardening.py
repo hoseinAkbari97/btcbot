@@ -340,6 +340,69 @@ async def test_stale_candles_block_new_trades(db_session):
     BotRunner.unregister("bot-stale")
 
 
+class _IncompleteBreakoutAdapter:
+    """Returns a still-forming final bar that would trigger a breakout."""
+
+    async def get_orderbook(self, symbol: str) -> dict:
+        return {
+            "status": "ok",
+            "lastTradePrice": "100",
+            "bids": [["99.95", "1"]],
+            "asks": [["100.05", "1"]],
+        }
+
+    async def get_ohlcv(self, symbol: str, resolution: str, **kwargs) -> dict:
+        now = int(datetime.now(UTC).timestamp())
+        # The last bar opens 10s ago and closes in the future; every earlier
+        # bar is safely closed.
+        times = [now - 10 - (59 - i) * 300 for i in range(60)]
+        closes = [100.0] * 59 + [200.0]
+        return {
+            "s": "ok",
+            "t": times,
+            "o": closes,
+            "h": [c + 0.1 for c in closes],
+            "l": [c - 0.1 for c in closes],
+            "c": closes,
+            "v": [1.0] * 60,
+        }
+
+
+@pytest.mark.asyncio
+async def test_unclosed_bar_is_never_evaluated_or_traded(db_session):
+    await _bot(db_session, "bot-unclosed")
+    runner = BotRunner(
+        bot_id="bot-unclosed",
+        session_factory=async_sessionmaker(db_session.bind, expire_on_commit=False),
+        account_id="competition",
+        mode="DEMO",
+        symbol="BTCUSDT",
+        timeframe="5m",
+        strategy_name="donchian_breakout",
+        risk_config=_risk(),
+        adapter=_IncompleteBreakoutAdapter(),
+    )
+    BotRunner.register(runner)
+    runner.status = BotStatus.RUNNING
+    await runner._load_strategy()
+    assert runner.strategy_instance is not None, runner.errors
+    await runner._tick()
+
+    orders = (await db_session.execute(select(TradingOrder))).scalars().all()
+    assert orders == []
+    events = (
+        await db_session.execute(
+            select(TradingEvent).where(TradingEvent.event_type == "STRATEGY_EVALUATION")
+        )
+    ).scalars().all()
+    assert len(events) == 1
+    payload = json.loads(events[0].payload)
+    assert payload["candle"]["is_closed"] is True
+    # The forming 200.0 bar was dropped; the last closed bar closed at 100.0.
+    assert Decimal(payload["candle"]["close"]) == Decimal("100")
+    BotRunner.unregister("bot-unclosed")
+
+
 @pytest.mark.asyncio
 async def test_runner_sends_no_duplicate_order_for_restored_bar(db_session):
     bot = await _bot(db_session, "bot-restore")
