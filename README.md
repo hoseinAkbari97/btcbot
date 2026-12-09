@@ -1,148 +1,237 @@
-# BTC Quant Research Platform
+# BTC Quant Platform
 
-A research-first BTC/USDT market-data platform implementing Phase 0 and Phase 1 of
-[`btc_quant_trading_project.md`](btc_quant_trading_project.md). It downloads public exchange
-candles, preserves the raw response, validates and normalizes UTC data, stores it in PostgreSQL
-and Parquet, exposes a REST/WebSocket API, and renders a professional candlestick dashboard.
+A research-first BTC/USDT market-data and strategy platform. It ingests public
+exchange candles, validates and stores them in PostgreSQL, exposes a REST/WebSocket
+API, renders a trading-terminal dashboard, and runs a **DEMO-only** competition in
+which several strategies trade side by side with simulated orders and independent
+virtual portfolios.
 
-This project does **not** contain strategy logic, ML predictions, leverage, exchange credentials,
-or order execution. It makes no profitability claim.
+There is **no LIVE trading** in this repository. LIVE is refused unless
+`LIVE_TRADING_ENABLED=true` *and* the individual bot has `live_enabled` set; the
+defaults never do. DEMO bots place no real orders, use no exchange API keys, and
+the project makes no profitability claim.
 
-## Quick start
+---
 
-### Docker (Recommended)
+## 1. Prerequisites
+
+- Docker and Docker Compose (easiest path), **or**
+- Python 3.12+ with [uv](https://docs.astral.sh/uv/), Node.js 22+, and a running
+  PostgreSQL 16 + Redis 7 for local development
+- Outbound HTTPS to the public market-data endpoints (Kraken/Binance for candles,
+  Nobitex for DEMO trading). No credentials are needed.
+
+---
+
+## 2. Quick start with Docker
+
+From the repository root:
 
 ```bash
-# Start all services
+# Build and start Postgres, Redis, backend and frontend
 docker compose up --build
-
-# Apply database migrations
-make migrate
-
-# Backfill initial 7 days of data
-make ingest
 ```
 
-### Running in development
+In a second terminal, apply migrations and download initial candles:
 
 ```bash
-# Start backend development server
-cd backend && python -m app.main
-
-# Start frontend development server (separate terminal)
-cd frontend && npm run dev
+make migrate    # alembic upgrade head
+make ingest     # 7 days of BTCUSDT candles for 5m,15m,1h,4h,1d
 ```
 
-Open the research terminal at `http://localhost:3000`
+Then open:
 
-## Architecture
+| What | URL |
+| --- | --- |
+| Chart / research terminal | <http://localhost:3000> |
+| DEMO trading competition dashboard | <http://localhost:3000/trading> |
+| Experiments, validation, hypotheses | <http://localhost:3000/experiments>, `/validation`, `/hypotheses` |
+| Backend API | <http://localhost:8000> |
+| Interactive API docs (Swagger) | <http://localhost:8000/docs> |
+| Health check | <http://localhost:8000/health> |
 
-The system follows Phase 0 + Phase 1 of the project specification:
+Useful commands:
 
-### Core Services
-- **FastAPI backend** with structured JSON logging and health/status endpoints
-- **PostgreSQL database** with Alembic migrations for all market-data tables
-- **Redis** for realtime coordination and caching
-- **Docker Compose** for development and production deployment
+```bash
+make logs       # follow all container logs
+make test       # backend pytest suite in the backend container
+make down       # stop everything (data volumes are kept)
+```
 
-### Market Data Infrastructure
-- Replaceable `MarketDataProvider` abstraction
-- Kraken Spot REST and OHLC WebSocket adapter by default, with optional Binance support
-- Paginated historical ingestion for `5m`, `15m`, `1h`, `4h`, and `1d` candles
-- Immutable raw JSON captures and normalized Parquet files
-- UTC normalization with deterministic validation
+---
 
-### Data Quality
-- Hard rules for OHLCV integrity
-- Duplicate, missing, and anomaly detection
-- Statistical return anomaly warnings
-- Persistent quality reports
+## 3. Local development (without the frontend/backend containers)
 
-### Frontend
-- React/TypeScript trading terminal with professional charting
-- Lightweight-Charts integration with candlestick and volume overlays
-- Real-time WebSocket data streaming
-- System status monitoring
-- Timeframe switching and responsive design
+Start only the dependencies:
 
-## Key Features
+```bash
+docker compose up -d postgres redis
+```
 
 ### Backend
-- Historical data ingestion from configurable public exchange endpoints
-- RESTful API for querying candles across all timeframes
-- WebSocket bridge for real-time candle updates
-- Comprehensive data validation and quality reporting
-- Automated database migrations
+
+```bash
+# Install the backend plus dev tools into .venv (once)
+uv sync --extra dev
+
+# Apply migrations (compose Postgres is published on 5432)
+cd backend
+DATABASE_URL='postgresql+asyncpg://btcbot:btcbot@localhost:5432/btcbot' \
+  ../.venv/bin/alembic upgrade head
+
+# Start the API. Port 8000 is often taken by other local services,
+# so this example uses 8010.
+DATABASE_URL='postgresql+asyncpg://btcbot:btcbot@localhost:5432/btcbot' \
+SCHEDULER_ENABLED=false \
+  ../.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8010 --reload
+```
+
+> Without `DATABASE_URL`, settings default to port **5433**. Point it at whichever
+> Postgres instance holds the `btcbot` database.
 
 ### Frontend
-- Professional trading terminal UI with dark theme
-- Multi-timeframe candlestick charts with volume
-- System status cards (API, Database, Redis)
-- Live trading feed status indicator
-- Timeframe selector and symbol display
 
-### Development
-- Unit and integration tests with coverage
-- Pre-commit hooks for code quality
-- Makefile with common commands
-- Comprehensive documentation
+```bash
+cd frontend
+npm ci
+# Point the dev-server proxy at the backend port chosen above.
+VITE_PROXY_TARGET=http://127.0.0.1:8010 npm run dev -- --port 3001
+```
 
-## Data Locations
+Open <http://127.0.0.1:3001>. Without `VITE_PROXY_TARGET` the proxy falls back to
+`http://127.0.0.1:8000`.
+
+---
+
+## 4. How to see the output
+
+### Dashboard
+
+| Route | Shows |
+| --- | --- |
+| `/` | Candlestick + volume chart, symbol/timeframe selector, API/DB/Redis status, live-feed indicator |
+| `/trading` | The DEMO competition: agents and their status, buy-and-hold benchmark, recent decisions, positions, orders, trade/risk events, advisory intelligence, per-agent inspector, and a create-agent form |
+| `/experiments`, `/experiments/compare`, `/experiments/:id` | Backtest experiments and side-by-side comparison |
+| `/validation` | Strategy validation runs |
+| `/hypotheses` | Hypothesis research results |
+
+On `/trading` you can start/stop agents, **Export JSONL** of every recorded
+event, and inspect why a strategy did or did not act.
+
+### REST API
+
+```bash
+# Liveness
+curl -sS http://127.0.0.1:8010/health
+# {"status":"ok"}
+
+# Service + database + Redis status
+curl -sS http://127.0.0.1:8010/api/v1/system/status
+
+# Stored candles
+curl -sS 'http://127.0.0.1:8010/api/v1/candles?symbol=BTCUSDT&timeframe=1h&limit=10'
+
+# DEMO agents, their state and virtual portfolios
+curl -sS http://127.0.0.1:8010/api/v1/trading/bots
+curl -sS http://127.0.0.1:8010/api/v1/trading/performance
+curl -sS http://127.0.0.1:8010/api/v1/trading/benchmark
+curl -sS 'http://127.0.0.1:8010/api/v1/trading/positions?symbol=BTCUSDT'
+curl -sS 'http://127.0.0.1:8010/api/v1/trading/events?limit=20'
+
+# Full event history as self-contained JSONL (trading events + intelligence)
+curl -sS 'http://127.0.0.1:8010/api/v1/trading/events/export?symbol=BTCUSDT' \
+  -o trading-events.jsonl
+```
+
+API docs listing every route and schema are at `/docs` (Swagger) or `/redoc`.
+
+### Backtest output (research CLI)
+
+Candles must exist first. The command prints one JSON object per strategy with
+metrics, exit reasons, risk violations, and the saved run id:
+
+```bash
+# Download data
+cd backend
+DATABASE_URL='postgresql+asyncpg://btcbot:btcbot@localhost:5432/btcbot' \
+  ../.venv/bin/python -m app.cli ingest --symbol BTCUSDT --timeframes 1h --days 30
+
+# Run the baseline strategies over the stored candles
+DATABASE_URL='postgresql+asyncpg://btcbot:btcbot@localhost:5432/btcbot' \
+  ../.venv/bin/python -m app.cli backtest --symbol BTCUSDT --timeframe 1h \
+    --strategies donchian_breakout,ma_trend,mean_reversion --capital 1000
+
+# Print without saving a run
+../.venv/bin/python -m app.cli backtest --timeframe 1h --no-save
+```
+
+Stored backtest runs are visible on `/experiments`.
+
+### DEMO competition script
+
+The three-agent competition has a repeatable helper (creates or reuses fixed
+bot ids; it never enables LIVE):
+
+```bash
+.venv/bin/python scripts/stage3af_competition.py create --base http://127.0.0.1:8010
+.venv/bin/python scripts/stage3af_competition.py start  --base http://127.0.0.1:8010
+.venv/bin/python scripts/stage3af_competition.py status --base http://127.0.0.1:8010
+.venv/bin/python scripts/stage3af_competition.py stop   --base http://127.0.0.1:8010
+```
+
+Full operational details, recorded evidence, and known limitations are in
+[`docs/STAGE3AF_DEMO_COMPETITION.md`](docs/STAGE3AF_DEMO_COMPETITION.md).
+
+---
+
+## 5. Tests and checks
+
+```bash
+# Backend tests (from backend/; requires the Postgres test database)
+cd backend && ../.venv/bin/python -m pytest -q
+
+# Lint
+.venv/bin/ruff check backend/app backend/tests
+.venv/bin/mypy backend/app
+
+# Frontend typecheck and tests
+cd frontend && npm run lint && npm run test
+```
+
+Docker equivalents: `make test`, `make lint`, `make format`.
+
+---
+
+## 6. Data locations
 
 ```text
 data/raw/<provider>/<symbol>/<timeframe>/YYYY/MM/DD/*.json
 data/parquet/symbol=<symbol>/timeframe=<tf>/year=YYYY/month=MM/*.parquet
 ```
 
-## Testing
+A background scheduler keeps stored candles current when `SCHEDULER_ENABLED=true`.
+Only closed candles are evaluated by strategies; the still-forming bar is discarded.
 
-```bash
-# Run all tests
-make test
+---
 
-# Run linting and formatting
-make lint
-make format
+## 7. Safety and status
 
-# Apply migrations
-make migrate
+- DEMO execution only: simulated fills, fees, spread, and slippage. No real orders,
+  no transfers, no leverage, no API-key handling in the current flow.
+- Intelligence/news input is advisory only; it cannot place orders or bypass risk checks.
+- Changing a bot's risk configuration requires explicit approval.
+- Results are reported as measured. No profitability is claimed.
 
-# View service logs
-make logs
-```
+The current research milestone is **Stage 2J**: the Candidate B and D feasibility
+census is complete and both are recorded as
+`FEASIBILITY FAIL — INSUFFICIENT OPPORTUNITIES` under the frozen Stage 2E v2 rules.
+See `docs/research/stage2j/` for reports and `FREEZE_MANIFEST.json` for artifact
+hashes. Stage 2K has not started.
 
-## Safety Note
+For more detail:
 
-Only public market-data functionality is implemented. There is no account API, API-key handling, 
-order manager, risk engine, strategy, paper execution, or live execution. Those remain locked 
-until the corresponding milestones are explicitly reviewed and approved.
-
-## Project Status
-
-This implements **Phase 0 + Phase 1** of the quantitative trading platform:
-- Foundation infrastructure and deployment
-- Market data collection and validation
-- Professional trading terminal UI
-- System monitoring and observability
-
-The system is ready for Phase 2 (professional market chart) and beyond.
-
-## Research status
-
-The current research milestone is Stage 2J. The Candidate B and D feasibility
-census is complete; both are recorded as
-`FEASIBILITY FAIL — INSUFFICIENT OPPORTUNITIES` under the frozen Stage 2E v2
-rules. See `docs/research/stage2j/` for the reports and
-`docs/research/stage2j/FREEZE_MANIFEST.json` for the artifact hashes. Stage 2K
-has not started.
-
-This is a structural feasibility result. It is not a profitability claim, and no
-trading strategy is enabled by it.
-
-## Next Steps
-
-After Phase 0 + Phase 1 is validated:
-1. Review system with `make test`
-2. Start services with `docker compose up`
-3. Verify dashboard functionality
-4. Progress to Phase 2 (setup detection and ML integration)
+- [`docs/OPERATIONS.md`](docs/OPERATIONS.md) — deployment and troubleshooting
+- [`URL_CATALOG.md`](URL_CATALOG.md) — every frontend route, API route, and outbound URL
+- [`SESSION_NOTES.md`](SESSION_NOTES.md) — chronological implementation record
+- [`btc_quant_trading_project.md`](btc_quant_trading_project.md) — project specification
+- [`docs/STAGE3AF_DEMO_COMPETITION.md`](docs/STAGE3AF_DEMO_COMPETITION.md) — DEMO competition runbook
