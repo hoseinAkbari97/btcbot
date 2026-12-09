@@ -34,14 +34,19 @@ class NewsAgent:
 
     async def run(self, asset: str = "BTC", market: str = "crypto") -> list[IntelligenceResult]:
         results: list[IntelligenceResult] = []
+        errors: list[str] = []
+        fetched_any = False
         async with httpx.AsyncClient(timeout=self.timeout) as client:
             for url in self.sources:
                 try:
                     resp = await client.get(url)
                     if resp.status_code >= 400:
+                        errors.append(f"{url}: HTTP {resp.status_code}")
                         continue
                     items = self._parse_rss(resp.text)
-                except Exception:
+                    fetched_any = True
+                except Exception as exc:
+                    errors.append(f"{url}: {exc}")
                     continue
                 for item in items:
                     title = item.get("title", "")
@@ -83,6 +88,32 @@ class NewsAgent:
                             data_freshness="live" if pub is None else "recent",
                         )
                     )
+        if not results:
+            # Never leave a failed collection silently empty: record explicitly
+            # that no usable data was available and why.
+            results.append(
+                IntelligenceResult(
+                    agent_id=self.agent_id,
+                    agent_version=self.version,
+                    asset=asset,
+                    market=market,
+                    observed_at=datetime.now(UTC),
+                    published_at=None,
+                    source=",".join(self.sources),
+                    source_url=None,
+                    findings={
+                        "data_available": False,
+                        "errors": errors,
+                        "feeds_fetched": fetched_any,
+                    },
+                    sentiment="unknown",
+                    confidence=0.0,
+                    relevance_horizon="short",
+                    evidence=[],
+                    uncertainty="No news items could be collected; sentiment is unavailable.",
+                    data_freshness="unavailable",
+                )
+            )
         # bound
         return results[:20]
 

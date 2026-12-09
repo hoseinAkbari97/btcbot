@@ -9,6 +9,7 @@ from sqlalchemy import (
     DateTime,
     Enum as SAEnum,
     ForeignKey,
+    Integer,
     Numeric,
     String,
     Text,
@@ -47,6 +48,7 @@ class OrderStatus(str, Enum):
     PARTIALLY_FILLED = "PARTIALLY_FILLED"
     FILLED = "FILLED"
     CANCELED = "CANCELED"
+    EXPIRED = "EXPIRED"
     REJECTED = "REJECTED"
     FAILED = "FAILED"
 
@@ -66,6 +68,9 @@ class TradingBotInstance(Base, TimestampMixin):
     timeframe: Mapped[str] = mapped_column(String(8), nullable=False)
     live_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     risk_config: Mapped[str | None] = mapped_column(Text, nullable=True)
+    initial_capital: Mapped[Decimal] = mapped_column(Numeric(28, 12), nullable=False, default=Decimal("1000"))
+    execution_config: Mapped[str | None] = mapped_column(Text, nullable=True)
+    strategy_state: Mapped[str | None] = mapped_column(Text, nullable=True)
     last_heartbeat: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -95,6 +100,8 @@ class TradingOrder(Base, TimestampMixin):
     status: Mapped[OrderStatus] = mapped_column(SAEnum(OrderStatus), nullable=False, default=OrderStatus.PENDING)
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
     risk_config_snapshot: Mapped[str | None] = mapped_column(Text, nullable=True)
+    fee_role: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     filled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
@@ -128,6 +135,15 @@ class TradingPosition(Base, TimestampMixin):
     avg_entry_price: Mapped[Decimal] = mapped_column(Numeric(28, 12), nullable=False)
     realized_pnl: Mapped[Decimal] = mapped_column(Numeric(28, 12), nullable=False, default=Decimal("0"))
     unrealized_pnl: Mapped[Decimal] = mapped_column(Numeric(28, 12), nullable=False, default=Decimal("0"))
+    entry_fee: Mapped[Decimal] = mapped_column(Numeric(28, 12), nullable=False, default=Decimal("0"))
+    exit_fee: Mapped[Decimal] = mapped_column(Numeric(28, 12), nullable=False, default=Decimal("0"))
+    gross_pnl: Mapped[Decimal | None] = mapped_column(Numeric(28, 12), nullable=True)
+    net_pnl: Mapped[Decimal | None] = mapped_column(Numeric(28, 12), nullable=True)
+    exit_price: Mapped[Decimal | None] = mapped_column(Numeric(28, 12), nullable=True)
+    exit_reason: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    holding_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    stop_price: Mapped[Decimal | None] = mapped_column(Numeric(28, 12), nullable=True)
+    target_price: Mapped[Decimal | None] = mapped_column(Numeric(28, 12), nullable=True)
     opened_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 

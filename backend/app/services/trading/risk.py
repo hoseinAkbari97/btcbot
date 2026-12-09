@@ -36,6 +36,44 @@ class RiskConfig:
     stale_data_seconds: int = 120
     max_consecutive_errors: int = 3
 
+    DECIMAL_FIELDS = frozenset(
+        {
+            "risk_per_trade",
+            "max_position_size",
+            "max_capital_allocation",
+            "max_total_allocated",
+            "max_total_account_exposure",
+            "max_exposure_per_market",
+            "max_daily_loss",
+            "max_drawdown",
+            "stop_loss_pct",
+            "take_profit_pct",
+            "risk_reward_ratio",
+            "trailing_stop_pct",
+            "max_quote_per_trade",
+            "min_order_size",
+        }
+    )
+    INT_FIELDS = frozenset(
+        {
+            "max_simultaneous_positions",
+            "max_consecutive_losses",
+            "min_time_between_orders_seconds",
+            "max_order_frequency_per_hour",
+            "cooldown_between_trades_seconds",
+            "stale_data_seconds",
+            "max_consecutive_errors",
+        }
+    )
+
+    @classmethod
+    def _coerce(cls, field_name: str, value: Any) -> Any:
+        if field_name in cls.DECIMAL_FIELDS:
+            return value if isinstance(value, Decimal) else Decimal(str(value))
+        if field_name in cls.INT_FIELDS:
+            return int(value)
+        return value
+
     @classmethod
     def from_dict(cls, data: dict[str, Any] | None) -> "RiskConfig":
         if not data:
@@ -43,7 +81,7 @@ class RiskConfig:
         kwargs: dict[str, Any] = {}
         for field_name in cls.__dataclass_fields__:
             if field_name in data and data[field_name] is not None:
-                kwargs[field_name] = data[field_name]
+                kwargs[field_name] = cls._coerce(field_name, data[field_name])
         # backward-compat aliases
         if "max_open_positions" in data:
             kwargs.setdefault("max_simultaneous_positions", data["max_open_positions"])
@@ -150,10 +188,29 @@ class RiskManager:
         return True, ""
 
     def record_order(self, now: datetime, quote_amount: Decimal) -> None:
+        """Legacy helper: count a submitted order and its allocation."""
         self.state.last_order_time = now
         self.state.order_timestamps.append(now)
         self.state.allocated_capital += quote_amount
         self.state.open_positions += 1
+
+    def record_order_submitted(self, now: datetime) -> None:
+        """Rate-limit bookkeeping only; allocation follows the fill."""
+        self.state.last_order_time = now
+        self.state.order_timestamps.append(now)
+
+    def sync_position(
+        self,
+        *,
+        allocated_capital: Decimal,
+        is_open: bool,
+        realized_delta: Decimal = Decimal("0"),
+    ) -> None:
+        """Make risk state match executed positions after a fill/recovery."""
+        self.state.allocated_capital = max(Decimal("0"), allocated_capital)
+        self.state.open_positions = 1 if is_open else 0
+        if realized_delta < 0:
+            self.state.daily_realized_loss += abs(realized_delta)
 
     def record_fill_result(self, realized_pnl: Decimal, quote_freed: Decimal) -> None:
         if realized_pnl < 0:

@@ -37,6 +37,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             pass
         scheduler = CandleScheduler(config, SessionFactory)
         await scheduler.start()
+        # Restore persisted intelligence observations before bots resume so a
+        # strategy does not see an empty bus after a restart.
+        try:
+            from app.services.intelligence.store import hydrate_bus
+
+            async with SessionFactory() as session:
+                await hydrate_bus(session)
+        except Exception:
+            pass
         # Recover any trading bots that were running before restart (DEMO only).
         try:
             from app.services.trading.bot_runner import recover_running_bots
@@ -47,6 +56,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             yield
         finally:
+            try:
+                from app.services.trading.bot_runner import stop_all_runners
+
+                await stop_all_runners()
+            except Exception:
+                pass
             # Cancelled rather than awaited to completion: the scheduler sleeps
             # for a minute between ticks, and shutdown should not wait it out.
             await scheduler.stop()
