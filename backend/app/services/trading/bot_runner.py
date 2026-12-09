@@ -914,7 +914,12 @@ class BotRunner:
                 execution_config=self.execution_config,
                 rules=self.rules,
             )
-            results = await execution.process_open_orders(bot_id=self.bot_id, orderbook=book, correlation_id=corr)
+            results = await execution.process_open_orders(
+                bot_id=self.bot_id,
+                orderbook=book,
+                correlation_id=corr,
+                block_entries=self.risk.state.trading_halted,
+            )
             await session.commit()
         for result in results:
             await self._after_execution(

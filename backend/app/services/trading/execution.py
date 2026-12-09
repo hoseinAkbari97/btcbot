@@ -135,8 +135,11 @@ class ExecutionService:
         bot_id: str,
         orderbook: OrderBook | None,
         correlation_id: str | None = None,
+        block_entries: bool = False,
     ) -> list[ExecutionResult]:
-        results = await self.demo_executor.process_open_orders(bot_id=bot_id, orderbook=orderbook)
+        results = await self.demo_executor.process_open_orders(
+            bot_id=bot_id, orderbook=orderbook, block_entries=block_entries
+        )
         for result in results:
             await self.events.log(
                 event_type="ORDER_UPDATED",

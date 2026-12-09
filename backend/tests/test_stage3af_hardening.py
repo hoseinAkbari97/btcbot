@@ -832,3 +832,39 @@ async def test_halted_bot_still_runs_protective_stop(db_session):
     assert row.closed_at is not None
     assert row.exit_reason == "stop_loss"
     BotRunner.unregister("bot-halt")
+
+
+@pytest.mark.asyncio
+async def test_halt_blocks_resting_entry_fills_but_not_expiry(db_session):
+    ex = DemoExecutor(db_session)
+    result = await ex.submit_limit_order(
+        account_id="acc",
+        bot_id=None,
+        symbol="BTCUSDT",
+        side=OrderSide.BUY,
+        quantity=Decimal("0.1"),
+        limit_price=Decimal("100"),
+        reference_price=Decimal("101"),
+        client_order_id="halt-entry",
+        orderbook=_book(bid="99", ask="101"),
+    )
+    await db_session.commit()
+
+    blocked = await ex.process_open_orders(
+        bot_id=None,
+        orderbook=_book(bid="99", ask="99.5"),
+        block_entries=True,
+    )
+    await db_session.commit()
+    assert blocked == []
+    assert result.order.status == OrderStatus.SUBMITTED
+
+    result.order.expires_at = datetime.now(UTC) - timedelta(seconds=1)
+    await db_session.commit()
+    expired = await ex.process_open_orders(
+        bot_id=None,
+        orderbook=_book(bid="99", ask="99.5"),
+        block_entries=True,
+    )
+    await db_session.commit()
+    assert expired[0].order.status == OrderStatus.EXPIRED

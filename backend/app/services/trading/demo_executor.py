@@ -300,6 +300,7 @@ class DemoExecutor:
         bot_id: str,
         orderbook: OrderBook | None,
         now: datetime | None = None,
+        block_entries: bool = False,
     ) -> list[ExecutionResult]:
         """Fill or expire resting orders for one bot using a fresh snapshot."""
         now = now or datetime.now(UTC)
@@ -323,6 +324,10 @@ class DemoExecutor:
 
             side_value = order.side.value
             limit = order.price if order.order_type == OrderType.LIMIT else None
+            # A halt blocks new exposure: leave entry orders resting instead of
+            # filling them, while expiry and protective exits still run.
+            if block_entries and order.side == OrderSide.BUY:
+                continue
             if order.order_type == OrderType.LIMIT and not is_marketable(side_value, limit or ZERO, orderbook):
                 continue
 
