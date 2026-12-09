@@ -1,11 +1,18 @@
+import uuid
+
 from fastapi.testclient import TestClient
 
 from app.main import app
 
+# Startup recovery resumes bots left STOPPING by an interrupted run, so each
+# test run must use its own account to avoid a false duplicate-configuration
+# conflict against that stale state.
+ACCOUNT = f"t-{uuid.uuid4().hex[:8]}"
+
 
 def test_trading_create_and_start_bot():
     with TestClient(app) as client:
-        r = client.post("/api/v1/trading/bots", json={"account_id": "t", "mode": "DEMO", "symbol": "BTCUSDT", "timeframe": "5m"})
+        r = client.post("/api/v1/trading/bots", json={"account_id": ACCOUNT, "mode": "DEMO", "symbol": "BTCUSDT", "timeframe": "5m"})
         assert r.status_code == 200
         bot = r.json()
         bid = bot["id"]
