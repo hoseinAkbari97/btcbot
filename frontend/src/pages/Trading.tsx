@@ -319,7 +319,7 @@ export function Trading() {
           </div>
           <div className="experiment-buttons" style={{ margin: 0 }}>
             <button onClick={() => act(`/api/v1/trading/bots/start-all-demo?symbol=${SYMBOL}&timeframe=${TIMEFRAME}`, "Start all")}>Start all</button>
-            <button className="secondary" onClick={() => act("/api/v1/trading/bots/stop-all", "Stop all")}>Stop all</button>
+            <button className="secondary" onClick={() => act(`/api/v1/trading/bots/stop-all?symbol=${SYMBOL}&timeframe=${TIMEFRAME}`, "Stop all")}>Stop all</button>
             <button className="secondary" onClick={() => act("/api/v1/trading/intelligence/run?asset=BTC", "Intelligence run")}>Run intelligence</button>
             <a className="secondary" style={{ padding: "9px 13px", border: "1px solid #2b3848", borderRadius: 3, color: "#9fadc0", textDecoration: "none", font: "600 10px 'IBM Plex Mono'" }} href={`/api/v1/trading/events/export?symbol=${SYMBOL}`}>
               Export JSONL
