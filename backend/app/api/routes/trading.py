@@ -678,7 +678,11 @@ async def performance(
             .all()
         )
         closed = [p for p in positions if p.closed_at is not None]
-        realized = sum((p.net_pnl if p.net_pnl is not None else p.realized_pnl) or Decimal("0") for p in closed)
+        # A partially reduced position still holds realized P&L from the exits
+        # that already happened, so closed trades alone are not the whole story.
+        realized = sum(
+            (p.net_pnl if p.net_pnl is not None else p.realized_pnl) or Decimal("0") for p in closed
+        ) + sum((p.realized_pnl or Decimal("0")) for p in positions if p.closed_at is None)
         gross = sum((p.gross_pnl or Decimal("0")) for p in closed)
         fees = sum(((p.entry_fee or Decimal("0")) + (p.exit_fee or Decimal("0"))) for p in positions)
         wins = sum(1 for p in closed if (p.net_pnl or Decimal("0")) > 0)
