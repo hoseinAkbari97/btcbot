@@ -25,3 +25,29 @@ def test_live_mode_requires_activation():
         assert r.status_code == 403
         r2 = client.post("/api/v1/trading/bots", json={"account_id": "t", "mode": "LIVE", "symbol": "BTCUSDT", "timeframe": "5m", "live_enabled": True})
         assert r2.status_code == 200
+
+
+def test_risk_changes_require_explicit_approval():
+    with TestClient(app) as client:
+        r = client.post(
+            "/api/v1/trading/bots",
+            json={"account_id": "t", "mode": "DEMO", "symbol": "ETHUSDT", "timeframe": "5m"},
+        )
+        assert r.status_code == 200
+        bid = r.json()["id"]
+
+        proposed = client.post(f"/api/v1/trading/bots/{bid}/risk", json={"max_daily_loss": 1})
+        assert proposed.status_code == 200
+        body = proposed.json()
+        assert body["status"] == "approval_required"
+        assert body["requires_explicit_approval"] is True
+        assert body["risk_config"].get("max_daily_loss") != 1
+        assert body["proposed_risk_config"]["max_daily_loss"] == 1
+
+        approved = client.post(
+            f"/api/v1/trading/bots/{bid}/risk?approve=true",
+            json={"max_daily_loss": 1},
+        )
+        assert approved.status_code == 200
+        assert approved.json()["requires_explicit_approval"] is False
+        assert approved.json()["risk_config"]["max_daily_loss"] == 1

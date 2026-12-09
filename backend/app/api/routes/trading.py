@@ -536,16 +536,26 @@ async def update_risk(
             existing = json.loads(bot.risk_config)
         except ValueError:
             existing = {}
-    existing.update(payload or {})
-    bot.risk_config = json.dumps(existing)
+    proposed = {**existing, **(payload or {})}
+    # Risk changes are never applied silently. Without an explicit
+    # ``approve=true`` the request only reports the proposed configuration so a
+    # human can review it; the running bot keeps its current limits.
+    if not approve:
+        return {
+            "status": "approval_required",
+            "requires_explicit_approval": True,
+            "risk_config": existing,
+            "proposed_risk_config": proposed,
+        }
+    bot.risk_config = json.dumps(proposed)
     await session.commit()
     runner = BotRunner.get(bot_id)
     if runner is not None:
-        runner.risk.config = RiskConfig.from_dict(existing)
+        runner.risk.config = RiskConfig.from_dict(proposed)
     return {
         "status": "updated",
-        "requires_explicit_approval": not approve,
-        "risk_config": existing,
+        "requires_explicit_approval": False,
+        "risk_config": proposed,
     }
 
 
