@@ -30,6 +30,22 @@ def test_risk_daily_loss_halts():
     assert not ok
 
 
+def test_daily_loss_resets_at_utc_midnight():
+    rm = RiskManager(RiskConfig(max_daily_loss=Decimal("5")))
+    yesterday = datetime(2026, 12, 8, 23, 0, tzinfo=UTC)
+    rm.record_fill_result(Decimal("-5"), Decimal("0"), now=yesterday)
+    assert rm.state.daily_realized_loss == Decimal("5")
+    ok, _ = rm.check_can_trade(datetime(2026, 12, 8, 23, 30, tzinfo=UTC))
+    assert not ok
+    # The counter rolls over, but a latched halt still needs an operator resume.
+    ok, _ = rm.check_can_trade(datetime(2026, 12, 9, 0, 1, tzinfo=UTC))
+    assert not ok
+    assert rm.state.daily_realized_loss == Decimal("0")
+    rm.resume()
+    ok, _ = rm.check_can_trade(datetime(2026, 12, 9, 0, 2, tzinfo=UTC))
+    assert ok
+
+
 def test_risk_emergency_halt():
     rm = RiskManager()
     rm.halt("emergency")
