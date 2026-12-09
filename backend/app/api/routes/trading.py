@@ -63,6 +63,8 @@ def _adapter(settings: Settings) -> NobitexAdapter:
 
 
 async def _start_bot(bot: TradingBotInstance, settings: Settings) -> BotRunner:
+    if bot.mode == BotMode.LIVE and not getattr(settings, "live_trading_enabled", False):
+        raise RuntimeError("live trading is globally disabled")
     runner = BotRunner.get(bot.id)
     if runner is None:
         risk_config = None
@@ -189,6 +191,8 @@ async def start_bot(
     bot = await session.get(TradingBotInstance, bot_id)
     if bot is None:
         raise HTTPException(status_code=404, detail="bot not found")
+    if bot.mode == BotMode.LIVE and not getattr(settings, "live_trading_enabled", False):
+        raise HTTPException(status_code=403, detail="live trading is globally disabled")
     if bot.mode == BotMode.LIVE and not bot.live_enabled:
         raise HTTPException(status_code=403, detail="live trading not enabled")
     try:
