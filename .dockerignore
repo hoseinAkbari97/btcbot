@@ -1,10 +1,40 @@
+# Git
 .git
+.gitignore
+
+# Python environments
 .venv
+.venv312
+venv
+**/.venv
+**/.venv312
+
+# Python caches and test artifacts
 **/__pycache__
+**/*.py[cod]
 **/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/.coverage
+htmlcov
+
+# Node
 frontend/node_modules
 frontend/dist
-data
-research
-backtests
 
+# Research outputs and experiments
+backend/data/research
+analysis_setup1_dev
+stage2a_census
+stage2c_census
+stage2i_readiness
+stage2j_census
+stage2zc_gate1
+stage5a_audit
+stage6_acceptance_audit
+stage6_rebuild
+stage6_rebuild_v2
+
+# Temporary files and logs
+.tmp-verify
+**/*.log
