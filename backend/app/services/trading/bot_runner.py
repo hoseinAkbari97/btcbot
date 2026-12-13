@@ -147,6 +147,9 @@ class BotRunner:
         self.strategy_version: str | None = None
         self.strategy_fingerprint: str | None = None
         self.last_decision_reason: str | None = None
+        #: The last evaluation's path through decision → risk → execution.
+        #: Diagnostics only; never used to make a trading decision.
+        self.last_pipeline_outcome: dict[str, Any] | None = None
         self.portfolio = PORTFOLIO_MANAGER
         self._last_success: datetime | None = None
         self._last_candle_close: datetime | None = None
@@ -691,6 +694,16 @@ class BotRunner:
             elif actionable.kind in (DecisionKind.EXIT_LONG, DecisionKind.ENTER_SHORT):
                 decision_side = "SELL"
 
+        decision_kind = (actionable or decisions[0]).kind.value if decisions else "hold"
+        self._set_pipeline_outcome(
+            decision=decision_kind,
+            side=decision_side,
+            actionable=actionable is not None,
+            stage="decision",
+            outcome="pending" if decision_side else "hold",
+            reason=reason,
+        )
+
         payload = {
             "market": {
                 "symbol": self.symbol,
@@ -744,8 +757,30 @@ class BotRunner:
         acted = False
         if decision_side == "BUY":
             acted = await self._try_enter(bar, actionable, price, book, corr)
-        elif decision_side == "SELL" and self.position is not None:
-            acted = await self._close_position("strategy_exit", book, corr, client_scope="exit")
+        elif decision_side == "SELL":
+            if self.position is not None:
+                acted = await self._close_position(
+                    "strategy_exit", book, corr, client_scope="exit"
+                )
+            else:
+                self._set_pipeline_outcome(
+                    decision=decision_kind,
+                    side="SELL",
+                    actionable=True,
+                    stage="execution",
+                    outcome="skipped",
+                    reason="no open position to exit",
+                )
+
+        if decision_side is not None:
+            # One compact outcome per actionable decision. HOLD bars already
+            # explain themselves through STRATEGY_EVALUATION.
+            await self._event(
+                "SIGNAL_OUTCOME",
+                correlation_id=corr,
+                config_ref=self.strategy_params,
+                payload=self.last_pipeline_outcome,
+            )
 
         await self._save_signal(bar, decision_side or "HOLD", price, reason, acted)
         if acted:
@@ -766,14 +801,46 @@ class BotRunner:
                 correlation_id=corr,
                 payload={"reason": "position already open", "side": "BUY"},
             )
+            self._set_pipeline_outcome(
+                decision="enter_long",
+                side="BUY",
+                actionable=True,
+                stage="precheck",
+                outcome="skipped",
+                reason="position already open",
+            )
             return False
         if await self._has_pending_entry():
             await self._event("ORDER_SKIPPED", correlation_id=corr, payload={"reason": "entry already pending"})
+            self._set_pipeline_outcome(
+                decision="enter_long",
+                side="BUY",
+                actionable=True,
+                stage="precheck",
+                outcome="skipped",
+                reason="entry already pending",
+            )
             return False
         if self._bar_acted(bar, "BUY"):
+            self._set_pipeline_outcome(
+                decision="enter_long",
+                side="BUY",
+                actionable=True,
+                stage="precheck",
+                outcome="skipped",
+                reason="entry already acted on this bar",
+            )
             return False
         if self.risk.state.trading_halted:
             await self._record_risk_event("trading halted: " + (self.risk.state.halt_reason or ""), corr)
+            self._set_pipeline_outcome(
+                decision="enter_long",
+                side="BUY",
+                actionable=True,
+                stage="risk",
+                outcome="blocked",
+                reason="trading halted: " + (self.risk.state.halt_reason or ""),
+            )
             return False
 
         equity = self.equity()
@@ -793,16 +860,45 @@ class BotRunner:
                 correlation_id=corr,
                 payload={"reason": "calculated quantity below minimum", "notional": str(notional)},
             )
+            self._set_pipeline_outcome(
+                decision="enter_long",
+                side="BUY",
+                actionable=True,
+                stage="sizing",
+                outcome="skipped",
+                reason="calculated quantity below minimum",
+                notional=str(notional),
+                min_notional=str(self.rules.min_notional),
+            )
             return False
 
         ok, rreason = self.risk.check_new_order(quote_amount=quote_amount, now=datetime.now(UTC))
         fresh, freason = self.risk.check_market_data_fresh(self.last_market_ts, datetime.now(UTC))
         if not ok or not fresh:
-            await self._record_risk_event(rreason or freason, corr)
+            block_reason = rreason or freason
+            await self._record_risk_event(block_reason, corr)
+            self._set_pipeline_outcome(
+                decision="enter_long",
+                side="BUY",
+                actionable=True,
+                stage="risk",
+                outcome="blocked",
+                reason=block_reason,
+                quote_amount=str(quote_amount),
+            )
             return False
         can, pc_reason = self.portfolio.can_allocate(self.bot_id, quote_amount)
         if not can:
             await self._record_risk_event(pc_reason, corr)
+            self._set_pipeline_outcome(
+                decision="enter_long",
+                side="BUY",
+                actionable=True,
+                stage="risk",
+                outcome="blocked",
+                reason=pc_reason,
+                quote_amount=str(quote_amount),
+            )
             return False
 
         order_type = self.execution_config.default_order_type.lower()
@@ -845,7 +941,28 @@ class BotRunner:
                     correlation_id=corr,
                 )
             await session.commit()
-        return await self._after_execution(result, book, corr, entry_side=True)
+        acted = await self._after_execution(result, book, corr, entry_side=True)
+        if acted:
+            outcome, outcome_reason = "acted", (result.note or "order filled")
+        else:
+            outcome, outcome_reason = "rejected", (
+                result.note or result.order.error or "execution rejected"
+            )
+        self._set_pipeline_outcome(
+            decision="enter_long",
+            side="BUY",
+            actionable=True,
+            stage="execution",
+            outcome=outcome,
+            reason=outcome_reason,
+            order_id=result.order.id,
+            client_order_id=result.order.client_order_id,
+            order_status=result.order.status.value,
+            quantity=str(quantity),
+            quote_amount=str(quote_amount),
+            filled_quantity=str(result.filled_quantity),
+        )
+        return acted
 
     async def _close_position(
         self,
@@ -855,12 +972,34 @@ class BotRunner:
         *,
         client_scope: str,
     ) -> bool:
+        # Only a strategy-driven exit updates the evaluation diagnostic; bracket
+        # exits happen after evaluation and must not overwrite its outcome.
+        diagnose = client_scope == "exit"
+
+        def _outcome(outcome: str, why: str, **extra: Any) -> None:
+            if diagnose:
+                self._set_pipeline_outcome(
+                    decision="exit_long",
+                    side="SELL",
+                    actionable=True,
+                    stage="execution",
+                    outcome=outcome,
+                    reason=why,
+                    **extra,
+                )
+
         if self.position is None or self.position.quantity <= ZERO:
+            _outcome("skipped", "no open position to exit")
             return False
         if await self._has_pending_exit():
+            _outcome("skipped", "exit already pending")
             return False
         bar_key = self._last_bar_open or datetime.now(UTC)
-        if client_scope == "exit" and self._bar_acted_key(bar_key.isoformat(), "SELL"):
+        if (
+            client_scope == "exit"
+            and self._bar_acted_key(bar_key.isoformat(), "SELL") in self._acted_bars
+        ):
+            _outcome("skipped", "exit already acted on this bar")
             return False
 
         # Record the intended exit reason before the simulator closes the row.
@@ -868,6 +1007,7 @@ class BotRunner:
             row = await session.get(TradingPosition, self.position.id)
             if row is None or row.closed_at is not None:
                 await self._restore_position_from_db()
+                _outcome("skipped", "position already closed")
                 return False
             row.exit_reason = reason
             await session.commit()
@@ -875,6 +1015,7 @@ class BotRunner:
 
         price = self.last_price or (book.mid if book else None)
         if price is None:
+            _outcome("skipped", "no execution price available")
             return False
         client_order_id = self._client_order_id(bar_key, f"sell_{reason}")
         async with self.session_factory() as session:
@@ -899,9 +1040,25 @@ class BotRunner:
                 correlation_id=corr,
             )
             await session.commit()
-        return await self._after_execution(
+        acted = await self._after_execution(
             result, book, corr, entry_side=False, position_id=self.position.id
         )
+        if acted:
+            outcome, outcome_reason = "acted", (result.note or "position closed")
+        else:
+            outcome, outcome_reason = "rejected", (
+                result.note or result.order.error or "execution rejected"
+            )
+        _outcome(
+            outcome,
+            outcome_reason,
+            order_id=result.order.id,
+            client_order_id=result.order.client_order_id,
+            order_status=result.order.status.value,
+            quantity=str(quantity),
+            filled_quantity=str(result.filled_quantity),
+        )
+        return acted
 
     async def _process_pending_orders(self, book: OrderBook, corr: str) -> None:
         if self.mode != "DEMO":
@@ -1317,6 +1474,37 @@ class BotRunner:
                 bot.strategy_state = json.dumps(data, default=str)
                 await session.commit()
 
+    def _set_pipeline_outcome(
+        self,
+        *,
+        decision: str,
+        side: str | None,
+        actionable: bool,
+        stage: str,
+        outcome: str,
+        reason: str,
+        **extra: Any,
+    ) -> dict[str, Any]:
+        """Record where an evaluation stopped between decision and execution.
+
+        This is diagnostic state only: it never influences sizing, risk checks
+        or routing. It is kept in memory for the status API and emitted as a
+        single ``SIGNAL_OUTCOME`` event once per *actionable* decision, so a
+        HOLD-only bar still costs exactly one ``STRATEGY_EVALUATION`` event.
+        """
+        self.last_pipeline_outcome = {
+            "candle": self._last_bar_open.isoformat() if self._last_bar_open else None,
+            "decision": decision,
+            "side": side,
+            "actionable": actionable,
+            "stage": stage,
+            "outcome": outcome,
+            "reason": reason,
+            "at": datetime.now(UTC).isoformat(),
+            **extra,
+        }
+        return self.last_pipeline_outcome
+
     async def _save_signal(
         self, bar: CandleData, signal: str, price: Decimal, reason: str, acted: bool
     ) -> None:
@@ -1424,6 +1612,7 @@ class BotRunner:
             "open_position": self.position is not None,
             "halted": self.risk.state.trading_halted,
             "halt_reason": self.risk.state.halt_reason,
+            "last_pipeline_outcome": self.last_pipeline_outcome,
             "trading_allowed": (
                 not self.risk.state.trading_halted
                 and age is not None

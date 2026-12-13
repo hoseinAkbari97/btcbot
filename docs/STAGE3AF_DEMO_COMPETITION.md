@@ -173,3 +173,17 @@ cd ../frontend
 npm run lint
 npm run test
 ```
+
+## 11. Stage 3AG follow-up
+
+The apparent "no trades" investigation is recorded in
+[`STAGE3AG_PIPELINE_DIAGNOSIS.md`](./STAGE3AG_PIPELINE_DIAGNOSIS.md). Two
+findings changed this stage's assumptions:
+
+- The pipeline did execute DEMO BUYs (see the 2026-12-13 05:49 fills above).
+  Most HOLD bars were genuine "no signal" outcomes, not an entry gate.
+- A real bug in the strategy-exit guard (`_bar_acted_key` was used as a
+  boolean) silently blocked every strategy-driven SELL; only stop/target
+  brackets could close a position. Stage 3AG fixes this and adds a
+  per-evaluation `last_pipeline_outcome` diagnostic plus `SIGNAL_OUTCOME`
+  events, covered by `backend/tests/test_stage3ag_pipeline.py`.

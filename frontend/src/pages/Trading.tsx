@@ -269,7 +269,7 @@ export function Trading() {
   const openPositions = scopedPositions.filter((p) => !p.closed_at);
   const scopedEvents = events.filter((e) => e.bot_id && botIds.has(e.bot_id));
   const decisions = scopedEvents.filter((e) => e.event_type === "STRATEGY_EVALUATION").slice(0, 15);
-  const runs = scopedEvents.filter((e) => ["TRADE_CLOSED", "RISK_REJECTED", "ORDER_RESTING", "BOT_HALTED"].includes(e.event_type)).slice(0, 12);
+  const runs = scopedEvents.filter((e) => ["TRADE_CLOSED", "RISK_REJECTED", "ORDER_RESTING", "SIGNAL_OUTCOME", "BOT_HALTED"].includes(e.event_type)).slice(0, 12);
   const totalEquity = perf.reduce((sum, p) => sum + Number(p.equity || 0), 0);
   const totalPnl = perf.reduce((sum, p) => sum + Number(p.net_pnl || 0), 0);
   const running = perf.filter((p) => p.status === "RUNNING").length;

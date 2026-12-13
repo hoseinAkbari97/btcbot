@@ -272,6 +272,7 @@ async def bot_status(bot_id: str, session: AsyncSession = Depends(get_db_session
         "last_price": str(runner.last_price) if runner.last_price is not None else None,
         "last_market_ts": runner.last_market_ts.isoformat() if runner.last_market_ts else None,
         "last_decision_reason": runner.last_decision_reason,
+        "last_pipeline_outcome": runner.last_pipeline_outcome,
         "strategy": {
             "requested_name": runner.strategy_name,
             "implementation": runner.strategy_impl_name,
