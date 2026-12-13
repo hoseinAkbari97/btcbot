@@ -102,13 +102,24 @@ scripted order book and closed candles; nothing in the engine is mocked.
 | `test_sizing_gate_is_recorded_when_order_would_be_too_small` | A below-minimum order is `skipped` at stage `sizing` with the exact reason and no DB order. |
 | `test_two_demo_bots_keep_independent_portfolios` | Entering/closing one bot never changes another bot's allocation, realized P&L, orders or positions. |
 
-Run:
+Run from the repository root:
 
 ```bash
-cd backend
-../.venv/bin/python -m pytest tests/test_stage3ag_pipeline.py -q
-../.venv/bin/python -m pytest tests -q
+.venv/bin/python -m pytest backend/tests/test_stage3ag_pipeline.py -q
+.venv/bin/python -m pytest backend/tests/test_stage3af_hardening.py \
+  backend/tests/test_demo_executor.py backend/tests/test_strategy_architecture.py \
+  backend/tests/test_trading_risk.py backend/tests/test_backtest_risk.py \
+  backend/tests/test_provenance_strategy.py -q
 ```
+
+Result: **4** new pipeline tests and **93** related suite tests pass (97 total).
+`backend/tests/test_trading_api.py` needs a reachable Postgres
+(`DATABASE_URL=... SCHEDULER_ENABLED=false`); when the whole file runs in one
+process the second and later `TestClient` lifespans can hit a pre-existing
+`anyio`/`asyncpg` "Future attached to a different loop" teardown artifact.
+Both affected tests (`test_live_mode_requires_activation`,
+`test_risk_changes_require_explicit_approval`) pass individually and neither
+touches the changed code.
 
 ## 5. DEMO execution evidence
 
@@ -187,6 +198,14 @@ or positions, and closing the first changes only its own realized P&L.
 - Event retention follows the existing event table policy; the new event is
   emitted only on actionable decisions to keep volume proportional to trading
   activity rather than scheduler ticks.
+- After a backend restart `last_pipeline_outcome` stays empty until the next
+  closed bar is evaluated; the persisted `STRATEGY_EVALUATION` /
+  `SIGNAL_OUTCOME` events remain the historical record.
+- Running the API test module against the same database as a live backend
+  creates throwaway bots per run (`t*` accounts) and its shutdown can write
+  `STOPPING` over a live bot's status. Clean up those rows and restart the
+  backend afterwards; the verification stack was normalized this way (all
+  non-competition bots `STOPPED`, every `live_enabled` reset to `false`).
 
 ## 8. Operations
 
