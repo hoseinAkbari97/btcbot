@@ -1,18 +1,36 @@
+ARG UV_VERSION=0.11.28
+
+FROM ghcr.io/astral-sh/uv:${UV_VERSION} AS uv
+
 FROM python:3.12-slim
+
+# Development tooling (ruff, pytest, mypy, ...) is opt-in; the runtime image
+# does not need it. Build with INSTALL_DEV=true for `make test/lint/format`.
+ARG INSTALL_DEV=false
 
 WORKDIR /app
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PYTHONPATH=/app
+    PYTHONPATH=/app \
+    UV_LINK_MODE=copy
 
 # Install uv for rapid dependency resolution
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /bin/uv
+COPY --from=uv /uv /bin/uv
 
-COPY pyproject.toml README.md ./
+# Copy the lockfile too, so the install below is fully pinned rather than a
+# fresh resolution of the direct dependencies only.
+COPY pyproject.toml uv.lock README.md ./
 
-# Install dependencies first (without building the local package)
-RUN uv pip install --system --no-cache -r pyproject.toml --extra dev
+# Install dependencies first (without building the local package). uv export
+# reads uv.lock, which pins every transitive dependency.
+RUN if [ "$INSTALL_DEV" = "true" ]; then \
+        uv export --frozen --no-emit-project --extra dev --no-hashes -o /tmp/requirements.txt; \
+    else \
+        uv export --frozen --no-emit-project --no-hashes -o /tmp/requirements.txt; \
+    fi \
+    && uv pip install --system --no-cache -r /tmp/requirements.txt \
+    && rm -f /tmp/requirements.txt
 
 # Copy the actual code
 COPY backend/ ./backend/

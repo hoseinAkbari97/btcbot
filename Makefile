@@ -28,13 +28,16 @@ migrate:
 	docker compose exec backend alembic upgrade head
 
 test:
+	INSTALL_DEV=true docker compose build backend
 	docker compose run --rm -e RUN_MIGRATIONS=false backend pytest --cov=app --cov-report=term-missing
 
 lint:
+	INSTALL_DEV=true docker compose build backend
 	docker compose run --rm -e RUN_MIGRATIONS=false backend ruff check app tests
 	docker compose run --rm -e RUN_MIGRATIONS=false backend mypy app
 
 format:
+	INSTALL_DEV=true docker compose build backend
 	docker compose run --rm -e RUN_MIGRATIONS=false backend ruff format app tests
 
 ingest:

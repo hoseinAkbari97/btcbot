@@ -2,6 +2,11 @@
 .git
 .gitignore
 
+# Local secrets
+.env
+.env.*
+!.env.example
+
 # Python environments
 .venv
 .venv312
@@ -22,8 +27,10 @@ htmlcov
 frontend/node_modules
 frontend/dist
 
-# Research outputs and experiments
-backend/data/research
+# Datasets, research outputs and experiments. These are durable project data,
+# bind-mounted at runtime (./data) and never needed to build an image.
+data
+backend/data
 analysis_setup1_dev
 stage2a_census
 stage2c_census
@@ -34,6 +41,15 @@ stage5a_audit
 stage6_acceptance_audit
 stage6_rebuild
 stage6_rebuild_v2
+
+# Documentation and narrative artifacts (not build inputs)
+docs
+SESSION_NOTES.md
+STAGE3D_SUMMARY.md
+URL_CATALOG.md
+btc_quant_trading_project.md
+BTCBot-WebSockets.asyncapi.yaml
+BTCBot.postman_collection.json
 
 # Temporary files and logs
 .tmp-verify
