@@ -136,6 +136,22 @@ Key files:
 | `backend/scripts/run_stage3ah_evaluation.py` | End-to-end evaluation entry point |
 | `backend/tests/test_stage3ah_evaluation.py` | Deterministic harness tests |
 
+### Files changed in Stage 3AH
+
+| File | Status | Change |
+| --- | --- | --- |
+| `backend/app/services/backtest/data_quality.py` | added + hardened | Fatal duplicate/order/timestamp/OHLC/volume checks; gap and suspect-bar reporting |
+| `backend/app/services/backtest/evaluation.py` | added + hardened | Frozen assumptions, periods, cost scenarios, production runner, summary, regimes, walk-forward; period slicing for benchmarks and end-of-data accounting |
+| `backend/scripts/run_stage3ah_evaluation.py` | added + hardened | End-to-end runner, JSON/SVG output, harness hashes, demo-consistency check |
+| `backend/tests/test_stage3ah_evaluation.py` | added | 19 deterministic tests for configuration, data quality, warm-up isolation, fills and liquidation |
+| `docs/STAGE3AH_HISTORICAL_VALIDATION.md` | added | This report |
+| `docs/research/stage3ah/stage3ah_summary.json` | added | Compact structured results |
+| `docs/research/stage3ah/stage3ah_results.json` | added | Full structured results with daily series |
+| `docs/research/stage3ah/stage3ah_equity_drawdown.svg` | added | Equity and drawdown chart |
+
+No other production file was modified. The engine, cost model, risk engine,
+metrics and strategy implementations are unchanged from the DEMO runtime.
+
 ### Look-ahead and execution guarantees
 
 The engine already enforced these before Stage 3AH; the harness verifies them
@@ -629,6 +645,7 @@ equity and drawdown series used by the chart.
 
 | Item | Value |
 | --- | --- |
+| Harness scaffolding commit | `3154a06` — `feat(backtest): add stage 3AH data-quality and evaluation harness` |
 | Harness commit | `3e097f1` — `feat(backtest): harden stage 3AH historical evaluation harness` |
 | `git_commit` recorded in artifacts | `3e097f11124f6ec916b57dce61f02df8aa3c1ab9` |
 | Results and report commit | `9937b80` — `docs(research): publish stage 3AH historical validation results` |
