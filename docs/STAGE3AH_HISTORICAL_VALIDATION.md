@@ -263,7 +263,8 @@ reference rather than a fitted training set.
 | Assumption | Value |
 | --- | --- |
 | Initial capital | 1,000 USDT |
-| Risk per trade | 1% of current equity |
+| Risk per trade (configured) | 1% of current equity |
+| Risk per trade (effective) | ≈0.5% of current equity — the 50% exposure budget halves the 1% request (see Stage 3AI) |
 | Stop loss | 2% from entry |
 | Take profit | 4% from entry |
 | Position sizing model | Risk-based, with a 50% sizing budget |
@@ -276,7 +277,10 @@ reference rather than a fitted training set.
 The 25% notional is the DEMO 250 USDT cap at the 1,000 USDT starting balance.
 The engine caps a fraction of current equity, so after gains it can deploy
 slightly more than an absolute 250 USDT; the direction of that difference is
-recorded in §9.
+recorded in §9. Because the 50% budget is applied before the 1% request, the
+realised risk is ≈0.5% of equity, not the configured 1%; the Stage 3AI audit
+verifies this from the trade ledger. The correction is a label only — no P&L,
+cost or result changes.
 
 Portfolio kill switches are disabled deliberately. They truncate activity but do
 not create a strategy edge; including them would make it harder to attribute
