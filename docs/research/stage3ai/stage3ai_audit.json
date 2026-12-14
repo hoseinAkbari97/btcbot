@@ -1,0 +1,4915 @@
+{
+  "assumptions": {
+    "fee_rate": 0.0025,
+    "initial_capital": 1000.0,
+    "latency_bars": 1,
+    "max_portfolio_exposure": 0.5,
+    "risk_fraction_requested": 0.01,
+    "slippage_rate": 0.0005,
+    "spread_rate": 0.0001,
+    "stop_fraction": 0.02,
+    "target_fraction": 0.04
+  },
+  "cost_decomposition": {
+    "buy_and_hold": {
+      "as_pct_of_initial": 0.009779160997734123,
+      "average_entry_notional": 997.5062344139651,
+      "cost_drag_pct_initial_per_year": 0.0027970544670749896,
+      "cost_pct_of_gross_loss": null,
+      "cost_pct_of_gross_profit": 0.008492285490709335,
+      "entry_notional": 997.5062344139651,
+      "fees": 7.886083003840542,
+      "fees_pct_of_total": 0.8064171359555061,
+      "friction_bp_of_notional": 98.0360890022846,
+      "gross_edge_bp_of_notional": 11642.170952289356,
+      "gross_per_trade": 1161.3138107021803,
+      "net_per_trade": 1151.534649704446,
+      "per_trade": 9.779160997734124,
+      "slippage": 1.577564994911319,
+      "slippage_pct_of_total": 0.16131905337041164,
+      "spread": 0.3155129989822638,
+      "spread_pct_of_total": 0.03226381067408233,
+      "total": 9.779160997734124,
+      "trades": 1,
+      "turnover_x_initial_one_sided": 0.9975062344139651,
+      "turnover_x_initial_two_sided": 3.154433201536217
+    },
+    "donchian_breakout": {
+      "as_pct_of_initial": 0.5968643095627473,
+      "average_entry_notional": 175.740002065779,
+      "cost_drag_pct_initial_per_year": 0.17071627961610752,
+      "cost_pct_of_gross_loss": 0.3950570768514954,
+      "cost_pct_of_gross_profit": 0.6247824724563378,
+      "entry_notional": 96305.5211320469,
+      "fees": 481.3421731298692,
+      "fees_pct_of_total": 0.8064515927958439,
+      "friction_bp_of_notional": 61.976125828172584,
+      "gross_edge_bp_of_notional": 4.293536216897878,
+      "gross_per_trade": 0.075454606362713,
+      "net_per_trade": -1.0137138417444902,
+      "per_trade": 1.089168448107203,
+      "slippage": 96.2684470273984,
+      "slippage_pct_of_total": 0.16129033933679673,
+      "spread": 19.25368940547968,
+      "spread_pct_of_total": 0.032258067867359345,
+      "total": 596.8643095627473,
+      "trades": 548,
+      "turnover_x_initial_one_sided": 96.30552113204689,
+      "turnover_x_initial_two_sided": 192.53686925194768
+    },
+    "ma_trend": {
+      "as_pct_of_initial": 0.8646755880878296,
+      "average_entry_notional": 89.18384423416741,
+      "cost_drag_pct_initial_per_year": 0.2473161774095084,
+      "cost_pct_of_gross_loss": 0.463365509082174,
+      "cost_pct_of_gross_profit": 0.9092849839340701,
+      "entry_notional": 139572.716226472,
+      "fees": 697.3190372773154,
+      "fees_pct_of_total": 0.806451629818055,
+      "friction_bp_of_notional": 61.95162002040563,
+      "gross_edge_bp_of_notional": -3.615390784933086,
+      "gross_per_trade": -0.032243444860911664,
+      "net_per_trade": -0.58475180785633,
+      "per_trade": 0.5525083629954183,
+      "slippage": 139.46379234209516,
+      "slippage_pct_of_total": 0.16129030848495413,
+      "spread": 27.892758468419032,
+      "spread_pct_of_total": 0.032258061696990824,
+      "total": 864.6755880878296,
+      "trades": 1565,
+      "turnover_x_initial_one_sided": 139.57271622647198,
+      "turnover_x_initial_two_sided": 278.92761491092614
+    },
+    "mean_reversion": {
+      "as_pct_of_initial": 0.7649246263809011,
+      "average_entry_notional": 130.4822640247676,
+      "cost_drag_pct_initial_per_year": 0.21878521518258132,
+      "cost_pct_of_gross_loss": 0.37505712108249906,
+      "cost_pct_of_gross_profit": 0.5883824476826711,
+      "entry_notional": 123436.22176743016,
+      "fees": 616.8746913176191,
+      "fees_pct_of_total": 0.8064516032595881,
+      "friction_bp_of_notional": 61.969219037027734,
+      "gross_edge_bp_of_notional": 2.0644610541134747,
+      "gross_per_trade": 0.02693755523316845,
+      "net_per_trade": -0.7816508447466423,
+      "per_trade": 0.8085883999798108,
+      "slippage": 123.37494588606832,
+      "slippage_pct_of_total": 0.16129033061700992,
+      "spread": 24.674989177213664,
+      "spread_pct_of_total": 0.032258066123401985,
+      "total": 764.924626380901,
+      "trades": 946,
+      "turnover_x_initial_one_sided": 123.43622176743017,
+      "turnover_x_initial_two_sided": 246.7498765270476
+    }
+  },
+  "cost_scenarios": {
+    "baseline": {
+      "buy_and_hold": {
+        "final_equity": 2151.534649704446,
+        "gross_return": 1.1613138107021803,
+        "max_drawdown": -0.7719848663243954,
+        "net_return": 1.151534649704446,
+        "sharpe": 0.6623083481091099
+      },
+      "fee_rate": 0.0025,
+      "slippage_rate": 0.0005,
+      "spread_rate": 0.0001,
+      "strategies": {
+        "donchian_breakout": {
+          "costs": {
+            "as_pct_of_initial": 59.68643095627473,
+            "cost_drag_on_return": 0.5968643095627473,
+            "fees": 481.3421731298692,
+            "per_trade": 1.089168448107203,
+            "slippage": 96.2684470273984,
+            "spread": 19.25368940547968,
+            "total": 596.8643095627473
+          },
+          "final_equity": 444.48481472401943,
+          "gross_return": 0.041349124286766736,
+          "max_drawdown": -0.5664232221289713,
+          "mean_net_r": -0.2915527148637601,
+          "mean_net_r_95_ci": [
+            -0.402782413959209,
+            -0.1810921813886377
+          ],
+          "net_return": -0.5555151852759805,
+          "sharpe": -2.7837249742744805,
+          "trade_count": 548
+        },
+        "ma_trend": {
+          "costs": {
+            "as_pct_of_initial": 86.46755880878297,
+            "cost_drag_on_return": 0.8646755880878296,
+            "fees": 697.3190372773154,
+            "per_trade": 0.5525083629954183,
+            "slippage": 139.46379234209516,
+            "spread": 27.892758468419032,
+            "total": 864.6755880878296
+          },
+          "final_equity": 84.86342070484368,
+          "gross_return": -0.05046099120732672,
+          "max_drawdown": -0.9185166471520233,
+          "mean_net_r": -0.3125215950738231,
+          "mean_net_r_95_ci": [
+            -0.3605997742835962,
+            -0.2636766476854236
+          ],
+          "net_return": -0.9151365792951563,
+          "sharpe": -6.42759864753407,
+          "trade_count": 1565
+        },
+        "mean_reversion": {
+          "costs": {
+            "as_pct_of_initial": 76.4924626380901,
+            "cost_drag_on_return": 0.7649246263809011,
+            "fees": 616.8746913176191,
+            "per_trade": 0.8085883999798108,
+            "slippage": 123.37494588606832,
+            "spread": 24.674989177213664,
+            "total": 764.924626380901
+          },
+          "final_equity": 260.5583008696763,
+          "gross_return": 0.025482927250577436,
+          "max_drawdown": -0.7484475063874255,
+          "mean_net_r": -0.27968025427280346,
+          "mean_net_r_95_ci": [
+            -0.362834243023888,
+            -0.1968511907364978
+          ],
+          "net_return": -0.7394416991303236,
+          "sharpe": -3.379433586371636,
+          "trade_count": 946
+        }
+      }
+    },
+    "frictionless": {
+      "buy_and_hold": {
+        "final_equity": 2164.915625486073,
+        "gross_return": 1.1649156254860729,
+        "max_drawdown": -0.7719848663243954,
+        "net_return": 1.1649156254860733,
+        "sharpe": 0.6650490973021462
+      },
+      "fee_rate": 0.0,
+      "slippage_rate": 0.0,
+      "spread_rate": 0.0,
+      "strategies": {
+        "donchian_breakout": {
+          "costs": {
+            "as_pct_of_initial": 0.0,
+            "cost_drag_on_return": 0.0,
+            "fees": 0.0,
+            "per_trade": 0.0,
+            "slippage": 0.0,
+            "spread": 0.0,
+            "total": 0.0
+          },
+          "final_equity": 1005.8649607875832,
+          "gross_return": 0.00586496078758314,
+          "max_drawdown": -0.1934448975035279,
+          "mean_net_r": 0.006330568433707072,
+          "mean_net_r_95_ci": [
+            -0.10515531519005453,
+            0.11419699110019975
+          ],
+          "net_return": 0.00586496078758314,
+          "sharpe": 0.06111544885870749,
+          "trade_count": 552
+        },
+        "ma_trend": {
+          "costs": {
+            "as_pct_of_initial": 0.0,
+            "cost_drag_on_return": 0.0,
+            "fees": 0.0,
+            "per_trade": 0.0,
+            "slippage": 0.0,
+            "spread": 0.0,
+            "total": 0.0
+          },
+          "final_equity": 994.7229442480466,
+          "gross_return": -0.005277055751953363,
+          "max_drawdown": -0.2524694868299817,
+          "mean_net_r": 0.0018534037099329176,
+          "mean_net_r_95_ci": [
+            -0.04740152620826224,
+            0.053507559931273374
+          ],
+          "net_return": -0.005277055751953363,
+          "sharpe": 0.038274997142085335,
+          "trade_count": 1562
+        },
+        "mean_reversion": {
+          "costs": {
+            "as_pct_of_initial": 0.0,
+            "cost_drag_on_return": 0.0,
+            "fees": 0.0,
+            "per_trade": 0.0,
+            "slippage": 0.0,
+            "spread": 0.0,
+            "total": 0.0
+          },
+          "final_equity": 1131.284413311441,
+          "gross_return": 0.13128441331144103,
+          "max_drawdown": -0.12640123494702105,
+          "mean_net_r": 0.03092495045432129,
+          "mean_net_r_95_ci": [
+            -0.05433175112760106,
+            0.11823127720584566
+          ],
+          "net_return": 0.13128441331144103,
+          "sharpe": 0.3820640724285909,
+          "trade_count": 936
+        }
+      }
+    },
+    "high": {
+      "buy_and_hold": {
+        "final_equity": 2140.375632189278,
+        "gross_return": 1.1583054081826565,
+        "max_drawdown": -0.7719848663243954,
+        "net_return": 1.140375632189278,
+        "sharpe": 0.6600093835391374
+      },
+      "fee_rate": 0.004,
+      "slippage_rate": 0.0015,
+      "spread_rate": 0.0002,
+      "strategies": {
+        "donchian_breakout": {
+          "costs": {
+            "as_pct_of_initial": 84.24064295801446,
+            "cost_drag_on_return": 0.8424064295801444,
+            "fees": 591.1622525460286,
+            "per_trade": 1.5400483173311599,
+            "slippage": 221.686038559514,
+            "spread": 29.55813847460187,
+            "total": 842.4064295801445
+          },
+          "final_equity": 233.62156543635302,
+          "gross_return": 0.07602799501649748,
+          "max_drawdown": -0.7713366149717866,
+          "mean_net_r": -0.526853844381208,
+          "mean_net_r_95_ci": [
+            -0.6340253529518957,
+            -0.4232276310674163
+          ],
+          "net_return": -0.766378434563647,
+          "sharpe": -4.844866490905267,
+          "trade_count": 547
+        },
+        "ma_trend": {
+          "costs": {
+            "as_pct_of_initial": 95.33598339634734,
+            "cost_drag_on_return": 0.9533598339634736,
+            "fees": 669.0245183022688,
+            "per_trade": 0.6022487896168499,
+            "slippage": 250.88410205400407,
+            "spread": 33.45121360720054,
+            "total": 953.3598339634734
+          },
+          "final_equity": 10.459446163834928,
+          "gross_return": -0.03618071987269156,
+          "max_drawdown": -0.9898877678128845,
+          "mean_net_r": -0.5729242543104418,
+          "mean_net_r_95_ci": [
+            -0.6193751560606283,
+            -0.5237403254157832
+          ],
+          "net_return": -0.9895405538361651,
+          "sharpe": -11.242033468688389,
+          "trade_count": 1583
+        },
+        "mean_reversion": {
+          "costs": {
+            "as_pct_of_initial": 90.65687295641935,
+            "cost_drag_on_return": 0.9065687295641934,
+            "fees": 636.1886484492977,
+            "per_trade": 0.9065687295641935,
+            "slippage": 238.57065980726097,
+            "spread": 31.809421307634796,
+            "total": 906.5687295641935
+          },
+          "final_equity": 60.74676146544789,
+          "gross_return": -0.03268450897035868,
+          "max_drawdown": -0.9405813126914927,
+          "mean_net_r": -0.5551678077293841,
+          "mean_net_r_95_ci": [
+            -0.6352833614816942,
+            -0.4733052996032379
+          ],
+          "net_return": -0.9392532385345521,
+          "sharpe": -6.65320563368339,
+          "trade_count": 1000
+        }
+      }
+    },
+    "low": {
+      "buy_and_hold": {
+        "final_equity": 2159.5100946672146,
+        "gross_return": 1.1634610083403123,
+        "max_drawdown": -0.7719848663243956,
+        "net_return": 1.1595100946672146,
+        "sharpe": 0.6639440082162421
+      },
+      "fee_rate": 0.001,
+      "slippage_rate": 0.0002,
+      "spread_rate": 5e-05,
+      "strategies": {
+        "donchian_breakout": {
+          "costs": {
+            "as_pct_of_initial": 30.318178006698492,
+            "cost_drag_on_return": 0.30318178006698493,
+            "fees": 242.54542198460035,
+            "per_trade": 0.5502391652758347,
+            "slippage": 48.509086465907636,
+            "spread": 12.127271616476909,
+            "total": 303.1817800669849
+          },
+          "final_equity": 726.8226851932122,
+          "gross_return": 0.030004465260197177,
+          "max_drawdown": -0.3201339152912567,
+          "mean_net_r": -0.11158480694954381,
+          "mean_net_r_95_ci": [
+            -0.22058931754129527,
+            -0.003877221574252019
+          ],
+          "net_return": -0.27317731480678775,
+          "sharpe": -1.0832603633497397,
+          "trade_count": 551
+        },
+        "ma_trend": {
+          "costs": {
+            "as_pct_of_initial": 58.24094272439729,
+            "cost_drag_on_return": 0.5824094272439728,
+            "fees": 465.92754382117243,
+            "per_trade": 0.3726227941420172,
+            "slippage": 93.18550673824039,
+            "spread": 23.296376684560098,
+            "total": 582.4094272439729
+          },
+          "final_equity": 362.8810819051122,
+          "gross_return": -0.05470949085091492,
+          "max_drawdown": -0.654357764921746,
+          "mean_net_r": -0.1271692350868595,
+          "mean_net_r_95_ci": [
+            -0.17448428666835492,
+            -0.07701167791300415
+          ],
+          "net_return": -0.6371189180948877,
+          "sharpe": -2.676923831659204,
+          "trade_count": 1563
+        },
+        "mean_reversion": {
+          "costs": {
+            "as_pct_of_initial": 44.3545968385704,
+            "cost_drag_on_return": 0.4435459683857039,
+            "fees": 354.83677059076723,
+            "per_trade": 0.4718574131762808,
+            "slippage": 70.96735823594938,
+            "spread": 17.741839558987344,
+            "total": 443.545968385704
+          },
+          "final_equity": 621.3663176780777,
+          "gross_return": 0.06491228606378163,
+          "max_drawdown": -0.43108110462245697,
+          "mean_net_r": -0.09669805287351027,
+          "mean_net_r_95_ci": [
+            -0.18165950481108473,
+            -0.013129414992103733
+          ],
+          "net_return": -0.3786336823219223,
+          "sharpe": -1.1957670925293316,
+          "trade_count": 940
+        }
+      }
+    },
+    "nobitex_usdt_taker": {
+      "buy_and_hold": {
+        "final_equity": 2156.7045535505395,
+        "gross_return": 1.1627055779775648,
+        "max_drawdown": -0.7719848663243954,
+        "net_return": 1.1567045535505396,
+        "sharpe": 0.6633693335406068
+      },
+      "fee_rate": 0.0013,
+      "slippage_rate": 0.0005,
+      "spread_rate": 0.0001,
+      "strategies": {
+        "donchian_breakout": {
+          "costs": {
+            "as_pct_of_initial": 42.32984619083182,
+            "cost_drag_on_return": 0.4232984619083181,
+            "fees": 289.62525332705803,
+            "per_trade": 0.7724424487378069,
+            "slippage": 111.39434048438345,
+            "spread": 22.278868096876693,
+            "total": 423.2984619083182
+          },
+          "final_equity": 617.664988613697,
+          "gross_return": 0.04096345052201511,
+          "max_drawdown": -0.40255755922342784,
+          "mean_net_r": -0.17160270309216763,
+          "mean_net_r_95_ci": [
+            -0.28296621235194186,
+            -0.06100928476474432
+          ],
+          "net_return": -0.382335011386303,
+          "sharpe": -1.6563563749551053,
+          "trade_count": 548
+        },
+        "ma_trend": {
+          "costs": {
+            "as_pct_of_initial": 72.43453388848609,
+            "cost_drag_on_return": 0.7243453388848609,
+            "fees": 495.60471993323125,
+            "per_trade": 0.4628404721309015,
+            "slippage": 190.61718245969138,
+            "spread": 38.12343649193827,
+            "total": 724.3453388848609
+          },
+          "final_equity": 217.15641891170435,
+          "gross_return": -0.0584982422034348,
+          "max_drawdown": -0.7925978719202355,
+          "mean_net_r": -0.19259680902278412,
+          "mean_net_r_95_ci": [
+            -0.24073282664363652,
+            -0.14369310079542114
+          ],
+          "net_return": -0.7828435810882957,
+          "sharpe": -4.032307374590983,
+          "trade_count": 1565
+        },
+        "mean_reversion": {
+          "costs": {
+            "as_pct_of_initial": 59.17031467241054,
+            "cost_drag_on_return": 0.5917031467241053,
+            "fees": 404.84950877134395,
+            "per_trade": 0.6254790134504286,
+            "slippage": 155.7113649606345,
+            "spread": 31.1422729921269,
+            "total": 591.7031467241054
+          },
+          "final_equity": 459.829780629171,
+          "gross_return": 0.0515329273532763,
+          "max_drawdown": -0.5604540172202173,
+          "mean_net_r": -0.15971595984185347,
+          "mean_net_r_95_ci": [
+            -0.24296998346662357,
+            -0.0767872523193387
+          ],
+          "net_return": -0.540170219370829,
+          "sharpe": -1.9683374292765285,
+          "trade_count": 946
+        }
+      }
+    },
+    "nobitex_usdt_taker_no_concession": {
+      "buy_and_hold": {
+        "final_equity": 2159.2941527743346,
+        "gross_return": 1.1634032013243512,
+        "max_drawdown": -0.7719848663243956,
+        "net_return": 1.1592941527743346,
+        "sharpe": 0.6638998027320383
+      },
+      "fee_rate": 0.0013,
+      "slippage_rate": 0.0,
+      "spread_rate": 0.0,
+      "strategies": {
+        "donchian_breakout": {
+          "costs": {
+            "as_pct_of_initial": 30.997560463326906,
+            "cost_drag_on_return": 0.3099756046332691,
+            "fees": 309.9756046332691,
+            "per_trade": 0.5615500083936034,
+            "slippage": 0.0,
+            "spread": 0.0,
+            "total": 309.9756046332691
+          },
+          "final_equity": 702.5314538315033,
+          "gross_return": 0.012507058464772403,
+          "max_drawdown": -0.3347523555328765,
+          "mean_net_r": -0.12367766130525677,
+          "mean_net_r_95_ci": [
+            -0.23501861328030754,
+            -0.015951464988230583
+          ],
+          "net_return": -0.2974685461684967,
+          "sharpe": -1.2011658076763958,
+          "trade_count": 552
+        },
+        "ma_trend": {
+          "costs": {
+            "as_pct_of_initial": 60.85231770786419,
+            "cost_drag_on_return": 0.608523177078642,
+            "fees": 608.5231770786419,
+            "per_trade": 0.3895794987699372,
+            "slippage": 0.0,
+            "spread": 0.0,
+            "total": 608.5231770786419
+          },
+          "final_equity": 360.26878695438415,
+          "gross_return": -0.031208035966973857,
+          "max_drawdown": -0.658014962594607,
+          "mean_net_r": -0.12814900571489002,
+          "mean_net_r_95_ci": [
+            -0.1773399042241915,
+            -0.07656199989663733
+          ],
+          "net_return": -0.6397312130456159,
+          "sharpe": -2.695489438156991,
+          "trade_count": 1562
+        },
+        "mean_reversion": {
+          "costs": {
+            "as_pct_of_initial": 45.88658824724193,
+            "cost_drag_on_return": 0.4588658824724192,
+            "fees": 458.86588247241934,
+            "per_trade": 0.49024132742779847,
+            "slippage": 0.0,
+            "spread": 0.0,
+            "total": 458.86588247241934
+          },
+          "final_equity": 615.5060163620935,
+          "gross_return": 0.07437189883451278,
+          "max_drawdown": -0.42999414765556865,
+          "mean_net_r": -0.09911525198126936,
+          "mean_net_r_95_ci": [
+            -0.18426111985113527,
+            -0.011922423454522013
+          ],
+          "net_return": -0.38449398363790643,
+          "sharpe": -1.2195453312684275,
+          "trade_count": 936
+        }
+      }
+    }
+  },
+  "dataset": {
+    "fingerprint": "7642d3cfb5c602f2",
+    "first_open": "2021-01-01T00:00:00+00:00",
+    "last_open": "2024-06-30T23:00:00+00:00",
+    "rows": 30634
+  },
+  "generated_at": "2026-12-14T10:29:43.554117+00:00",
+  "git_commit": "539b94d26dc9d57ec38175b90b376b74ea2f613e",
+  "periods": {
+    "development": {
+      "benchmarks": {
+        "buy_and_hold": {
+          "accounting": {
+            "concession_error_count": 0,
+            "concession_errors": [],
+            "fee_error_count": 0,
+            "fee_errors": [],
+            "final_equals_initial_plus_net": true,
+            "net_equals_gross_minus_costs": true,
+            "totals": {
+              "fees": 3.91481091582932,
+              "final": 566.9970865879685,
+              "gross_pnl": -428.1487020099358,
+              "initial": 1000.0,
+              "net_pnl": -433.00291341203143,
+              "slippage": 0.7828337385552611,
+              "spread": 0.15656674771105222,
+              "total_costs": 4.854211402095633
+            }
+          },
+          "behavior": {
+            "average_bars_held": 17505.0,
+            "avg_capital_fraction": 0.9864854451837624,
+            "avg_risk_fraction": null,
+            "exit_reasons": {
+              "end_of_data": {
+                "gross_pnl": -428.1487020099358,
+                "net_pnl": -433.00291341203143,
+                "trades": 1,
+                "win_rate": 0.0,
+                "wins": 0
+              }
+            },
+            "longest_losing_streak": 1,
+            "longest_winning_streak": 0,
+            "loss_count": 1,
+            "mae_r_p50": null,
+            "mae_r_p75": null,
+            "max_bars_held": 17505,
+            "max_risk_fraction": null,
+            "mean_mae_r": null,
+            "mean_mfe_r": null,
+            "median_bars_held": 17505.0,
+            "mfe_r_p50": null,
+            "mfe_r_p75": null,
+            "mfe_r_p90": null,
+            "p90_bars_held": 17505.0,
+            "return_from_top3_trades_share": null,
+            "return_from_top_trade_share": null,
+            "trades": 1,
+            "win_count": 0,
+            "win_rate": 0.0
+          },
+          "cost_decomposition": {
+            "as_pct_of_initial": 0.004854211402095633,
+            "average_entry_notional": 997.5062344139651,
+            "cost_drag_pct_initial_per_year": 0.0024287681022514256,
+            "cost_pct_of_gross_loss": 0.011210574459753169,
+            "cost_pct_of_gross_profit": null,
+            "entry_notional": 997.5062344139651,
+            "fees": 3.91481091582932,
+            "fees_pct_of_total": 0.8064772197888291,
+            "friction_bp_of_notional": 48.663469306008714,
+            "gross_edge_bp_of_notional": -4292.190737649606,
+            "gross_per_trade": -428.1487020099358,
+            "net_per_trade": -433.00291341203143,
+            "per_trade": 4.854211402095633,
+            "slippage": 0.7828337385552611,
+            "slippage_pct_of_total": 0.16126898350930916,
+            "spread": 0.15656674771105222,
+            "spread_pct_of_total": 0.032253796701861834,
+            "total": 4.854211402095633,
+            "trades": 1,
+            "turnover_x_initial_one_sided": 0.9975062344139651,
+            "turnover_x_initial_two_sided": 1.565924366331728
+          },
+          "engine": {
+            "annualized_volatility": 0.7575049640475959,
+            "assumptions": {
+              "round_trip_cost_rate": "0.0062"
+            },
+            "average_bars_held": 17505.0,
+            "average_loss": -433.00291341203143,
+            "average_reward_risk": null,
+            "average_win": null,
+            "bars_processed": 17507,
+            "best_trade": -433.00291341203143,
+            "cagr": -0.24715421445866825,
+            "calmar": -0.32015422223939255,
+            "costs": {
+              "as_pct_of_initial": 0.4854211402095633,
+              "cost_drag_on_return": 0.004854211402095743,
+              "fees": 3.91481091582932,
+              "per_trade": 4.854211402095633,
+              "slippage": 0.7828337385552611,
+              "spread": 0.15656674771105222,
+              "total": 4.854211402095633
+            },
+            "end": "2022-12-31T23:59:59.999000+00:00",
+            "exit_categories": {
+              "end_of_data": 1
+            },
+            "exit_reasons": {
+              "end_of_data": 1
+            },
+            "expectancy_per_trade": -433.00291341203143,
+            "exposure": 0.9998857599817216,
+            "filled_orders": 2,
+            "final_equity": 566.9970865879685,
+            "gross_return": -0.4281487020099357,
+            "initial_capital": 1000.0,
+            "insufficient_sample_for_annualisation": false,
+            "longest_losing_streak": 1,
+            "loss_count": 1,
+            "max_drawdown": -0.7719848663243954,
+            "mean_net_r": null,
+            "mean_net_r_95_ci": [
+              null,
+              null
+            ],
+            "monthly_returns": {
+              "2021-02": 0.36390436884197186,
+              "2021-03": 0.30142220142565757,
+              "2021-04": -0.01781188633746189,
+              "2021-05": -0.35428925610810214,
+              "2021-06": -0.059290848372287375,
+              "2021-07": 0.18310258239406485,
+              "2021-08": 0.13600605665500054,
+              "2021-09": -0.06956959836640031,
+              "2021-10": 0.398769170387983,
+              "2021-11": -0.07095031305159238,
+              "2021-12": -0.18847277357764358,
+              "2022-01": -0.16768811775252057,
+              "2022-02": 0.12200359269917782,
+              "2022-03": 0.05445644114921211,
+              "2022-04": -0.17313735735659186,
+              "2022-05": -0.15491990603441863,
+              "2022-06": -0.37290698668974354,
+              "2022-07": 0.16804105462734564,
+              "2022-08": -0.1392373435817651,
+              "2022-09": -0.03129223811248061,
+              "2022-10": 0.05499415372084382,
+              "2022-11": -0.16237090510152397,
+              "2022-12": -0.039181468872570124
+            },
+            "net_pnl": -433.00291341203143,
+            "net_r_samples": 0,
+            "net_return": -0.43300291341203145,
+            "open_positions_at_end": 0,
+            "positions_liquidated_at_end": 1,
+            "profit_factor": 0.0,
+            "profit_factor_note": null,
+            "regimes": {
+              "trend:insufficient_history": {
+                "costs": 4.8542114020956335,
+                "gross_pnl": -428.1487020099358,
+                "net_pnl": -433.00291341203143,
+                "trades": 1,
+                "wins": 0
+              },
+              "volatility:insufficient_history": {
+                "costs": 4.8542114020956335,
+                "gross_pnl": -428.1487020099358,
+                "net_pnl": -433.00291341203143,
+                "trades": 1,
+                "wins": 0
+              }
+            },
+            "rejected_examples": [],
+            "rejected_signals": 0,
+            "return_from_top3_trades_share": null,
+            "return_from_top_trade_share": null,
+            "risk_violations": 0,
+            "round_trip_trades": 1,
+            "sharpe": 0.004095515819660082,
+            "sortino": 0.0040718553780015486,
+            "start": "2021-01-01T00:00:00+00:00",
+            "strategy": "buy_and_hold_1",
+            "strategy_version": "1",
+            "symbol": "BTCUSDT",
+            "timeframe": "1h",
+            "trade_count": 1,
+            "valid_signals": null,
+            "win_count": 0,
+            "win_rate": 0.0,
+            "win_rate_wilson_95": [
+              0.0,
+              0.7934567085261071
+            ],
+            "worst_trade": -433.00291341203143,
+            "yearly_returns": {
+              "2022": -0.6431796016394857
+            }
+          },
+          "execution": {
+            "entry_price_error_count": 0,
+            "entry_price_errors": [],
+            "latency_checked": 1,
+            "latency_error_count": 0,
+            "latency_errors": [],
+            "liquidated_at_end": 1,
+            "overlap_count": 0,
+            "rejected_signals": 0,
+            "risk_violations": 0,
+            "trades": 1
+          },
+          "independent": {
+            "annualized_volatility": 0.7575049640475957,
+            "bars": 17507,
+            "cagr": -0.24715421445866825,
+            "calmar": -0.32015422223939255,
+            "exposure": 0.9998857599817216,
+            "final_equity": 566.9970865879685,
+            "max_drawdown": -0.7719848663243954,
+            "net_pnl": -433.0029134120315,
+            "sharpe": 0.004095515819660083,
+            "sortino": 0.0040718553780015486,
+            "span_seconds": 63071999.999,
+            "total_return": -0.43300291341203145,
+            "yearly_returns": {
+              "2022": -0.6431796016394857
+            }
+          },
+          "metric_comparison": {
+            "matches": true,
+            "mismatches": {}
+          }
+        }
+      },
+      "period": {
+        "end": "2023-01-01T00:00:00+00:00",
+        "name": "development",
+        "role": "in-sample reference (2021 bull run then 2022 bear market)",
+        "start": "2021-01-01T00:00:00+00:00"
+      },
+      "strategies": {
+        "donchian_breakout": {
+          "accounting": {
+            "concession_error_count": 0,
+            "concession_errors": [],
+            "fee_error_count": 0,
+            "fee_errors": [],
+            "final_equals_initial_plus_net": true,
+            "net_equals_gross_minus_costs": true,
+            "totals": {
+              "fees": 338.3253235871866,
+              "final": 584.7980437645746,
+              "gross_pnl": 4.321446577586686,
+              "initial": 1000.0,
+              "net_pnl": -415.2019562354254,
+              "slippage": 67.6650660215213,
+              "spread": 13.53301320430426,
+              "total_costs": 419.5234028130121
+            }
+          },
+          "behavior": {
+            "average_bars_held": 16.456456456456458,
+            "avg_capital_fraction": 0.25011154320583323,
+            "avg_risk_fraction": 0.005002230864116664,
+            "exit_reasons": {
+              "portfolio target is flat": {
+                "gross_pnl": -26.0791838241653,
+                "net_pnl": -69.20041289295622,
+                "trades": 38,
+                "win_rate": 0.13157894736842105,
+                "wins": 5
+              },
+              "stop_loss": {
+                "gross_pnl": -787.4173890582292,
+                "net_pnl": -1036.4708697314375,
+                "trades": 198,
+                "win_rate": 0.0,
+                "wins": 0
+              },
+              "take_profit": {
+                "gross_pnl": 817.8180194599821,
+                "net_pnl": 690.4693263889692,
+                "trades": 97,
+                "win_rate": 1.0,
+                "wins": 97
+              }
+            },
+            "longest_losing_streak": 12,
+            "longest_winning_streak": 4,
+            "loss_count": 231,
+            "mae_r_p50": 1.0685341350574613,
+            "mae_r_p75": 1.2468741456107237,
+            "max_bars_held": 137,
+            "max_risk_fraction": 0.005026361591949882,
+            "mean_mae_r": 0.9780543932157649,
+            "mean_mfe_r": 1.1766353666440958,
+            "median_bars_held": 12.0,
+            "mfe_r_p50": 0.9290919480599401,
+            "mfe_r_p75": 2.0468683176587437,
+            "mfe_r_p90": 2.2914009800671615,
+            "p90_bars_held": 37.0,
+            "return_from_top3_trades_share": 0.037326397991093725,
+            "return_from_top_trade_share": 0.012451120196455853,
+            "trades": 333,
+            "win_count": 102,
+            "win_rate": 0.3063063063063063
+          },
+          "cost_decomposition": {
+            "as_pct_of_initial": 0.41952340281301215,
+            "average_entry_notional": 203.3138229242085,
+            "cost_drag_pct_initial_per_year": 0.20990537380805774,
+            "cost_pct_of_gross_loss": 0.37817309883170297,
+            "cost_pct_of_gross_profit": 0.6043783889922345,
+            "entry_notional": 67703.50303376143,
+            "fees": 338.3253235871866,
+            "fees_pct_of_total": 0.8064516098950104,
+            "friction_bp_of_notional": 61.964800049387414,
+            "gross_edge_bp_of_notional": 0.638289953096183,
+            "gross_per_trade": 0.012977317049809868,
+            "net_per_trade": -1.246852721427704,
+            "per_trade": 1.2598300384775138,
+            "slippage": 67.6650660215213,
+            "slippage_pct_of_total": 0.16129032508749133,
+            "spread": 13.53301320430426,
+            "spread_pct_of_total": 0.03225806501749826,
+            "total": 419.5234028130121,
+            "trades": 333,
+            "turnover_x_initial_one_sided": 67.70350303376144,
+            "turnover_x_initial_two_sided": 135.33012943487464
+          },
+          "engine": {
+            "annualized_volatility": 0.08730304756630465,
+            "assumptions": {
+              "round_trip_cost_rate": "0.0062"
+            },
+            "average_bars_held": 16.456456456456458,
+            "average_loss": -4.80234747660985,
+            "average_reward_risk": 1.417077210354724,
+            "average_win": 6.805297165308335,
+            "bars_processed": 17507,
+            "best_trade": 8.642824443741146,
+            "cagr": -0.23541959578982297,
+            "calmar": -0.5512747253923543,
+            "costs": {
+              "as_pct_of_initial": 41.95234028130122,
+              "cost_drag_on_return": 0.41952340281301215,
+              "fees": 338.3253235871866,
+              "per_trade": 1.2598300384775138,
+              "slippage": 67.6650660215213,
+              "spread": 13.53301320430426,
+              "total": 419.5234028130121
+            },
+            "end": "2022-12-31T23:59:59.999000+00:00",
+            "exit_categories": {
+              "stop_loss": 198,
+              "strategy_exit": 38,
+              "take_profit": 97
+            },
+            "exit_reasons": {
+              "portfolio target is flat": 38,
+              "stop_loss": 198,
+              "take_profit": 97
+            },
+            "expectancy_per_trade": -1.246852721427704,
+            "exposure": 0.313017650082824,
+            "filled_orders": 666,
+            "final_equity": 584.7980437645746,
+            "gross_return": 0.004321446577586707,
+            "initial_capital": 1000.0,
+            "insufficient_sample_for_annualisation": false,
+            "longest_losing_streak": 12,
+            "loss_count": 231,
+            "max_drawdown": -0.4270458719511758,
+            "mean_net_r": -0.3175388206188519,
+            "mean_net_r_95_ci": [
+              -0.4641493282383813,
+              -0.17615963003664634
+            ],
+            "monthly_returns": {
+              "2021-02": -0.016979210745160733,
+              "2021-03": -0.03374420908570208,
+              "2021-04": -0.0008727766831715389,
+              "2021-05": -0.04667885098015179,
+              "2021-06": 0.006785929306031724,
+              "2021-07": 0.03206292156593138,
+              "2021-08": -0.0366720382136837,
+              "2021-09": -0.004950027342725205,
+              "2021-10": 0.014429106564343153,
+              "2021-11": -0.03771762149572311,
+              "2021-12": -0.05458808515248381,
+              "2022-01": -0.05696180187345168,
+              "2022-02": 0.014398545305391641,
+              "2022-03": -0.009236325134505008,
+              "2022-04": -0.04510273074999949,
+              "2022-05": -0.040559970937697254,
+              "2022-06": -0.035747006833646955,
+              "2022-07": -0.026219472069935246,
+              "2022-08": -0.04063820705228682,
+              "2022-09": -0.01360622258748223,
+              "2022-10": -0.005240302134468244,
+              "2022-11": -0.02599322684533867,
+              "2022-12": -0.020341122065959505
+            },
+            "net_pnl": -415.2019562354254,
+            "net_r_samples": 333,
+            "net_return": -0.41520195623542544,
+            "open_positions_at_end": 0,
+            "positions_liquidated_at_end": 0,
+            "profit_factor": 0.6257224045722157,
+            "profit_factor_note": null,
+            "regimes": {
+              "trend:bear": {
+                "costs": 129.73306256047343,
+                "gross_pnl": -41.50393799329723,
+                "net_pnl": -171.23700055377068,
+                "trades": 111,
+                "wins": 31
+              },
+              "trend:bull": {
+                "costs": 166.02870391341952,
+                "gross_pnl": 31.436978393392693,
+                "net_pnl": -134.59172552002687,
+                "trades": 127,
+                "wins": 42
+              },
+              "trend:insufficient_history": {
+                "costs": 38.712997372232664,
+                "gross_pnl": -1.0883827442307519,
+                "net_pnl": -39.80138011646341,
+                "trades": 25,
+                "wins": 8
+              },
+              "trend:sideways": {
+                "costs": 85.04863896688636,
+                "gross_pnl": 15.476788921721974,
+                "net_pnl": -69.57185004516441,
+                "trades": 70,
+                "wins": 21
+              },
+              "volatility:high_vol": {
+                "costs": 122.68749672386262,
+                "gross_pnl": 0.342320573274439,
+                "net_pnl": -122.34517615058823,
+                "trades": 93,
+                "wins": 29
+              },
+              "volatility:insufficient_history": {
+                "costs": 38.712997372232664,
+                "gross_pnl": -1.0883827442307519,
+                "net_pnl": -39.80138011646341,
+                "trades": 25,
+                "wins": 8
+              },
+              "volatility:normal_vol": {
+                "costs": 258.1229087169168,
+                "gross_pnl": 5.0675087485430215,
+                "net_pnl": -253.05539996837373,
+                "trades": 215,
+                "wins": 65
+              }
+            },
+            "rejected_examples": [],
+            "rejected_signals": 0,
+            "return_from_top3_trades_share": 0.037326397991093725,
+            "return_from_top_trade_share": 0.012451120196455853,
+            "risk_violations": 0,
+            "round_trip_trades": 333,
+            "sharpe": -3.031321614381473,
+            "sortino": -1.7352337224620638,
+            "start": "2021-01-01T00:00:00+00:00",
+            "strategy": "donchian_breakout",
+            "strategy_version": "1.0.0",
+            "symbol": "BTCUSDT",
+            "timeframe": "1h",
+            "trade_count": 333,
+            "valid_signals": 382,
+            "win_count": 102,
+            "win_rate": 0.3063063063063063,
+            "win_rate_wilson_95": [
+              0.2592386076406435,
+              0.3577920679053698
+            ],
+            "worst_trade": -6.494017554088115,
+            "yearly_returns": {
+              "2022": -0.2676438652925597
+            }
+          },
+          "execution": {
+            "entry_price_error_count": 0,
+            "entry_price_errors": [],
+            "latency_checked": 333,
+            "latency_error_count": 0,
+            "latency_errors": [],
+            "liquidated_at_end": 0,
+            "overlap_count": 0,
+            "rejected_signals": 0,
+            "risk_violations": 0,
+            "trades": 333
+          },
+          "independent": {
+            "annualized_volatility": 0.08730304756630465,
+            "bars": 17507,
+            "cagr": -0.23541959578982297,
+            "calmar": -0.5512747253923543,
+            "exposure": 0.313017650082824,
+            "final_equity": 584.7980437645746,
+            "max_drawdown": -0.4270458719511758,
+            "net_pnl": -415.2019562354254,
+            "sharpe": -3.031321614381473,
+            "sortino": -1.7352337224620638,
+            "span_seconds": 63071999.999,
+            "total_return": -0.41520195623542544,
+            "yearly_returns": {
+              "2022": -0.2676438652925597
+            }
+          },
+          "metric_comparison": {
+            "matches": true,
+            "mismatches": {}
+          }
+        },
+        "ma_trend": {
+          "accounting": {
+            "concession_error_count": 0,
+            "concession_errors": [],
+            "fee_error_count": 0,
+            "fee_errors": [],
+            "final_equals_initial_plus_net": true,
+            "net_equals_gross_minus_costs": true,
+            "totals": {
+              "fees": 606.7968107053291,
+              "final": 172.1811572501956,
+              "gross_pnl": -75.3908245881042,
+              "initial": 1000.0,
+              "net_pnl": -827.8188427498044,
+              "slippage": 121.35933954697586,
+              "spread": 24.271867909395173,
+              "total_costs": 752.4280181617002
+            }
+          },
+          "behavior": {
+            "average_bars_held": 8.221887550200803,
+            "avg_capital_fraction": 0.25014362628930475,
+            "avg_risk_fraction": 0.0050028725257860954,
+            "exit_reasons": {
+              "portfolio target is flat": {
+                "gross_pnl": -25.288424523094143,
+                "net_pnl": -311.8335189105373,
+                "trades": 445,
+                "win_rate": 0.17752808988764046,
+                "wins": 79
+              },
+              "stop_loss": {
+                "gross_pnl": -1003.5498076861616,
+                "net_pnl": -1320.9641499671584,
+                "trades": 380,
+                "win_rate": 0.0,
+                "wins": 0
+              },
+              "take_profit": {
+                "gross_pnl": 953.4474076211501,
+                "net_pnl": 804.9788261278921,
+                "trades": 171,
+                "win_rate": 1.0,
+                "wins": 171
+              }
+            },
+            "longest_losing_streak": 17,
+            "longest_winning_streak": 4,
+            "loss_count": 746,
+            "mae_r_p50": 0.7786110862399802,
+            "mae_r_p75": 1.123717996837282,
+            "max_bars_held": 58,
+            "max_risk_fraction": 0.005027662511149472,
+            "mean_mae_r": 0.8242310857235802,
+            "mean_mfe_r": 0.909653450131937,
+            "median_bars_held": 5.0,
+            "mfe_r_p50": 0.5654812170087076,
+            "mfe_r_p75": 1.4311229726077512,
+            "mfe_r_p90": 2.1908533142367705,
+            "p90_bars_held": 20.0,
+            "return_from_top3_trades_share": 0.03035466428959821,
+            "return_from_top_trade_share": 0.010204680748753945,
+            "trades": 996,
+            "win_count": 250,
+            "win_rate": 0.25100401606425704
+          },
+          "cost_decomposition": {
+            "as_pct_of_initial": 0.7524280181617001,
+            "average_entry_notional": 121.95770397297998,
+            "cost_drag_pct_initial_per_year": 0.37647168991495655,
+            "cost_pct_of_gross_loss": 0.444913222792627,
+            "cost_pct_of_gross_profit": 0.871510897086187,
+            "entry_notional": 121469.87315708806,
+            "fees": 606.7968107053291,
+            "fees_pct_of_total": 0.8064516419628139,
+            "friction_bp_of_notional": 61.94359132890839,
+            "gross_edge_bp_of_notional": -6.2065450986852335,
+            "gross_per_trade": -0.07569359898404035,
+            "net_per_trade": -0.8311434164154663,
+            "per_trade": 0.7554498174314258,
+            "slippage": 121.35933954697586,
+            "slippage_pct_of_total": 0.16129029836432165,
+            "spread": 24.271867909395173,
+            "spread_pct_of_total": 0.03225805967286433,
+            "total": 752.4280181617002,
+            "trades": 996,
+            "turnover_x_initial_one_sided": 121.46987315708806,
+            "turnover_x_initial_two_sided": 242.71872428213166
+          },
+          "engine": {
+            "annualized_volatility": 0.12295863552652038,
+            "assumptions": {
+              "round_trip_cost_rate": "0.0062"
+            },
+            "average_bars_held": 8.221887550200803,
+            "average_loss": -2.2669963369451724,
+            "average_reward_risk": 1.5233556588356756,
+            "average_win": 3.453441698445176,
+            "bars_processed": 17507,
+            "best_trade": 8.810317504266903,
+            "cagr": -0.5853027432820945,
+            "calmar": -0.7018437047842732,
+            "costs": {
+              "as_pct_of_initial": 75.24280181617002,
+              "cost_drag_on_return": 0.7524280181617002,
+              "fees": 606.7968107053291,
+              "per_trade": 0.7554498174314258,
+              "slippage": 121.35933954697586,
+              "spread": 24.271867909395173,
+              "total": 752.4280181617002
+            },
+            "end": "2022-12-31T23:59:59.999000+00:00",
+            "exit_categories": {
+              "stop_loss": 380,
+              "strategy_exit": 445,
+              "take_profit": 171
+            },
+            "exit_reasons": {
+              "portfolio target is flat": 445,
+              "stop_loss": 380,
+              "take_profit": 171
+            },
+            "expectancy_per_trade": -0.8311434164154663,
+            "exposure": 0.4677557548409208,
+            "filled_orders": 1992,
+            "final_equity": 172.1811572501956,
+            "gross_return": -0.0753908245881042,
+            "initial_capital": 1000.0,
+            "insufficient_sample_for_annualisation": false,
+            "longest_losing_streak": 17,
+            "loss_count": 746,
+            "max_drawdown": -0.8339502645564086,
+            "mean_net_r": -0.3501101296282402,
+            "mean_net_r_95_ci": [
+              -0.41380128560135326,
+              -0.28798349910248516
+            ],
+            "monthly_returns": {
+              "2021-02": -0.06572466998478632,
+              "2021-03": -0.0491628809860456,
+              "2021-04": -0.07144476255986365,
+              "2021-05": -0.17202395632160028,
+              "2021-06": -0.09442643010626472,
+              "2021-07": -0.04597552863376597,
+              "2021-08": -0.061819274439392946,
+              "2021-09": -0.039343320731633824,
+              "2021-10": -0.025013397225589706,
+              "2021-11": -0.09287195525102598,
+              "2021-12": -0.07888393288807438,
+              "2022-01": -0.10419242526730699,
+              "2022-02": -0.026284699607518447,
+              "2022-03": -0.05599761151531235,
+              "2022-04": -0.048294327689448746,
+              "2022-05": -0.050613095264833485,
+              "2022-06": -0.11470301035171726,
+              "2022-07": -0.07302799765555512,
+              "2022-08": -0.06606930536844113,
+              "2022-09": -0.07472329201077132,
+              "2022-10": -0.02280930404850101,
+              "2022-11": -0.05964670382545112,
+              "2022-12": -0.04983394539607189
+            },
+            "net_pnl": -827.8188427498044,
+            "net_r_samples": 996,
+            "net_return": -0.8278188427498043,
+            "open_positions_at_end": 0,
+            "positions_liquidated_at_end": 0,
+            "profit_factor": 0.5105079285642344,
+            "profit_factor_note": null,
+            "regimes": {
+              "trend:bear": {
+                "costs": 235.38766060539217,
+                "gross_pnl": -91.11425423650678,
+                "net_pnl": -326.5019148418987,
+                "trades": 407,
+                "wins": 90
+              },
+              "trend:bull": {
+                "costs": 263.61636892437264,
+                "gross_pnl": -0.22994467314809622,
+                "net_pnl": -263.8463135975205,
+                "trades": 314,
+                "wins": 79
+              },
+              "trend:insufficient_history": {
+                "costs": 130.24822029757476,
+                "gross_pnl": -7.007575221724893,
+                "net_pnl": -137.25579551929965,
+                "trades": 88,
+                "wins": 30
+              },
+              "trend:sideways": {
+                "costs": 123.17576833436092,
+                "gross_pnl": 22.960949543275483,
+                "net_pnl": -100.21481879108539,
+                "trades": 187,
+                "wins": 51
+              },
+              "volatility:high_vol": {
+                "costs": 278.9971231593871,
+                "gross_pnl": -39.658583083419124,
+                "net_pnl": -318.6557062428067,
+                "trades": 303,
+                "wins": 81
+              },
+              "volatility:insufficient_history": {
+                "costs": 130.24822029757476,
+                "gross_pnl": -7.007575221724893,
+                "net_pnl": -137.25579551929965,
+                "trades": 88,
+                "wins": 30
+              },
+              "volatility:normal_vol": {
+                "costs": 343.182674704738,
+                "gross_pnl": -28.72466628296016,
+                "net_pnl": -371.9073409876978,
+                "trades": 605,
+                "wins": 139
+              }
+            },
+            "rejected_examples": [],
+            "rejected_signals": 0,
+            "return_from_top3_trades_share": 0.03035466428959821,
+            "return_from_top_trade_share": 0.010204680748753945,
+            "risk_violations": 0,
+            "round_trip_trades": 996,
+            "sharpe": -7.097520113680884,
+            "sortino": -5.068347614347554,
+            "start": "2021-01-01T00:00:00+00:00",
+            "strategy": "ma_trend",
+            "strategy_version": "1.0.0",
+            "symbol": "BTCUSDT",
+            "timeframe": "1h",
+            "trade_count": 996,
+            "valid_signals": 1497,
+            "win_count": 250,
+            "win_rate": 0.25100401606425704,
+            "win_rate_wilson_95": [
+              0.22506732245912003,
+              0.27885409869399075
+            ],
+            "worst_trade": -6.6198679538107115,
+            "yearly_returns": {
+              "2022": -0.5393432049936382
+            }
+          },
+          "execution": {
+            "entry_price_error_count": 0,
+            "entry_price_errors": [],
+            "latency_checked": 996,
+            "latency_error_count": 0,
+            "latency_errors": [],
+            "liquidated_at_end": 0,
+            "overlap_count": 0,
+            "rejected_signals": 0,
+            "risk_violations": 0,
+            "trades": 996
+          },
+          "independent": {
+            "annualized_volatility": 0.12295863552652038,
+            "bars": 17507,
+            "cagr": -0.5853027432820945,
+            "calmar": -0.7018437047842732,
+            "exposure": 0.4677557548409208,
+            "final_equity": 172.1811572501956,
+            "max_drawdown": -0.8339502645564086,
+            "net_pnl": -827.8188427498044,
+            "sharpe": -7.097520113680884,
+            "sortino": -5.068347614347554,
+            "span_seconds": 63071999.999,
+            "total_return": -0.8278188427498043,
+            "yearly_returns": {
+              "2022": -0.5393432049936382
+            }
+          },
+          "metric_comparison": {
+            "matches": true,
+            "mismatches": {}
+          }
+        },
+        "mean_reversion": {
+          "accounting": {
+            "concession_error_count": 0,
+            "concession_errors": [],
+            "fee_error_count": 0,
+            "fee_errors": [],
+            "final_equals_initial_plus_net": true,
+            "net_equals_gross_minus_costs": true,
+            "totals": {
+              "fees": 549.9752771559192,
+              "final": 291.47017230571356,
+              "gross_pnl": -26.560493608269837,
+              "initial": 1000.0,
+              "net_pnl": -708.5298276942864,
+              "slippage": 109.9950474417478,
+              "spread": 21.99900948834956,
+              "total_costs": 681.9693340860166
+            }
+          },
+          "behavior": {
+            "average_bars_held": 9.773981603153745,
+            "avg_capital_fraction": 0.2500210902645379,
+            "avg_risk_fraction": 0.005000421805290757,
+            "exit_reasons": {
+              "end_of_data": {
+                "gross_pnl": 0.5568655987390367,
+                "net_pnl": 0.1037930711154563,
+                "trades": 1,
+                "win_rate": 1.0,
+                "wins": 1
+              },
+              "portfolio target is flat": {
+                "gross_pnl": 300.50878734915386,
+                "net_pnl": 231.2235127163737,
+                "trades": 81,
+                "win_rate": 1.0,
+                "wins": 81
+              },
+              "stop_loss": {
+                "gross_pnl": -1405.1593582341864,
+                "net_pnl": -1849.5994149172038,
+                "trades": 498,
+                "win_rate": 0.0,
+                "wins": 0
+              },
+              "take_profit": {
+                "gross_pnl": 1077.5332116780255,
+                "net_pnl": 909.7422814354275,
+                "trades": 181,
+                "win_rate": 1.0,
+                "wins": 181
+              }
+            },
+            "longest_losing_streak": 15,
+            "longest_winning_streak": 5,
+            "loss_count": 498,
+            "mae_r_p50": 1.1491250292962083,
+            "mae_r_p75": 1.4761993777792364,
+            "max_bars_held": 288,
+            "max_risk_fraction": 0.0050273774868116,
+            "mean_mae_r": 1.2135831356404632,
+            "mean_mfe_r": 1.172753537212326,
+            "median_bars_held": 4.0,
+            "mfe_r_p50": 0.9596566047094679,
+            "mfe_r_p75": 1.990744682087576,
+            "mfe_r_p90": 2.3774095189650657,
+            "p90_bars_held": 23.0,
+            "return_from_top3_trades_share": 0.022481646645624596,
+            "return_from_top_trade_share": 0.007557916784204524,
+            "trades": 761,
+            "win_count": 263,
+            "win_rate": 0.3455978975032852
+          },
+          "cost_decomposition": {
+            "as_pct_of_initial": 0.6819693340860166,
+            "average_entry_notional": 144.64432681531278,
+            "cost_drag_pct_initial_per_year": 0.3412182181902286,
+            "cost_pct_of_gross_loss": 0.36871191058229486,
+            "cost_pct_of_gross_profit": 0.5976579708392392,
+            "entry_notional": 110074.33270645303,
+            "fees": 549.9752771559192,
+            "fees_pct_of_total": 0.8064516242405572,
+            "friction_bp_of_notional": 61.955345748467714,
+            "gross_edge_bp_of_notional": -2.4129597659339477,
+            "gross_per_trade": -0.03490209409759506,
+            "net_per_trade": -0.9310510219373014,
+            "per_trade": 0.8961489278397065,
+            "slippage": 109.9950474417478,
+            "slippage_pct_of_total": 0.16129031313286904,
+            "spread": 21.99900948834956,
+            "spread_pct_of_total": 0.03225806262657381,
+            "total": 681.9693340860166,
+            "trades": 761,
+            "turnover_x_initial_one_sided": 110.07433270645303,
+            "turnover_x_initial_two_sided": 219.9901108623677
+          },
+          "engine": {
+            "annualized_volatility": 0.13343978784867225,
+            "assumptions": {
+              "round_trip_cost_rate": "0.0062"
+            },
+            "average_bars_held": 9.773981603153745,
+            "average_loss": -3.714055050034544,
+            "average_reward_risk": 1.16817536993318,
+            "average_win": 4.338667632026299,
+            "bars_processed": 17507,
+            "best_trade": 8.62410898521741,
+            "cagr": -0.46034811216489,
+            "calmar": -0.6444674180632902,
+            "costs": {
+              "as_pct_of_initial": 68.19693340860165,
+              "cost_drag_on_return": 0.6819693340860167,
+              "fees": 549.9752771559192,
+              "per_trade": 0.8961489278397065,
+              "slippage": 109.9950474417478,
+              "spread": 21.99900948834956,
+              "total": 681.9693340860166
+            },
+            "end": "2022-12-31T23:59:59.999000+00:00",
+            "exit_categories": {
+              "end_of_data": 1,
+              "stop_loss": 498,
+              "strategy_exit": 81,
+              "take_profit": 181
+            },
+            "exit_reasons": {
+              "end_of_data": 1,
+              "portfolio target is flat": 81,
+              "stop_loss": 498,
+              "take_profit": 181
+            },
+            "expectancy_per_trade": -0.9310510219373014,
+            "exposure": 0.4248586279773805,
+            "filled_orders": 1522,
+            "final_equity": 291.47017230571356,
+            "gross_return": -0.02656049360826973,
+            "initial_capital": 1000.0,
+            "insufficient_sample_for_annualisation": false,
+            "longest_losing_streak": 15,
+            "loss_count": 498,
+            "max_drawdown": -0.7143078133387983,
+            "mean_net_r": -0.31928634375875653,
+            "mean_net_r_95_ci": [
+              -0.41125809700636407,
+              -0.22733627332087128
+            ],
+            "monthly_returns": {
+              "2021-02": -0.06912230025984367,
+              "2021-03": 0.031694799111161354,
+              "2021-04": -0.05388518981467538,
+              "2021-05": -0.16371165753558947,
+              "2021-06": -0.08079772626711923,
+              "2021-07": -0.016717364942843815,
+              "2021-08": -0.012277748440704395,
+              "2021-09": -0.023021682396572096,
+              "2021-10": -0.005927380152711659,
+              "2021-11": -0.05004586714068371,
+              "2021-12": -0.04642088094475405,
+              "2022-01": -0.05908619735211196,
+              "2022-02": -0.024822337961545315,
+              "2022-03": -0.017524597434865008,
+              "2022-04": -0.06365434826369876,
+              "2022-05": -0.05742691502090447,
+              "2022-06": -0.14265400914386794,
+              "2022-07": -0.019490944889317574,
+              "2022-08": -0.02619964524441265,
+              "2022-09": 0.0017936571816992153,
+              "2022-10": -0.006893267810664794,
+              "2022-11": -0.0720965579135181,
+              "2022-12": -0.01556030150391019
+            },
+            "net_pnl": -708.5298276942864,
+            "net_r_samples": 761,
+            "net_return": -0.7085298276942864,
+            "open_positions_at_end": 0,
+            "positions_liquidated_at_end": 1,
+            "profit_factor": 0.6169279564104947,
+            "profit_factor_note": null,
+            "regimes": {
+              "trend:bear": {
+                "costs": 332.31941798033546,
+                "gross_pnl": -4.352870680038346,
+                "net_pnl": -336.67228866037357,
+                "trades": 427,
+                "wins": 147
+              },
+              "trend:bull": {
+                "costs": 149.1245461093313,
+                "gross_pnl": 80.31635210717558,
+                "net_pnl": -68.80819400215576,
+                "trades": 152,
+                "wins": 64
+              },
+              "trend:insufficient_history": {
+                "costs": 127.20569799854405,
+                "gross_pnl": -41.48408568553833,
+                "net_pnl": -168.68978368408239,
+                "trades": 91,
+                "wins": 27
+              },
+              "trend:sideways": {
+                "costs": 73.31967199780571,
+                "gross_pnl": -61.039889349868815,
+                "net_pnl": -134.35956134767454,
+                "trades": 91,
+                "wins": 25
+              },
+              "volatility:high_vol": {
+                "costs": 250.67210380975925,
+                "gross_pnl": 23.11333787789015,
+                "net_pnl": -227.5587659318692,
+                "trades": 254,
+                "wins": 90
+              },
+              "volatility:insufficient_history": {
+                "costs": 127.20569799854405,
+                "gross_pnl": -41.48408568553833,
+                "net_pnl": -168.68978368408239,
+                "trades": 91,
+                "wins": 27
+              },
+              "volatility:normal_vol": {
+                "costs": 304.09153227771344,
+                "gross_pnl": -8.189745800621697,
+                "net_pnl": -312.28127807833476,
+                "trades": 416,
+                "wins": 146
+              }
+            },
+            "rejected_examples": [],
+            "rejected_signals": 0,
+            "return_from_top3_trades_share": 0.022481646645624596,
+            "return_from_top_trade_share": 0.007557916784204524,
+            "risk_violations": 0,
+            "round_trip_trades": 761,
+            "sharpe": -4.556143998942511,
+            "sortino": -2.858541640390624,
+            "start": "2021-01-01T00:00:00+00:00",
+            "strategy": "mean_reversion",
+            "strategy_version": "1.0.0",
+            "symbol": "BTCUSDT",
+            "timeframe": "1h",
+            "trade_count": 761,
+            "valid_signals": 863,
+            "win_count": 263,
+            "win_rate": 0.3455978975032852,
+            "win_rate_wilson_95": [
+              0.3126607490227045,
+              0.3800860890153938
+            ],
+            "worst_trade": -6.479955193873159,
+            "yearly_returns": {
+              "2022": -0.408097370789565
+            }
+          },
+          "execution": {
+            "entry_price_error_count": 0,
+            "entry_price_errors": [],
+            "latency_checked": 761,
+            "latency_error_count": 0,
+            "latency_errors": [],
+            "liquidated_at_end": 1,
+            "overlap_count": 0,
+            "rejected_signals": 0,
+            "risk_violations": 0,
+            "trades": 761
+          },
+          "independent": {
+            "annualized_volatility": 0.13343978784867225,
+            "bars": 17507,
+            "cagr": -0.46034811216489,
+            "calmar": -0.6444674180632902,
+            "exposure": 0.4248586279773805,
+            "final_equity": 291.47017230571356,
+            "max_drawdown": -0.7143078133387983,
+            "net_pnl": -708.5298276942865,
+            "sharpe": -4.556143998942511,
+            "sortino": -2.858541640390624,
+            "span_seconds": 63071999.999,
+            "total_return": -0.7085298276942864,
+            "yearly_returns": {
+              "2022": -0.408097370789565
+            }
+          },
+          "metric_comparison": {
+            "matches": true,
+            "mismatches": {}
+          }
+        }
+      }
+    },
+    "full": {
+      "benchmarks": {
+        "buy_and_hold": {
+          "accounting": {
+            "concession_error_count": 0,
+            "concession_errors": [],
+            "fee_error_count": 0,
+            "fee_errors": [],
+            "final_equals_initial_plus_net": true,
+            "net_equals_gross_minus_costs": true,
+            "totals": {
+              "fees": 7.886083003840542,
+              "final": 2151.534649704446,
+              "gross_pnl": 1161.3138107021803,
+              "initial": 1000.0,
+              "net_pnl": 1151.534649704446,
+              "slippage": 1.577564994911319,
+              "spread": 0.3155129989822638,
+              "total_costs": 9.779160997734124
+            }
+          },
+          "behavior": {
+            "average_bars_held": 30632.0,
+            "avg_capital_fraction": 0.9864854451837624,
+            "avg_risk_fraction": null,
+            "exit_reasons": {
+              "end_of_data": {
+                "gross_pnl": 1161.3138107021803,
+                "net_pnl": 1151.534649704446,
+                "trades": 1,
+                "win_rate": 1.0,
+                "wins": 1
+              }
+            },
+            "longest_losing_streak": 0,
+            "longest_winning_streak": 1,
+            "loss_count": 0,
+            "mae_r_p50": null,
+            "mae_r_p75": null,
+            "max_bars_held": 30632,
+            "max_risk_fraction": null,
+            "mean_mae_r": null,
+            "mean_mfe_r": null,
+            "median_bars_held": 30632.0,
+            "mfe_r_p50": null,
+            "mfe_r_p75": null,
+            "mfe_r_p90": null,
+            "p90_bars_held": 30632.0,
+            "return_from_top3_trades_share": null,
+            "return_from_top_trade_share": 1.0,
+            "trades": 1,
+            "win_count": 1,
+            "win_rate": 1.0
+          },
+          "cost_decomposition": {
+            "as_pct_of_initial": 0.009779160997734123,
+            "average_entry_notional": 997.5062344139651,
+            "cost_drag_pct_initial_per_year": 0.0027970544670749896,
+            "cost_pct_of_gross_loss": null,
+            "cost_pct_of_gross_profit": 0.008492285490709335,
+            "entry_notional": 997.5062344139651,
+            "fees": 7.886083003840542,
+            "fees_pct_of_total": 0.8064171359555061,
+            "friction_bp_of_notional": 98.0360890022846,
+            "gross_edge_bp_of_notional": 11642.170952289356,
+            "gross_per_trade": 1161.3138107021803,
+            "net_per_trade": 1151.534649704446,
+            "per_trade": 9.779160997734124,
+            "slippage": 1.577564994911319,
+            "slippage_pct_of_total": 0.16131905337041164,
+            "spread": 0.3155129989822638,
+            "spread_pct_of_total": 0.03226381067408233,
+            "total": 9.779160997734124,
+            "trades": 1,
+            "turnover_x_initial_one_sided": 0.9975062344139651,
+            "turnover_x_initial_two_sided": 3.154433201536217
+          },
+          "engine": {
+            "annualized_volatility": 0.646791439076326,
+            "assumptions": {
+              "round_trip_cost_rate": "0.0062"
+            },
+            "average_bars_held": 30632.0,
+            "average_loss": null,
+            "average_reward_risk": null,
+            "average_win": 1151.534649704446,
+            "bars_processed": 30634,
+            "best_trade": 1151.534649704446,
+            "cagr": 0.24501138409017598,
+            "calmar": 0.31737848082014064,
+            "costs": {
+              "as_pct_of_initial": 0.9779160997734123,
+              "cost_drag_on_return": 0.009779160997734238,
+              "fees": 7.886083003840542,
+              "per_trade": 9.779160997734124,
+              "slippage": 1.577564994911319,
+              "spread": 0.3155129989822638,
+              "total": 9.779160997734124
+            },
+            "end": "2024-06-30T23:59:59.999000+00:00",
+            "exit_categories": {
+              "end_of_data": 1
+            },
+            "exit_reasons": {
+              "end_of_data": 1
+            },
+            "expectancy_per_trade": 1151.534649704446,
+            "exposure": 0.9999347130639159,
+            "filled_orders": 2,
+            "final_equity": 2151.534649704446,
+            "gross_return": 1.1613138107021803,
+            "initial_capital": 1000.0,
+            "insufficient_sample_for_annualisation": false,
+            "longest_losing_streak": 0,
+            "loss_count": 0,
+            "max_drawdown": -0.7719848663243954,
+            "mean_net_r": null,
+            "mean_net_r_95_ci": [
+              null,
+              null
+            ],
+            "monthly_returns": {
+              "2021-02": 0.36390436884197186,
+              "2021-03": 0.30142220142565757,
+              "2021-04": -0.01781188633746189,
+              "2021-05": -0.35428925610810214,
+              "2021-06": -0.059290848372287375,
+              "2021-07": 0.18310258239406485,
+              "2021-08": 0.13600605665500054,
+              "2021-09": -0.06956959836640031,
+              "2021-10": 0.398769170387983,
+              "2021-11": -0.07095031305159238,
+              "2021-12": -0.18847277357764358,
+              "2022-01": -0.16768811775252057,
+              "2022-02": 0.12200359269917782,
+              "2022-03": 0.05445644114921211,
+              "2022-04": -0.17313735735659186,
+              "2022-05": -0.15491990603441863,
+              "2022-06": -0.37290698668974354,
+              "2022-07": 0.16804105462734564,
+              "2022-08": -0.1392373435817651,
+              "2022-09": -0.03129223811248061,
+              "2022-10": 0.05499415372084382,
+              "2022-11": -0.16237090510152397,
+              "2022-12": -0.0361951194501865,
+              "2023-01": 0.3979307718348002,
+              "2023-02": 0.000710914922424255,
+              "2023-03": 0.23005310357076048,
+              "2023-04": 0.026974891587529415,
+              "2023-05": -0.06919732728632944,
+              "2023-06": 0.11986799140768123,
+              "2023-07": -0.040684891047519045,
+              "2023-08": -0.1125972171146592,
+              "2023-09": 0.0393889466700692,
+              "2023-10": 0.2847359449547817,
+              "2023-11": 0.08903609925816469,
+              "2023-12": 0.12086801067544362,
+              "2024-01": 0.007010286262421506,
+              "2024-02": 0.43567355565993426,
+              "2024-03": 0.16602105838970682,
+              "2024-04": -0.14882166823489507,
+              "2024-05": 0.11319900448312259,
+              "2024-06": -0.07347495318678521
+            },
+            "net_pnl": 1151.534649704446,
+            "net_r_samples": 0,
+            "net_return": 1.151534649704446,
+            "open_positions_at_end": 0,
+            "positions_liquidated_at_end": 1,
+            "profit_factor": null,
+            "profit_factor_note": "undefined: no losing trades in this sample",
+            "regimes": {
+              "trend:insufficient_history": {
+                "costs": 9.779160997734126,
+                "gross_pnl": 1161.3138107021803,
+                "net_pnl": 1151.534649704446,
+                "trades": 1,
+                "wins": 1
+              },
+              "volatility:insufficient_history": {
+                "costs": 9.779160997734126,
+                "gross_pnl": 1161.3138107021803,
+                "net_pnl": 1151.534649704446,
+                "trades": 1,
+                "wins": 1
+              }
+            },
+            "rejected_examples": [],
+            "rejected_signals": 0,
+            "return_from_top3_trades_share": 1.0,
+            "return_from_top_trade_share": 1.0,
+            "risk_violations": 0,
+            "round_trip_trades": 1,
+            "sharpe": 0.6623083481091099,
+            "sortino": 0.657682267979315,
+            "start": "2021-01-01T00:00:00+00:00",
+            "strategy": "buy_and_hold_1",
+            "strategy_version": "1",
+            "symbol": "BTCUSDT",
+            "timeframe": "1h",
+            "trade_count": 1,
+            "valid_signals": null,
+            "win_count": 1,
+            "win_rate": 1.0,
+            "win_rate_wilson_95": [
+              0.20654329147389294,
+              1.0
+            ],
+            "worst_trade": 1151.534649704446,
+            "yearly_returns": {
+              "2022": -0.6420705572611595,
+              "2023": 1.5560728793887226,
+              "2024": 0.4799482666088113
+            }
+          },
+          "execution": {
+            "entry_price_error_count": 0,
+            "entry_price_errors": [],
+            "latency_checked": 1,
+            "latency_error_count": 0,
+            "latency_errors": [],
+            "liquidated_at_end": 1,
+            "overlap_count": 0,
+            "rejected_signals": 0,
+            "risk_violations": 0,
+            "trades": 1
+          },
+          "independent": {
+            "annualized_volatility": 0.646791439076326,
+            "bars": 30634,
+            "cagr": 0.24501138409017598,
+            "calmar": 0.31737848082014064,
+            "exposure": 0.9999347130639159,
+            "final_equity": 2151.534649704446,
+            "max_drawdown": -0.7719848663243954,
+            "net_pnl": 1151.534649704446,
+            "sharpe": 0.6623083481091099,
+            "sortino": 0.657682267979315,
+            "span_seconds": 110332799.999,
+            "total_return": 1.151534649704446,
+            "yearly_returns": {
+              "2022": -0.6420705572611595,
+              "2023": 1.5560728793887226,
+              "2024": 0.4799482666088113
+            }
+          },
+          "metric_comparison": {
+            "matches": true,
+            "mismatches": {}
+          }
+        }
+      },
+      "period": {
+        "end": "2024-07-01T00:00:00+00:00",
+        "name": "full",
+        "role": "authorized development interval, for context only",
+        "start": "2021-01-01T00:00:00+00:00"
+      },
+      "strategies": {
+        "donchian_breakout": {
+          "accounting": {
+            "concession_error_count": 0,
+            "concession_errors": [],
+            "fee_error_count": 0,
+            "fee_errors": [],
+            "final_equals_initial_plus_net": true,
+            "net_equals_gross_minus_costs": true,
+            "totals": {
+              "fees": 481.3421731298692,
+              "final": 444.48481472401943,
+              "gross_pnl": 41.349124286766724,
+              "initial": 1000.0,
+              "net_pnl": -555.5151852759806,
+              "slippage": 96.2684470273984,
+              "spread": 19.25368940547968,
+              "total_costs": 596.8643095627473
+            }
+          },
+          "behavior": {
+            "average_bars_held": 20.645985401459853,
+            "avg_capital_fraction": 0.25011745648651873,
+            "avg_risk_fraction": 0.0050023491297303746,
+            "exit_reasons": {
+              "end_of_data": {
+                "gross_pnl": 2.2375474931956756,
+                "net_pnl": 1.5444686033102961,
+                "trades": 1,
+                "win_rate": 1.0,
+                "wins": 1
+              },
+              "portfolio target is flat": {
+                "gross_pnl": -70.69786795678183,
+                "net_pnl": -173.81919397054767,
+                "trades": 111,
+                "win_rate": 0.13513513513513514,
+                "wins": 15
+              },
+              "stop_loss": {
+                "gross_pnl": -1008.3503191290727,
+                "net_pnl": -1327.2830226708716,
+                "trades": 284,
+                "win_rate": 0.0,
+                "wins": 0
+              },
+              "take_profit": {
+                "gross_pnl": 1118.159763879425,
+                "net_pnl": 944.0425627621289,
+                "trades": 152,
+                "win_rate": 1.0,
+                "wins": 152
+              }
+            },
+            "longest_losing_streak": 28,
+            "longest_winning_streak": 5,
+            "loss_count": 380,
+            "mae_r_p50": 1.0103551955325913,
+            "mae_r_p75": 1.2346963462905554,
+            "max_bars_held": 137,
+            "max_risk_fraction": 0.005026361591949882,
+            "mean_mae_r": 0.9387297032652697,
+            "mean_mfe_r": 1.163293457469905,
+            "median_bars_held": 15.0,
+            "mfe_r_p50": 0.8978028378558209,
+            "mfe_r_p75": 2.035648908893589,
+            "mfe_r_p90": 2.3073155168272654,
+            "p90_bars_held": 48.30000000000001,
+            "return_from_top3_trades_share": 0.02712167924146715,
+            "return_from_top_trade_share": 0.009047090165137417,
+            "trades": 548,
+            "win_count": 168,
+            "win_rate": 0.30656934306569344
+          },
+          "cost_decomposition": {
+            "as_pct_of_initial": 0.5968643095627473,
+            "average_entry_notional": 175.740002065779,
+            "cost_drag_pct_initial_per_year": 0.17071627961610752,
+            "cost_pct_of_gross_loss": 0.3950570768514954,
+            "cost_pct_of_gross_profit": 0.6247824724563378,
+            "entry_notional": 96305.5211320469,
+            "fees": 481.3421731298692,
+            "fees_pct_of_total": 0.8064515927958439,
+            "friction_bp_of_notional": 61.976125828172584,
+            "gross_edge_bp_of_notional": 4.293536216897878,
+            "gross_per_trade": 0.075454606362713,
+            "net_per_trade": -1.0137138417444902,
+            "per_trade": 1.089168448107203,
+            "slippage": 96.2684470273984,
+            "slippage_pct_of_total": 0.16129033933679673,
+            "spread": 19.25368940547968,
+            "spread_pct_of_total": 0.032258067867359345,
+            "total": 596.8643095627473,
+            "trades": 548,
+            "turnover_x_initial_one_sided": 96.30552113204689,
+            "turnover_x_initial_two_sided": 192.53686925194768
+          },
+          "engine": {
+            "annualized_volatility": 0.08208426801888183,
+            "assumptions": {
+              "round_trip_cost_rate": "0.0062"
+            },
+            "average_bars_held": 20.645985401459853,
+            "average_loss": -3.9758699274518983,
+            "average_reward_risk": 1.4302281557954872,
+            "average_win": 5.686401114022266,
+            "bars_processed": 30634,
+            "best_trade": 8.642824443741146,
+            "cagr": -0.2069887283591756,
+            "calmar": -0.36543121869400585,
+            "costs": {
+              "as_pct_of_initial": 59.68643095627473,
+              "cost_drag_on_return": 0.5968643095627473,
+              "fees": 481.3421731298692,
+              "per_trade": 1.089168448107203,
+              "slippage": 96.2684470273984,
+              "spread": 19.25368940547968,
+              "total": 596.8643095627473
+            },
+            "end": "2024-06-30T23:59:59.999000+00:00",
+            "exit_categories": {
+              "end_of_data": 1,
+              "stop_loss": 284,
+              "strategy_exit": 111,
+              "take_profit": 152
+            },
+            "exit_reasons": {
+              "end_of_data": 1,
+              "portfolio target is flat": 111,
+              "stop_loss": 284,
+              "take_profit": 152
+            },
+            "expectancy_per_trade": -1.0137138417444902,
+            "exposure": 0.36932819742769474,
+            "filled_orders": 1096,
+            "final_equity": 444.48481472401943,
+            "gross_return": 0.041349124286766736,
+            "initial_capital": 1000.0,
+            "insufficient_sample_for_annualisation": false,
+            "longest_losing_streak": 28,
+            "loss_count": 380,
+            "max_drawdown": -0.5664232221289713,
+            "mean_net_r": -0.2915527148637601,
+            "mean_net_r_95_ci": [
+              -0.402782413959209,
+              -0.1810921813886377
+            ],
+            "monthly_returns": {
+              "2021-02": -0.016979210745160733,
+              "2021-03": -0.03374420908570208,
+              "2021-04": -0.0008727766831715389,
+              "2021-05": -0.04667885098015179,
+              "2021-06": 0.006785929306031724,
+              "2021-07": 0.03206292156593138,
+              "2021-08": -0.0366720382136837,
+              "2021-09": -0.004950027342725205,
+              "2021-10": 0.014429106564343153,
+              "2021-11": -0.03771762149572311,
+              "2021-12": -0.05458808515248381,
+              "2022-01": -0.05696180187345168,
+              "2022-02": 0.014398545305391641,
+              "2022-03": -0.009236325134505008,
+              "2022-04": -0.04510273074999949,
+              "2022-05": -0.040559970937697254,
+              "2022-06": -0.035747006833646955,
+              "2022-07": -0.026219472069935246,
+              "2022-08": -0.04063820705228682,
+              "2022-09": -0.01360622258748223,
+              "2022-10": -0.005240302134468244,
+              "2022-11": -0.02599322684533867,
+              "2022-12": -0.020341122065959505,
+              "2023-01": 0.027631894935068457,
+              "2023-02": 0.0036768602619206003,
+              "2023-03": -0.010663153239751422,
+              "2023-04": -0.008292316176601311,
+              "2023-05": -0.026840414770739396,
+              "2023-06": -0.014434649803553135,
+              "2023-07": -0.04788866052070995,
+              "2023-08": -0.0411274493780982,
+              "2023-09": -0.007360225653675445,
+              "2023-10": 0.013652767929630993,
+              "2023-11": -0.01721504297491161,
+              "2023-12": 0.00048173016430985705,
+              "2024-01": -0.05239688591066338,
+              "2024-02": 0.011031031270006597,
+              "2024-03": -0.016529027856593825,
+              "2024-04": -0.04587845007453051,
+              "2024-05": -0.0075184578793591195,
+              "2024-06": -0.028268340768159095
+            },
+            "net_pnl": -555.5151852759806,
+            "net_r_samples": 548,
+            "net_return": -0.5555151852759805,
+            "open_positions_at_end": 0,
+            "positions_liquidated_at_end": 1,
+            "profit_factor": 0.6323113951937944,
+            "profit_factor_note": null,
+            "regimes": {
+              "trend:bear": {
+                "costs": 153.64293912687532,
+                "gross_pnl": -42.62639456287685,
+                "net_pnl": -196.26933368975216,
+                "trades": 141,
+                "wins": 40
+              },
+              "trend:bull": {
+                "costs": 267.5412733854795,
+                "gross_pnl": 51.96730268302972,
+                "net_pnl": -215.57397070244994,
+                "trades": 249,
+                "wins": 79
+              },
+              "trend:insufficient_history": {
+                "costs": 38.712997372232664,
+                "gross_pnl": -1.0883827442307519,
+                "net_pnl": -39.80138011646341,
+                "trades": 25,
+                "wins": 8
+              },
+              "trend:sideways": {
+                "costs": 136.96709967815968,
+                "gross_pnl": 33.09659891084459,
+                "net_pnl": -103.87050076731519,
+                "trades": 133,
+                "wins": 41
+              },
+              "volatility:high_vol": {
+                "costs": 122.68749672386262,
+                "gross_pnl": 0.342320573274439,
+                "net_pnl": -122.34517615058823,
+                "trades": 93,
+                "wins": 29
+              },
+              "volatility:insufficient_history": {
+                "costs": 38.712997372232664,
+                "gross_pnl": -1.0883827442307519,
+                "net_pnl": -39.80138011646341,
+                "trades": 25,
+                "wins": 8
+              },
+              "volatility:normal_vol": {
+                "costs": 435.46381546665214,
+                "gross_pnl": 42.09518645772308,
+                "net_pnl": -393.3686290089287,
+                "trades": 430,
+                "wins": 131
+              }
+            },
+            "rejected_examples": [],
+            "rejected_signals": 0,
+            "return_from_top3_trades_share": 0.02712167924146715,
+            "return_from_top_trade_share": 0.009047090165137417,
+            "risk_violations": 0,
+            "round_trip_trades": 548,
+            "sharpe": -2.7837249742744805,
+            "sortino": -1.7065459521343298,
+            "start": "2021-01-01T00:00:00+00:00",
+            "strategy": "donchian_breakout",
+            "strategy_version": "1.0.0",
+            "symbol": "BTCUSDT",
+            "timeframe": "1h",
+            "trade_count": 548,
+            "valid_signals": 678,
+            "win_count": 168,
+            "win_rate": 0.30656934306569344,
+            "win_rate_wilson_95": [
+              0.26942299521185314,
+              0.34640879420018095
+            ],
+            "worst_trade": -6.494017554088115,
+            "yearly_returns": {
+              "2022": -0.2676438652925597,
+              "2023": -0.12335045730281746,
+              "2024": -0.13298820317834936
+            }
+          },
+          "execution": {
+            "entry_price_error_count": 0,
+            "entry_price_errors": [],
+            "latency_checked": 548,
+            "latency_error_count": 0,
+            "latency_errors": [],
+            "liquidated_at_end": 1,
+            "overlap_count": 0,
+            "rejected_signals": 0,
+            "risk_violations": 0,
+            "trades": 548
+          },
+          "independent": {
+            "annualized_volatility": 0.08208426801888183,
+            "bars": 30634,
+            "cagr": -0.2069887283591756,
+            "calmar": -0.36543121869400585,
+            "exposure": 0.36932819742769474,
+            "final_equity": 444.48481472401943,
+            "max_drawdown": -0.5664232221289713,
+            "net_pnl": -555.5151852759806,
+            "sharpe": -2.7837249742744805,
+            "sortino": -1.7065459521343298,
+            "span_seconds": 110332799.999,
+            "total_return": -0.5555151852759805,
+            "yearly_returns": {
+              "2022": -0.2676438652925597,
+              "2023": -0.12335045730281746,
+              "2024": -0.13298820317834936
+            }
+          },
+          "metric_comparison": {
+            "matches": true,
+            "mismatches": {}
+          }
+        },
+        "ma_trend": {
+          "accounting": {
+            "concession_error_count": 0,
+            "concession_errors": [],
+            "fee_error_count": 0,
+            "fee_errors": [],
+            "final_equals_initial_plus_net": true,
+            "net_equals_gross_minus_costs": true,
+            "totals": {
+              "fees": 697.3190372773154,
+              "final": 84.86342070484368,
+              "gross_pnl": -50.46099120732675,
+              "initial": 1000.0,
+              "net_pnl": -915.1365792951564,
+              "slippage": 139.46379234209516,
+              "spread": 27.892758468419032,
+              "total_costs": 864.6755880878296
+            }
+          },
+          "behavior": {
+            "average_bars_held": 9.55335463258786,
+            "avg_capital_fraction": 0.25014664714415774,
+            "avg_risk_fraction": 0.005002932942883155,
+            "exit_reasons": {
+              "end_of_data": {
+                "gross_pnl": 0.417450630277972,
+                "net_pnl": 0.2851394341657055,
+                "trades": 1,
+                "win_rate": 1.0,
+                "wins": 1
+              },
+              "portfolio target is flat": {
+                "gross_pnl": -26.166608769485777,
+                "net_pnl": -392.1338518730207,
+                "trades": 850,
+                "win_rate": 0.17411764705882352,
+                "wins": 148
+              },
+              "stop_loss": {
+                "gross_pnl": -1064.4370747848684,
+                "net_pnl": -1401.1095462504304,
+                "trades": 478,
+                "win_rate": 0.0,
+                "wins": 0
+              },
+              "take_profit": {
+                "gross_pnl": 1039.725241716748,
+                "net_pnl": 877.8216793941306,
+                "trades": 236,
+                "win_rate": 1.0,
+                "wins": 236
+              }
+            },
+            "longest_losing_streak": 19,
+            "longest_winning_streak": 4,
+            "loss_count": 1180,
+            "mae_r_p50": 0.5956306125637734,
+            "mae_r_p75": 1.0666372300613436,
+            "max_bars_held": 58,
+            "max_risk_fraction": 0.005027662511149472,
+            "mean_mae_r": 0.7271406364594025,
+            "mean_mfe_r": 0.848537734347658,
+            "median_bars_held": 6.0,
+            "mfe_r_p50": 0.5055894087687814,
+            "mfe_r_p75": 1.2851448374559562,
+            "mfe_r_p90": 2.155479880611477,
+            "p90_bars_held": 22.0,
+            "return_from_top3_trades_share": 0.027559059506728423,
+            "return_from_top_trade_share": 0.00926484975485125,
+            "trades": 1565,
+            "win_count": 385,
+            "win_rate": 0.24600638977635783
+          },
+          "cost_decomposition": {
+            "as_pct_of_initial": 0.8646755880878296,
+            "average_entry_notional": 89.18384423416741,
+            "cost_drag_pct_initial_per_year": 0.2473161774095084,
+            "cost_pct_of_gross_loss": 0.463365509082174,
+            "cost_pct_of_gross_profit": 0.9092849839340701,
+            "entry_notional": 139572.716226472,
+            "fees": 697.3190372773154,
+            "fees_pct_of_total": 0.806451629818055,
+            "friction_bp_of_notional": 61.95162002040563,
+            "gross_edge_bp_of_notional": -3.615390784933086,
+            "gross_per_trade": -0.032243444860911664,
+            "net_per_trade": -0.58475180785633,
+            "per_trade": 0.5525083629954183,
+            "slippage": 139.46379234209516,
+            "slippage_pct_of_total": 0.16129030848495413,
+            "spread": 27.892758468419032,
+            "spread_pct_of_total": 0.032258061696990824,
+            "total": 864.6755880878296,
+            "trades": 1565,
+            "turnover_x_initial_one_sided": 139.57271622647198,
+            "turnover_x_initial_two_sided": 278.92761491092614
+          },
+          "engine": {
+            "annualized_volatility": 0.10881899185308062,
+            "assumptions": {
+              "round_trip_cost_rate": "0.0062"
+            },
+            "average_bars_held": 9.55335463258786,
+            "average_loss": -1.581420946845611,
+            "average_reward_risk": 1.561870284630606,
+            "average_win": 2.4699743843705573,
+            "bars_processed": 30634,
+            "best_trade": 8.810317504266903,
+            "cagr": -0.5061550884373952,
+            "calmar": -0.551057065766628,
+            "costs": {
+              "as_pct_of_initial": 86.46755880878297,
+              "cost_drag_on_return": 0.8646755880878296,
+              "fees": 697.3190372773154,
+              "per_trade": 0.5525083629954183,
+              "slippage": 139.46379234209516,
+              "spread": 27.892758468419032,
+              "total": 864.6755880878296
+            },
+            "end": "2024-06-30T23:59:59.999000+00:00",
+            "exit_categories": {
+              "end_of_data": 1,
+              "stop_loss": 478,
+              "strategy_exit": 850,
+              "take_profit": 236
+            },
+            "exit_reasons": {
+              "end_of_data": 1,
+              "portfolio target is flat": 850,
+              "stop_loss": 478,
+              "take_profit": 236
+            },
+            "expectancy_per_trade": -0.58475180785633,
+            "exposure": 0.4880524906966116,
+            "filled_orders": 3130,
+            "final_equity": 84.86342070484368,
+            "gross_return": -0.05046099120732672,
+            "initial_capital": 1000.0,
+            "insufficient_sample_for_annualisation": false,
+            "longest_losing_streak": 19,
+            "loss_count": 1180,
+            "max_drawdown": -0.9185166471520233,
+            "mean_net_r": -0.3125215950738231,
+            "mean_net_r_95_ci": [
+              -0.3605997742835962,
+              -0.2636766476854236
+            ],
+            "monthly_returns": {
+              "2021-02": -0.06572466998478632,
+              "2021-03": -0.0491628809860456,
+              "2021-04": -0.07144476255986365,
+              "2021-05": -0.17202395632160028,
+              "2021-06": -0.09442643010626472,
+              "2021-07": -0.04597552863376597,
+              "2021-08": -0.061819274439392946,
+              "2021-09": -0.039343320731633824,
+              "2021-10": -0.025013397225589706,
+              "2021-11": -0.09287195525102598,
+              "2021-12": -0.07888393288807438,
+              "2022-01": -0.10419242526730699,
+              "2022-02": -0.026284699607518447,
+              "2022-03": -0.05599761151531235,
+              "2022-04": -0.048294327689448746,
+              "2022-05": -0.050613095264833485,
+              "2022-06": -0.11470301035171726,
+              "2022-07": -0.07302799765555512,
+              "2022-08": -0.06606930536844113,
+              "2022-09": -0.07472329201077132,
+              "2022-10": -0.02280930404850101,
+              "2022-11": -0.05964670382545112,
+              "2022-12": -0.04983394539607189,
+              "2023-01": -0.01894155972621081,
+              "2023-02": -0.04019901515643276,
+              "2023-03": -0.0441255294680899,
+              "2023-04": -0.023698832917248724,
+              "2023-05": -0.015369771285566936,
+              "2023-06": -0.04794733683144503,
+              "2023-07": -0.04982412951045967,
+              "2023-08": -0.050121977759080116,
+              "2023-09": -0.043964037538429035,
+              "2023-10": -0.02305258718304959,
+              "2023-11": -0.04042777273335352,
+              "2023-12": -0.031141865991404893,
+              "2024-01": -0.06808822603545983,
+              "2024-02": -0.01897393340055753,
+              "2024-03": -0.022583522926795108,
+              "2024-04": -0.07957944427459063,
+              "2024-05": -0.03408321887098664,
+              "2024-06": -0.03899886934722385
+            },
+            "net_pnl": -915.1365792951564,
+            "net_r_samples": 1565,
+            "net_return": -0.9151365792951563,
+            "open_positions_at_end": 0,
+            "positions_liquidated_at_end": 1,
+            "profit_factor": 0.5095932708328673,
+            "profit_factor_note": null,
+            "regimes": {
+              "trend:bear": {
+                "costs": 251.67429400846044,
+                "gross_pnl": -92.97042576575879,
+                "net_pnl": -344.6447197742189,
+                "trades": 494,
+                "wins": 101
+              },
+              "trend:bull": {
+                "costs": 326.7481045816853,
+                "gross_pnl": 11.321225004089069,
+                "net_pnl": -315.4268795775965,
+                "trades": 632,
+                "wins": 159
+              },
+              "trend:insufficient_history": {
+                "costs": 130.24822029757476,
+                "gross_pnl": -7.007575221724893,
+                "net_pnl": -137.25579551929965,
+                "trades": 88,
+                "wins": 30
+              },
+              "trend:sideways": {
+                "costs": 156.00496920010934,
+                "gross_pnl": 38.1957847760678,
+                "net_pnl": -117.8091844240415,
+                "trades": 351,
+                "wins": 95
+              },
+              "volatility:high_vol": {
+                "costs": 278.9971231593871,
+                "gross_pnl": -39.658583083419124,
+                "net_pnl": -318.6557062428067,
+                "trades": 303,
+                "wins": 81
+              },
+              "volatility:insufficient_history": {
+                "costs": 130.24822029757476,
+                "gross_pnl": -7.007575221724893,
+                "net_pnl": -137.25579551929965,
+                "trades": 88,
+                "wins": 30
+              },
+              "volatility:normal_vol": {
+                "costs": 455.43024463086715,
+                "gross_pnl": -3.7948329021827223,
+                "net_pnl": -459.22507753305,
+                "trades": 1174,
+                "wins": 274
+              }
+            },
+            "rejected_examples": [],
+            "rejected_signals": 0,
+            "return_from_top3_trades_share": 0.027559059506728423,
+            "return_from_top_trade_share": 0.00926484975485125,
+            "risk_violations": 0,
+            "round_trip_trades": 1565,
+            "sharpe": -6.42759864753407,
+            "sortino": -4.661247317394472,
+            "start": "2021-01-01T00:00:00+00:00",
+            "strategy": "ma_trend",
+            "strategy_version": "1.0.0",
+            "symbol": "BTCUSDT",
+            "timeframe": "1h",
+            "trade_count": 1565,
+            "valid_signals": 2488,
+            "win_count": 385,
+            "win_rate": 0.24600638977635783,
+            "win_rate_wilson_95": [
+              0.22530729927872323,
+              0.2679493813192416
+            ],
+            "worst_trade": -6.6198679538107115,
+            "yearly_returns": {
+              "2022": -0.5393432049936382,
+              "2023": -0.35442011497395176,
+              "2024": -0.23654240328652953
+            }
+          },
+          "execution": {
+            "entry_price_error_count": 0,
+            "entry_price_errors": [],
+            "latency_checked": 1565,
+            "latency_error_count": 0,
+            "latency_errors": [],
+            "liquidated_at_end": 1,
+            "overlap_count": 0,
+            "rejected_signals": 0,
+            "risk_violations": 0,
+            "trades": 1565
+          },
+          "independent": {
+            "annualized_volatility": 0.10881899185308062,
+            "bars": 30634,
+            "cagr": -0.5061550884373952,
+            "calmar": -0.551057065766628,
+            "exposure": 0.4880524906966116,
+            "final_equity": 84.86342070484368,
+            "max_drawdown": -0.9185166471520233,
+            "net_pnl": -915.1365792951564,
+            "sharpe": -6.42759864753407,
+            "sortino": -4.661247317394472,
+            "span_seconds": 110332799.999,
+            "total_return": -0.9151365792951563,
+            "yearly_returns": {
+              "2022": -0.5393432049936382,
+              "2023": -0.35442011497395176,
+              "2024": -0.23654240328652953
+            }
+          },
+          "metric_comparison": {
+            "matches": true,
+            "mismatches": {}
+          }
+        },
+        "mean_reversion": {
+          "accounting": {
+            "concession_error_count": 0,
+            "concession_errors": [],
+            "fee_error_count": 0,
+            "fee_errors": [],
+            "final_equals_initial_plus_net": true,
+            "net_equals_gross_minus_costs": true,
+            "totals": {
+              "fees": 616.8746913176191,
+              "final": 260.5583008696763,
+              "gross_pnl": 25.48292725057735,
+              "initial": 1000.0,
+              "net_pnl": -739.4416991303236,
+              "slippage": 123.37494588606832,
+              "spread": 24.674989177213664,
+              "total_costs": 764.924626380901
+            }
+          },
+          "behavior": {
+            "average_bars_held": 14.395348837209303,
+            "avg_capital_fraction": 0.25003018197872107,
+            "avg_risk_fraction": 0.005000603639574421,
+            "exit_reasons": {
+              "portfolio target is flat": {
+                "gross_pnl": 380.16957947170044,
+                "net_pnl": 291.354443758211,
+                "trades": 124,
+                "win_rate": 1.0,
+                "wins": 124
+              },
+              "stop_loss": {
+                "gross_pnl": -1549.4198949038798,
+                "net_pnl": -2039.4883429306904,
+                "trades": 601,
+                "win_rate": 0.0,
+                "wins": 0
+              },
+              "take_profit": {
+                "gross_pnl": 1194.7332426827581,
+                "net_pnl": 1008.6922000421554,
+                "trades": 221,
+                "win_rate": 1.0,
+                "wins": 221
+              }
+            },
+            "longest_losing_streak": 15,
+            "longest_winning_streak": 7,
+            "loss_count": 601,
+            "mae_r_p50": 1.1344824491863084,
+            "mae_r_p75": 1.4393293194124868,
+            "max_bars_held": 480,
+            "max_risk_fraction": 0.0050273774868116,
+            "mean_mae_r": 1.1768737147515904,
+            "mean_mfe_r": 1.1626459513739436,
+            "median_bars_held": 5.0,
+            "mfe_r_p50": 0.990287058670518,
+            "mfe_r_p75": 1.967619561087905,
+            "mfe_r_p90": 2.339092586838305,
+            "p90_bars_held": 34.0,
+            "return_from_top3_trades_share": 0.019732463739165346,
+            "return_from_top_trade_share": 0.006633691972779494,
+            "trades": 946,
+            "win_count": 345,
+            "win_rate": 0.36469344608879495
+          },
+          "cost_decomposition": {
+            "as_pct_of_initial": 0.7649246263809011,
+            "average_entry_notional": 130.4822640247676,
+            "cost_drag_pct_initial_per_year": 0.21878521518258132,
+            "cost_pct_of_gross_loss": 0.37505712108249906,
+            "cost_pct_of_gross_profit": 0.5883824476826711,
+            "entry_notional": 123436.22176743016,
+            "fees": 616.8746913176191,
+            "fees_pct_of_total": 0.8064516032595881,
+            "friction_bp_of_notional": 61.969219037027734,
+            "gross_edge_bp_of_notional": 2.0644610541134747,
+            "gross_per_trade": 0.02693755523316845,
+            "net_per_trade": -0.7816508447466423,
+            "per_trade": 0.8085883999798108,
+            "slippage": 123.37494588606832,
+            "slippage_pct_of_total": 0.16129033061700992,
+            "spread": 24.674989177213664,
+            "spread_pct_of_total": 0.032258066123401985,
+            "total": 764.924626380901,
+            "trades": 946,
+            "turnover_x_initial_one_sided": 123.43622176743017,
+            "turnover_x_initial_two_sided": 246.7498765270476
+          },
+          "engine": {
+            "annualized_volatility": 0.11194924104664293,
+            "assumptions": {
+              "round_trip_cost_rate": "0.0062"
+            },
+            "average_bars_held": 14.395348837209303,
+            "average_loss": -3.39349141918584,
+            "average_reward_risk": 1.1104348518890341,
+            "average_win": 3.768251141450336,
+            "bars_processed": 30634,
+            "best_trade": 8.62410898521741,
+            "cagr": -0.3193309586820744,
+            "calmar": -0.42665778956684275,
+            "costs": {
+              "as_pct_of_initial": 76.4924626380901,
+              "cost_drag_on_return": 0.7649246263809011,
+              "fees": 616.8746913176191,
+              "per_trade": 0.8085883999798108,
+              "slippage": 123.37494588606832,
+              "spread": 24.674989177213664,
+              "total": 764.924626380901
+            },
+            "end": "2024-06-30T23:59:59.999000+00:00",
+            "exit_categories": {
+              "stop_loss": 601,
+              "strategy_exit": 124,
+              "take_profit": 221
+            },
+            "exit_reasons": {
+              "portfolio target is flat": 124,
+              "stop_loss": 601,
+              "take_profit": 221
+            },
+            "expectancy_per_trade": -0.7816508447466423,
+            "exposure": 0.4445387477965659,
+            "filled_orders": 1892,
+            "final_equity": 260.5583008696763,
+            "gross_return": 0.025482927250577436,
+            "initial_capital": 1000.0,
+            "insufficient_sample_for_annualisation": false,
+            "longest_losing_streak": 15,
+            "loss_count": 601,
+            "max_drawdown": -0.7484475063874255,
+            "mean_net_r": -0.27968025427280346,
+            "mean_net_r_95_ci": [
+              -0.362834243023888,
+              -0.1968511907364978
+            ],
+            "monthly_returns": {
+              "2021-02": -0.06912230025984367,
+              "2021-03": 0.031694799111161354,
+              "2021-04": -0.05388518981467538,
+              "2021-05": -0.16371165753558947,
+              "2021-06": -0.08079772626711923,
+              "2021-07": -0.016717364942843815,
+              "2021-08": -0.012277748440704395,
+              "2021-09": -0.023021682396572096,
+              "2021-10": -0.005927380152711659,
+              "2021-11": -0.05004586714068371,
+              "2021-12": -0.04642088094475405,
+              "2022-01": -0.05908619735211196,
+              "2022-02": -0.024822337961545315,
+              "2022-03": -0.017524597434865008,
+              "2022-04": -0.06365434826369876,
+              "2022-05": -0.05742691502090447,
+              "2022-06": -0.14265400914386794,
+              "2022-07": -0.019490944889317574,
+              "2022-08": -0.02619964524441265,
+              "2022-09": 0.0017936571816992153,
+              "2022-10": -0.006893267810664794,
+              "2022-11": -0.0720965579135181,
+              "2022-12": -0.01479263086536653,
+              "2023-01": 0.029983991809829247,
+              "2023-02": -0.008772001527021622,
+              "2023-03": 0.011903890833877773,
+              "2023-04": -0.0036491130046503173,
+              "2023-05": -0.013207397432118628,
+              "2023-06": -0.014778045474267199,
+              "2023-07": -0.0003191911419627713,
+              "2023-08": -0.01992261674458362,
+              "2023-09": 0.008500567963945382,
+              "2023-10": 0.007775082279292578,
+              "2023-11": 0.017196100422638416,
+              "2023-12": 0.003916678885778069,
+              "2024-01": -0.026493215883594656,
+              "2024-02": 0.031687923078088875,
+              "2024-03": -0.025664843982861618,
+              "2024-04": -0.06862426588103276,
+              "2024-05": -0.0135624798799715,
+              "2024-06": -0.023656501983552847
+            },
+            "net_pnl": -739.4416991303236,
+            "net_r_samples": 946,
+            "net_return": -0.7394416991303236,
+            "open_positions_at_end": 0,
+            "positions_liquidated_at_end": 0,
+            "profit_factor": 0.6374376437632558,
+            "profit_factor_note": null,
+            "regimes": {
+              "trend:bear": {
+                "costs": 356.21181071617656,
+                "gross_pnl": -7.1322086832782094,
+                "net_pnl": -363.3440193994547,
+                "trades": 482,
+                "wins": 168
+              },
+              "trend:bull": {
+                "costs": 191.0172976584825,
+                "gross_pnl": 140.3058543016571,
+                "net_pnl": -50.71144335682533,
+                "trades": 244,
+                "wins": 112
+              },
+              "trend:insufficient_history": {
+                "costs": 127.20569799854405,
+                "gross_pnl": -41.48408568553833,
+                "net_pnl": -168.68978368408239,
+                "trades": 91,
+                "wins": 27
+              },
+              "trend:sideways": {
+                "costs": 90.48982000769793,
+                "gross_pnl": -66.20663268226323,
+                "net_pnl": -156.69645268996118,
+                "trades": 129,
+                "wins": 38
+              },
+              "volatility:high_vol": {
+                "costs": 250.67210380975925,
+                "gross_pnl": 23.11333787789015,
+                "net_pnl": -227.5587659318692,
+                "trades": 254,
+                "wins": 90
+              },
+              "volatility:insufficient_history": {
+                "costs": 127.20569799854405,
+                "gross_pnl": -41.48408568553833,
+                "net_pnl": -168.68978368408239,
+                "trades": 91,
+                "wins": 27
+              },
+              "volatility:normal_vol": {
+                "costs": 387.046824572598,
+                "gross_pnl": 43.85367505822544,
+                "net_pnl": -343.19314951437207,
+                "trades": 601,
+                "wins": 228
+              }
+            },
+            "rejected_examples": [],
+            "rejected_signals": 0,
+            "return_from_top3_trades_share": 0.019732463739165346,
+            "return_from_top_trade_share": 0.006633691972779494,
+            "risk_violations": 0,
+            "round_trip_trades": 946,
+            "sharpe": -3.379433586371636,
+            "sortino": -2.1427286417946303,
+            "start": "2021-01-01T00:00:00+00:00",
+            "strategy": "mean_reversion",
+            "strategy_version": "1.0.0",
+            "symbol": "BTCUSDT",
+            "timeframe": "1h",
+            "trade_count": 946,
+            "valid_signals": 1102,
+            "win_count": 345,
+            "win_rate": 0.36469344608879495,
+            "win_rate_wilson_95": [
+              0.33462419069497507,
+              0.39585718641042866
+            ],
+            "worst_trade": -6.479955193873159,
+            "yearly_returns": {
+              "2022": -0.4076358023765725,
+              "2023": 0.01760544212468962,
+              "2024": -0.12220552699164866
+            }
+          },
+          "execution": {
+            "entry_price_error_count": 0,
+            "entry_price_errors": [],
+            "latency_checked": 946,
+            "latency_error_count": 0,
+            "latency_errors": [],
+            "liquidated_at_end": 0,
+            "overlap_count": 0,
+            "rejected_signals": 0,
+            "risk_violations": 0,
+            "trades": 946
+          },
+          "independent": {
+            "annualized_volatility": 0.11194924104664293,
+            "bars": 30634,
+            "cagr": -0.3193309586820744,
+            "calmar": -0.42665778956684275,
+            "exposure": 0.4445387477965659,
+            "final_equity": 260.5583008696763,
+            "max_drawdown": -0.7484475063874255,
+            "net_pnl": -739.4416991303237,
+            "sharpe": -3.379433586371636,
+            "sortino": -2.1427286417946303,
+            "span_seconds": 110332799.999,
+            "total_return": -0.7394416991303236,
+            "yearly_returns": {
+              "2022": -0.4076358023765725,
+              "2023": 0.01760544212468962,
+              "2024": -0.12220552699164866
+            }
+          },
+          "metric_comparison": {
+            "matches": true,
+            "mismatches": {}
+          }
+        }
+      }
+    },
+    "test": {
+      "benchmarks": {
+        "buy_and_hold": {
+          "accounting": {
+            "concession_error_count": 0,
+            "concession_errors": [],
+            "fee_error_count": 0,
+            "fee_errors": [],
+            "final_equals_initial_plus_net": true,
+            "net_equals_gross_minus_costs": true,
+            "totals": {
+              "fees": 6.1747567079320405,
+              "final": 1468.715457636954,
+              "gross_pnl": 476.37232744882755,
+              "initial": 1000.0,
+              "net_pnl": 468.71545763695394,
+              "slippage": 1.2350942532846427,
+              "spread": 0.24701885065692855,
+              "total_costs": 7.656869811873612
+            }
+          },
+          "behavior": {
+            "average_bars_held": 4366.0,
+            "avg_capital_fraction": 0.9973519024930093,
+            "avg_risk_fraction": null,
+            "exit_reasons": {
+              "end_of_data": {
+                "gross_pnl": 476.37232744882755,
+                "net_pnl": 468.71545763695394,
+                "trades": 1,
+                "win_rate": 1.0,
+                "wins": 1
+              }
+            },
+            "longest_losing_streak": 0,
+            "longest_winning_streak": 1,
+            "loss_count": 0,
+            "mae_r_p50": null,
+            "mae_r_p75": null,
+            "max_bars_held": 4366,
+            "max_risk_fraction": null,
+            "mean_mae_r": null,
+            "mean_mfe_r": null,
+            "median_bars_held": 4366.0,
+            "mfe_r_p50": null,
+            "mfe_r_p75": null,
+            "mfe_r_p90": null,
+            "p90_bars_held": 4366.0,
+            "return_from_top3_trades_share": null,
+            "return_from_top_trade_share": 1.0,
+            "trades": 1,
+            "win_count": 1,
+            "win_rate": 1.0
+          },
+          "cost_decomposition": {
+            "as_pct_of_initial": 0.007656869811873612,
+            "average_entry_notional": 997.5062344139651,
+            "cost_drag_pct_initial_per_year": 0.015366328016289493,
+            "cost_pct_of_gross_loss": null,
+            "cost_pct_of_gross_profit": 0.01633585939426022,
+            "entry_notional": 997.5062344139651,
+            "fees": 6.1747567079320405,
+            "fees_pct_of_total": 0.8064335504773453,
+            "friction_bp_of_notional": 76.76011986403296,
+            "gross_edge_bp_of_notional": 4775.632582674496,
+            "gross_per_trade": 476.37232744882755,
+            "net_per_trade": 468.71545763695394,
+            "per_trade": 7.656869811873612,
+            "slippage": 1.2350942532846427,
+            "slippage_pct_of_total": 0.16130537460221214,
+            "spread": 0.24701885065692855,
+            "spread_pct_of_total": 0.03226107492044243,
+            "total": 7.656869811873612,
+            "trades": 1,
+            "turnover_x_initial_one_sided": 0.9975062344139651,
+            "turnover_x_initial_two_sided": 2.469902683172816
+          },
+          "engine": {
+            "annualized_volatility": 0.521238285155146,
+            "assumptions": {
+              "round_trip_cost_rate": "0.0062"
+            },
+            "average_bars_held": 4366.0,
+            "average_loss": null,
+            "average_reward_risk": null,
+            "average_win": 468.71545763695394,
+            "bars_processed": 4368,
+            "best_trade": 468.71545763695394,
+            "cagr": 1.1628274917274837,
+            "calmar": 5.125874500771667,
+            "costs": {
+              "as_pct_of_initial": 0.7656869811873612,
+              "cost_drag_on_return": 0.0076568698118735234,
+              "fees": 6.1747567079320405,
+              "per_trade": 7.656869811873612,
+              "slippage": 1.2350942532846427,
+              "spread": 0.24701885065692855,
+              "total": 7.656869811873612
+            },
+            "end": "2024-06-30T23:59:59.999000+00:00",
+            "exit_categories": {
+              "end_of_data": 1
+            },
+            "exit_reasons": {
+              "end_of_data": 1
+            },
+            "expectancy_per_trade": 468.71545763695394,
+            "exposure": 0.9995421245421245,
+            "filled_orders": 2,
+            "final_equity": 1468.715457636954,
+            "gross_return": 0.4763723274488274,
+            "initial_capital": 1000.0,
+            "insufficient_sample_for_annualisation": false,
+            "longest_losing_streak": 0,
+            "loss_count": 0,
+            "max_drawdown": -0.2268544599662804,
+            "mean_net_r": null,
+            "mean_net_r_95_ci": [
+              null,
+              null
+            ],
+            "monthly_returns": {
+              "2024-02": 0.43567355565993404,
+              "2024-03": 0.16602105838970682,
+              "2024-04": -0.14882166823489495,
+              "2024-05": 0.11319900448312237,
+              "2024-06": -0.0734749531867851
+            },
+            "net_pnl": 468.71545763695394,
+            "net_r_samples": 0,
+            "net_return": 0.4687154576369539,
+            "open_positions_at_end": 0,
+            "positions_liquidated_at_end": 1,
+            "profit_factor": null,
+            "profit_factor_note": "undefined: no losing trades in this sample",
+            "regimes": {
+              "trend:insufficient_history": {
+                "costs": 7.656869811873611,
+                "gross_pnl": 476.37232744882755,
+                "net_pnl": 468.71545763695394,
+                "trades": 1,
+                "wins": 1
+              },
+              "volatility:insufficient_history": {
+                "costs": 7.656869811873611,
+                "gross_pnl": 476.37232744882755,
+                "net_pnl": 468.71545763695394,
+                "trades": 1,
+                "wins": 1
+              }
+            },
+            "rejected_examples": [],
+            "rejected_signals": 0,
+            "return_from_top3_trades_share": 1.0,
+            "return_from_top_trade_share": 1.0,
+            "risk_violations": 0,
+            "round_trip_trades": 1,
+            "sharpe": 1.7402781469911421,
+            "sortino": 1.712076064079018,
+            "start": "2024-01-01T00:00:00+00:00",
+            "strategy": "buy_and_hold_1",
+            "strategy_version": "1",
+            "symbol": "BTCUSDT",
+            "timeframe": "1h",
+            "trade_count": 1,
+            "valid_signals": null,
+            "win_count": 1,
+            "win_rate": 1.0,
+            "win_rate_wilson_95": [
+              0.20654329147389294,
+              1.0
+            ],
+            "worst_trade": 468.71545763695394,
+            "yearly_returns": {}
+          },
+          "execution": {
+            "entry_price_error_count": 0,
+            "entry_price_errors": [],
+            "latency_checked": 1,
+            "latency_error_count": 0,
+            "latency_errors": [],
+            "liquidated_at_end": 1,
+            "overlap_count": 0,
+            "rejected_signals": 0,
+            "risk_violations": 0,
+            "trades": 1
+          },
+          "independent": {
+            "annualized_volatility": 0.5212382851551461,
+            "bars": 4368,
+            "cagr": 1.1628274917274837,
+            "calmar": 5.125874500771667,
+            "exposure": 0.9995421245421245,
+            "final_equity": 1468.715457636954,
+            "max_drawdown": -0.2268544599662804,
+            "net_pnl": 468.71545763695394,
+            "sharpe": 1.7402781469911417,
+            "sortino": 1.712076064079018,
+            "span_seconds": 15724799.999,
+            "total_return": 0.4687154576369539,
+            "yearly_returns": {}
+          },
+          "metric_comparison": {
+            "matches": true,
+            "mismatches": {}
+          }
+        }
+      },
+      "period": {
+        "end": "2024-07-01T00:00:00+00:00",
+        "name": "test",
+        "role": "final untouched test period (2024 H1)",
+        "start": "2024-01-01T00:00:00+00:00"
+      },
+      "strategies": {
+        "donchian_breakout": {
+          "accounting": {
+            "concession_error_count": 0,
+            "concession_errors": [],
+            "fee_error_count": 0,
+            "fee_errors": [],
+            "final_equals_initial_plus_net": true,
+            "net_equals_gross_minus_costs": true,
+            "totals": {
+              "fees": 94.68723910706196,
+              "final": 866.5423383192373,
+              "gross_pnl": -16.045490980333327,
+              "initial": 1000.0,
+              "net_pnl": -133.45766168076275,
+              "slippage": 18.937442994472896,
+              "spread": 3.787488598894579,
+              "total_costs": 117.41217070042944
+            }
+          },
+          "behavior": {
+            "average_bars_held": 23.34567901234568,
+            "avg_capital_fraction": 0.2501410395759826,
+            "avg_risk_fraction": 0.005002820791519653,
+            "exit_reasons": {
+              "end_of_data": {
+                "gross_pnl": 4.362195451059469,
+                "net_pnl": 3.0110082293905367,
+                "trades": 1,
+                "win_rate": 1.0,
+                "wins": 1
+              },
+              "portfolio target is flat": {
+                "gross_pnl": -13.939983666120417,
+                "net_pnl": -42.56978661666163,
+                "trades": 20,
+                "win_rate": 0.3,
+                "wins": 6
+              },
+              "stop_loss": {
+                "gross_pnl": -187.36565771167696,
+                "net_pnl": -246.62783536906886,
+                "trades": 41,
+                "win_rate": 0.0,
+                "wins": 0
+              },
+              "take_profit": {
+                "gross_pnl": 180.89795494640455,
+                "net_pnl": 152.72895207557727,
+                "trades": 19,
+                "win_rate": 1.0,
+                "wins": 19
+              }
+            },
+            "longest_losing_streak": 8,
+            "longest_winning_streak": 3,
+            "loss_count": 55,
+            "mae_r_p50": 1.001480392402341,
+            "mae_r_p75": 1.2620582572270993,
+            "max_bars_held": 95,
+            "max_risk_fraction": 0.005018630465116553,
+            "mean_mae_r": 0.9232960623550213,
+            "mean_mfe_r": 1.0417332881614765,
+            "median_bars_held": 17.0,
+            "mfe_r_p50": 0.694837814626287,
+            "mfe_r_p75": 1.9966793713125528,
+            "mfe_r_p90": 2.4330356009065093,
+            "p90_bars_held": 55.0,
+            "return_from_top3_trades_share": 0.15686880209966075,
+            "return_from_top_trade_share": 0.053194737470953365,
+            "trades": 81,
+            "win_count": 26,
+            "win_rate": 0.32098765432098764
+          },
+          "cost_decomposition": {
+            "as_pct_of_initial": 0.11741217070042945,
+            "average_entry_notional": 234.03497571233635,
+            "cost_drag_pct_initial_per_year": 0.234556765821586,
+            "cost_pct_of_gross_loss": 0.3986122266623942,
+            "cost_pct_of_gross_profit": 0.7288394619004195,
+            "entry_notional": 18956.833032699244,
+            "fees": 94.68723910706196,
+            "fees_pct_of_total": 0.8064516526881282,
+            "friction_bp_of_notional": 61.936595895475506,
+            "gross_edge_bp_of_notional": -8.46422551312023,
+            "gross_per_trade": -0.19809248123868303,
+            "net_per_trade": -1.647625452848923,
+            "per_trade": 1.44953297161024,
+            "slippage": 18.937442994472896,
+            "slippage_pct_of_total": 0.16129028942655968,
+            "spread": 3.787488598894579,
+            "spread_pct_of_total": 0.032258057885311935,
+            "total": 117.41217070042944,
+            "trades": 81,
+            "turnover_x_initial_one_sided": 18.956833032699244,
+            "turnover_x_initial_two_sided": 37.87489564282478
+          },
+          "engine": {
+            "annualized_volatility": 0.08086651542734928,
+            "assumptions": {
+              "round_trip_cost_rate": "0.0062"
+            },
+            "average_bars_held": 23.34567901234568,
+            "average_loss": -5.355497391242479,
+            "average_reward_risk": 1.1569326523390715,
+            "average_win": 6.195949801445139,
+            "bars_processed": 4388,
+            "best_trade": 8.569389999848076,
+            "cagr": -0.24885920936017747,
+            "calmar": -1.6900977308580414,
+            "costs": {
+              "as_pct_of_initial": 11.741217070042945,
+              "cost_drag_on_return": 0.11741217070042942,
+              "fees": 94.68723910706196,
+              "per_trade": 1.44953297161024,
+              "slippage": 18.937442994472896,
+              "spread": 3.787488598894579,
+              "total": 117.41217070042944
+            },
+            "end": "2024-06-30T23:59:59.999000+00:00",
+            "exit_categories": {
+              "end_of_data": 1,
+              "stop_loss": 41,
+              "strategy_exit": 20,
+              "take_profit": 19
+            },
+            "exit_reasons": {
+              "end_of_data": 1,
+              "portfolio target is flat": 20,
+              "stop_loss": 41,
+              "take_profit": 19
+            },
+            "expectancy_per_trade": -1.647625452848923,
+            "exposure": 0.43094804010938925,
+            "filled_orders": 162,
+            "final_equity": 866.5423383192373,
+            "gross_return": -0.016045490980333255,
+            "initial_capital": 1000.0,
+            "insufficient_sample_for_annualisation": false,
+            "longest_losing_streak": 8,
+            "loss_count": 55,
+            "max_drawdown": -0.14724545499143105,
+            "mean_net_r": -0.34961180876390424,
+            "mean_net_r_95_ci": [
+              -0.6125007002371294,
+              -0.06748141002324395
+            ],
+            "monthly_returns": {
+              "2024-01": -0.05290998197285479,
+              "2024-02": 0.011031031270006597,
+              "2024-03": -0.016529027856593714,
+              "2024-04": -0.04587845007453062,
+              "2024-05": -0.0075184578793591195,
+              "2024-06": -0.028268340768159095
+            },
+            "net_pnl": -133.45766168076275,
+            "net_r_samples": 81,
+            "net_return": -0.13345766168076267,
+            "open_positions_at_end": 0,
+            "positions_liquidated_at_end": 1,
+            "profit_factor": 0.5469136174693793,
+            "profit_factor_note": null,
+            "regimes": {
+              "trend:bear": {
+                "costs": 15.31220366058455,
+                "gross_pnl": -1.949760274343749,
+                "net_pnl": -17.2619639349283,
+                "trades": 11,
+                "wins": 4
+              },
+              "trend:bull": {
+                "costs": 52.15134723117247,
+                "gross_pnl": -1.6971507662610952,
+                "net_pnl": -53.848497997433554,
+                "trades": 36,
+                "wins": 11
+              },
+              "trend:insufficient_history": {
+                "costs": 24.200241685546374,
+                "gross_pnl": -22.6245434178783,
+                "net_pnl": -46.824785103424674,
+                "trades": 16,
+                "wins": 4
+              },
+              "trend:sideways": {
+                "costs": 25.74837812312604,
+                "gross_pnl": 10.225963478149817,
+                "net_pnl": -15.522414644976227,
+                "trades": 18,
+                "wins": 7
+              },
+              "volatility:insufficient_history": {
+                "costs": 24.200241685546374,
+                "gross_pnl": -22.6245434178783,
+                "net_pnl": -46.824785103424674,
+                "trades": 16,
+                "wins": 4
+              },
+              "volatility:normal_vol": {
+                "costs": 93.21192901488308,
+                "gross_pnl": 6.579052437544979,
+                "net_pnl": -86.63287657733805,
+                "trades": 65,
+                "wins": 22
+              }
+            },
+            "rejected_examples": [],
+            "rejected_signals": 0,
+            "return_from_top3_trades_share": 0.15686880209966075,
+            "return_from_top_trade_share": 0.053194737470953365,
+            "risk_violations": 0,
+            "round_trip_trades": 81,
+            "sharpe": -3.496564958466828,
+            "sortino": -2.2539247049762996,
+            "start": "2023-12-31T04:00:00+00:00",
+            "strategy": "donchian_breakout",
+            "strategy_version": "1.0.0",
+            "symbol": "BTCUSDT",
+            "timeframe": "1h",
+            "trade_count": 81,
+            "valid_signals": 105,
+            "win_count": 26,
+            "win_rate": 0.32098765432098764,
+            "win_rate_wilson_95": [
+              0.22942074394347284,
+              0.4287658060508694
+            ],
+            "worst_trade": -6.438840622559984,
+            "yearly_returns": {
+              "2024": -0.13345766168076267
+            }
+          },
+          "execution": {
+            "entry_price_error_count": 0,
+            "entry_price_errors": [],
+            "latency_checked": 81,
+            "latency_error_count": 0,
+            "latency_errors": [],
+            "liquidated_at_end": 1,
+            "overlap_count": 0,
+            "rejected_signals": 0,
+            "risk_violations": 0,
+            "trades": 81
+          },
+          "independent": {
+            "annualized_volatility": 0.08086651542734928,
+            "bars": 4388,
+            "cagr": -0.24885920936017747,
+            "calmar": -1.6900977308580414,
+            "exposure": 0.43094804010938925,
+            "final_equity": 866.5423383192373,
+            "max_drawdown": -0.14724545499143105,
+            "net_pnl": -133.45766168076273,
+            "sharpe": -3.496564958466828,
+            "sortino": -2.2539247049762996,
+            "span_seconds": 15796799.999,
+            "total_return": -0.13345766168076267,
+            "yearly_returns": {
+              "2024": -0.13345766168076267
+            }
+          },
+          "metric_comparison": {
+            "matches": true,
+            "mismatches": {}
+          }
+        },
+        "ma_trend": {
+          "accounting": {
+            "concession_error_count": 0,
+            "concession_errors": [],
+            "fee_error_count": 0,
+            "fee_errors": [],
+            "final_equals_initial_plus_net": true,
+            "net_equals_gross_minus_costs": true,
+            "totals": {
+              "fees": 206.42166751106583,
+              "final": 764.0469005423407,
+              "gross_pnl": 20.009775463225214,
+              "initial": 1000.0,
+              "net_pnl": -235.95309945765928,
+              "slippage": 41.2843395081822,
+              "spread": 8.25686790163644,
+              "total_costs": 255.96287492088447
+            }
+          },
+          "behavior": {
+            "average_bars_held": 12.363636363636363,
+            "avg_capital_fraction": 0.25013316192247326,
+            "avg_risk_fraction": 0.005002663238449465,
+            "exit_reasons": {
+              "end_of_data": {
+                "gross_pnl": 3.7584139025299343,
+                "net_pnl": 2.567182645800059,
+                "trades": 1,
+                "win_rate": 1.0,
+                "wins": 1
+              },
+              "portfolio target is flat": {
+                "gross_pnl": 1.5699793637609192,
+                "net_pnl": -162.82415634292795,
+                "trades": 121,
+                "win_rate": 0.19008264462809918,
+                "wins": 23
+              },
+              "stop_loss": {
+                "gross_pnl": -186.63059108301007,
+                "net_pnl": -245.6602733759973,
+                "trades": 43,
+                "win_rate": 0.0,
+                "wins": 0
+              },
+              "take_profit": {
+                "gross_pnl": 201.31197327994443,
+                "net_pnl": 169.96414761546583,
+                "trades": 22,
+                "win_rate": 1.0,
+                "wins": 22
+              }
+            },
+            "longest_losing_streak": 12,
+            "longest_winning_streak": 4,
+            "loss_count": 141,
+            "mae_r_p50": 0.475127539739608,
+            "mae_r_p75": 0.9225500584407401,
+            "max_bars_held": 41,
+            "max_risk_fraction": 0.005018103088884193,
+            "mean_mae_r": 0.6483118710244973,
+            "mean_mfe_r": 0.785050102276484,
+            "median_bars_held": 10.0,
+            "mfe_r_p50": 0.42238981943449416,
+            "mfe_r_p75": 1.2573981428506298,
+            "mfe_r_p90": 2.032092509296273,
+            "p90_bars_held": 25.400000000000006,
+            "return_from_top3_trades_share": 0.11950032700267009,
+            "return_from_top_trade_share": 0.040792004300401474,
+            "trades": 187,
+            "win_count": 46,
+            "win_rate": 0.24598930481283424
+          },
+          "cost_decomposition": {
+            "as_pct_of_initial": 0.2559628749208845,
+            "average_entry_notional": 220.8507979582164,
+            "cost_drag_pct_initial_per_year": 0.5113424251819766,
+            "cost_pct_of_gross_loss": 0.5738713297555543,
+            "cost_pct_of_gross_profit": 1.2184342990261956,
+            "entry_notional": 41299.099218186464,
+            "fees": 206.42166751106583,
+            "fees_pct_of_total": 0.8064515901959168,
+            "friction_bp_of_notional": 61.97783481150812,
+            "gross_edge_bp_of_notional": 4.845087627096166,
+            "gross_per_trade": 0.10700414686216692,
+            "net_per_trade": -1.2617812805222421,
+            "per_trade": 1.368785427384409,
+            "slippage": 41.2843395081822,
+            "slippage_pct_of_total": 0.16129034150340266,
+            "spread": 8.25686790163644,
+            "spread_pct_of_total": 0.03225806830068054,
+            "total": 255.96287492088447,
+            "trades": 187,
+            "turnover_x_initial_one_sided": 41.29909921818646,
+            "turnover_x_initial_two_sided": 82.56866700442633
+          },
+          "engine": {
+            "annualized_volatility": 0.09466961364878718,
+            "assumptions": {
+              "round_trip_cost_rate": "0.0062"
+            },
+            "average_bars_held": 12.363636363636363,
+            "average_loss": -3.1633215397243304,
+            "average_reward_risk": 1.4436891523355413,
+            "average_win": 4.566852992249378,
+            "bars_processed": 4388,
+            "best_trade": 8.569389997360345,
+            "cagr": -0.41587418587460423,
+            "calmar": -1.6761757575378908,
+            "costs": {
+              "as_pct_of_initial": 25.59628749208845,
+              "cost_drag_on_return": 0.25596287492088443,
+              "fees": 206.42166751106583,
+              "per_trade": 1.368785427384409,
+              "slippage": 41.2843395081822,
+              "spread": 8.25686790163644,
+              "total": 255.96287492088447
+            },
+            "end": "2024-06-30T23:59:59.999000+00:00",
+            "exit_categories": {
+              "end_of_data": 1,
+              "stop_loss": 43,
+              "strategy_exit": 121,
+              "take_profit": 22
+            },
+            "exit_reasons": {
+              "end_of_data": 1,
+              "portfolio target is flat": 121,
+              "stop_loss": 43,
+              "take_profit": 22
+            },
+            "expectancy_per_trade": -1.2617812805222421,
+            "exposure": 0.5268915223336372,
+            "filled_orders": 374,
+            "final_equity": 764.0469005423407,
+            "gross_return": 0.020009775463225132,
+            "initial_capital": 1000.0,
+            "insufficient_sample_for_annualisation": false,
+            "longest_losing_streak": 12,
+            "loss_count": 141,
+            "max_drawdown": -0.24810893726650451,
+            "mean_net_r": -0.2856212717006076,
+            "mean_net_r_95_ci": [
+              -0.4074704115558531,
+              -0.1436623171337304
+            ],
+            "monthly_returns": {
+              "2024-01": -0.06736889443285254,
+              "2024-02": -0.01897393340055753,
+              "2024-03": -0.022583522926794997,
+              "2024-04": -0.07957944427459063,
+              "2024-05": -0.03408321887098675,
+              "2024-06": -0.03899886934722385
+            },
+            "net_pnl": -235.95309945765928,
+            "net_r_samples": 187,
+            "net_return": -0.2359530994576593,
+            "open_positions_at_end": 0,
+            "positions_liquidated_at_end": 1,
+            "profit_factor": 0.47099078728677224,
+            "profit_factor_note": null,
+            "regimes": {
+              "trend:bear": {
+                "costs": 36.893179850419884,
+                "gross_pnl": -13.230864706087939,
+                "net_pnl": -50.12404455650784,
+                "trades": 29,
+                "wins": 3
+              },
+              "trend:bull": {
+                "costs": 115.74752433827653,
+                "gross_pnl": -5.737266649823676,
+                "net_pnl": -121.4847909881002,
+                "trades": 85,
+                "wins": 22
+              },
+              "trend:insufficient_history": {
+                "costs": 50.93619908254621,
+                "gross_pnl": -5.700430608992548,
+                "net_pnl": -56.63662969153876,
+                "trades": 34,
+                "wins": 8
+              },
+              "trend:sideways": {
+                "costs": 52.385971649641874,
+                "gross_pnl": 44.678337428129375,
+                "net_pnl": -7.707634221512485,
+                "trades": 39,
+                "wins": 13
+              },
+              "volatility:insufficient_history": {
+                "costs": 50.93619908254621,
+                "gross_pnl": -5.700430608992548,
+                "net_pnl": -56.63662969153876,
+                "trades": 34,
+                "wins": 8
+              },
+              "volatility:normal_vol": {
+                "costs": 205.02667583833826,
+                "gross_pnl": 25.71020607221777,
+                "net_pnl": -179.31646976612055,
+                "trades": 153,
+                "wins": 38
+              }
+            },
+            "rejected_examples": [],
+            "rejected_signals": 0,
+            "return_from_top3_trades_share": 0.11950032700267009,
+            "return_from_top_trade_share": 0.040792004300401474,
+            "risk_violations": 0,
+            "round_trip_trades": 187,
+            "sharpe": -5.628973605686719,
+            "sortino": -4.080258552778145,
+            "start": "2023-12-31T04:00:00+00:00",
+            "strategy": "ma_trend",
+            "strategy_version": "1.0.0",
+            "symbol": "BTCUSDT",
+            "timeframe": "1h",
+            "trade_count": 187,
+            "valid_signals": 317,
+            "win_count": 46,
+            "win_rate": 0.24598930481283424,
+            "win_rate_wilson_95": [
+              0.18978537550867844,
+              0.31241959447690115
+            ],
+            "worst_trade": -6.4323796130443185,
+            "yearly_returns": {
+              "2024": -0.2359530994576593
+            }
+          },
+          "execution": {
+            "entry_price_error_count": 0,
+            "entry_price_errors": [],
+            "latency_checked": 187,
+            "latency_error_count": 0,
+            "latency_errors": [],
+            "liquidated_at_end": 1,
+            "overlap_count": 0,
+            "rejected_signals": 0,
+            "risk_violations": 0,
+            "trades": 187
+          },
+          "independent": {
+            "annualized_volatility": 0.09466961364878718,
+            "bars": 4388,
+            "cagr": -0.41587418587460423,
+            "calmar": -1.6761757575378908,
+            "exposure": 0.5268915223336372,
+            "final_equity": 764.0469005423407,
+            "max_drawdown": -0.24810893726650451,
+            "net_pnl": -235.95309945765928,
+            "sharpe": -5.628973605686719,
+            "sortino": -4.080258552778145,
+            "span_seconds": 15796799.999,
+            "total_return": -0.2359530994576593,
+            "yearly_returns": {
+              "2024": -0.2359530994576593
+            }
+          },
+          "metric_comparison": {
+            "matches": true,
+            "mismatches": {}
+          }
+        },
+        "mean_reversion": {
+          "accounting": {
+            "concession_error_count": 0,
+            "concession_errors": [],
+            "fee_error_count": 0,
+            "fee_errors": [],
+            "final_equals_initial_plus_net": true,
+            "net_equals_gross_minus_costs": true,
+            "totals": {
+              "fees": 113.56160652090038,
+              "final": 872.3827568493316,
+              "gross_pnl": 13.199153690206241,
+              "initial": 1000.0,
+              "net_pnl": -127.61724315066834,
+              "slippage": 22.71232526664517,
+              "spread": 4.5424650533290345,
+              "total_costs": 140.8163968408746
+            }
+          },
+          "behavior": {
+            "average_bars_held": 20.65625,
+            "avg_capital_fraction": 0.25007620301425415,
+            "avg_risk_fraction": 0.005001524060285083,
+            "exit_reasons": {
+              "portfolio target is flat": {
+                "gross_pnl": 96.47191087463472,
+                "net_pnl": 72.95555437264294,
+                "trades": 16,
+                "win_rate": 1.0,
+                "wins": 16
+              },
+              "stop_loss": {
+                "gross_pnl": -275.9841865038828,
+                "net_pnl": -363.27565760517933,
+                "trades": 60,
+                "win_rate": 0.0,
+                "wins": 0
+              },
+              "take_profit": {
+                "gross_pnl": 192.71142931945434,
+                "net_pnl": 162.70286008186804,
+                "trades": 20,
+                "win_rate": 1.0,
+                "wins": 20
+              }
+            },
+            "longest_losing_streak": 7,
+            "longest_winning_streak": 7,
+            "loss_count": 60,
+            "mae_r_p50": 1.135950046445054,
+            "mae_r_p75": 1.371539054633781,
+            "max_bars_held": 159,
+            "max_risk_fraction": 0.005018149904861713,
+            "mean_mae_r": 1.1151681985473234,
+            "mean_mfe_r": 1.015311088585961,
+            "median_bars_held": 8.0,
+            "mfe_r_p50": 0.7624083558253374,
+            "mfe_r_p75": 1.7706076052451405,
+            "mfe_r_p90": 2.201398473161104,
+            "p90_bars_held": 66.5,
+            "return_from_top3_trades_share": 0.10861440494614648,
+            "return_from_top_trade_share": 0.03644680285429466,
+            "trades": 96,
+            "win_count": 36,
+            "win_rate": 0.375
+          },
+          "cost_decomposition": {
+            "as_pct_of_initial": 0.1408163968408746,
+            "average_entry_notional": 236.65988669265585,
+            "cost_drag_pct_initial_per_year": 0.2813118812181516,
+            "cost_pct_of_gross_loss": 0.3876295972297676,
+            "cost_pct_of_gross_profit": 0.5975445314220101,
+            "entry_notional": 22719.34912249496,
+            "fees": 113.56160652090038,
+            "fees_pct_of_total": 0.806451585671712,
+            "friction_bp_of_notional": 61.9808235181566,
+            "gross_edge_bp_of_notional": 5.809653093070985,
+            "gross_per_trade": 0.13749118427298168,
+            "net_per_trade": -1.329346282819462,
+            "per_trade": 1.4668374670924438,
+            "slippage": 22.71232526664517,
+            "slippage_pct_of_total": 0.16129034527357322,
+            "spread": 4.5424650533290345,
+            "spread_pct_of_total": 0.03225806905471465,
+            "total": 140.8163968408746,
+            "trades": 96,
+            "turnover_x_initial_one_sided": 22.71934912249496,
+            "turnover_x_initial_two_sided": 45.42464260836015
+          },
+          "engine": {
+            "annualized_volatility": 0.09418044994341962,
+            "assumptions": {
+              "round_trip_cost_rate": "0.0062"
+            },
+            "average_bars_held": 20.65625,
+            "average_loss": -6.054594293419655,
+            "average_reward_risk": 1.0811735272329237,
+            "average_win": 6.54606706818086,
+            "bars_processed": 4388,
+            "best_trade": 8.588995772579224,
+            "cagr": -0.2387114972253329,
+            "calmar": -1.5745447651191717,
+            "costs": {
+              "as_pct_of_initial": 14.08163968408746,
+              "cost_drag_on_return": 0.14081639684087466,
+              "fees": 113.56160652090038,
+              "per_trade": 1.4668374670924438,
+              "slippage": 22.71232526664517,
+              "spread": 4.5424650533290345,
+              "total": 140.8163968408746
+            },
+            "end": "2024-06-30T23:59:59.999000+00:00",
+            "exit_categories": {
+              "stop_loss": 60,
+              "strategy_exit": 16,
+              "take_profit": 20
+            },
+            "exit_reasons": {
+              "portfolio target is flat": 16,
+              "stop_loss": 60,
+              "take_profit": 20
+            },
+            "expectancy_per_trade": -1.329346282819462,
+            "exposure": 0.45191431175934366,
+            "filled_orders": 192,
+            "final_equity": 872.3827568493316,
+            "gross_return": 0.0131991536902063,
+            "initial_capital": 1000.0,
+            "insufficient_sample_for_annualisation": false,
+            "longest_losing_streak": 7,
+            "loss_count": 60,
+            "max_drawdown": -0.151606675474397,
+            "mean_net_r": -0.2799293024507913,
+            "mean_net_r_95_ci": [
+              -0.542848324617683,
+              -0.0031243000755134813
+            ],
+            "monthly_returns": {
+              "2024-01": -0.03249501078720418,
+              "2024-02": 0.0316879230780891,
+              "2024-03": -0.02566484398286173,
+              "2024-04": -0.06862426588103276,
+              "2024-05": -0.01356247987997139,
+              "2024-06": -0.023656501983552958
+            },
+            "net_pnl": -127.61724315066834,
+            "net_r_samples": 96,
+            "net_return": -0.12761724315066836,
+            "open_positions_at_end": 0,
+            "positions_liquidated_at_end": 0,
+            "profit_factor": 0.6487041163397543,
+            "profit_factor_note": null,
+            "regimes": {
+              "trend:bear": {
+                "costs": 43.82032368097341,
+                "gross_pnl": -14.130021472388913,
+                "net_pnl": -57.95034515336233,
+                "trades": 31,
+                "wins": 11
+              },
+              "trend:bull": {
+                "costs": 62.84332395734923,
+                "gross_pnl": 34.844790774220485,
+                "net_pnl": -27.998533183128757,
+                "trades": 42,
+                "wins": 17
+              },
+              "trend:insufficient_history": {
+                "costs": 18.21599620619203,
+                "gross_pnl": -20.306155328729655,
+                "net_pnl": -38.522151534921676,
+                "trades": 12,
+                "wins": 3
+              },
+              "trend:sideways": {
+                "costs": 15.93675299635991,
+                "gross_pnl": 12.790539717104338,
+                "net_pnl": -3.1462132792555777,
+                "trades": 11,
+                "wins": 5
+              },
+              "volatility:insufficient_history": {
+                "costs": 18.21599620619203,
+                "gross_pnl": -20.306155328729655,
+                "net_pnl": -38.522151534921676,
+                "trades": 12,
+                "wins": 3
+              },
+              "volatility:normal_vol": {
+                "costs": 122.60040063468256,
+                "gross_pnl": 33.50530901893587,
+                "net_pnl": -89.09509161574667,
+                "trades": 84,
+                "wins": 33
+              }
+            },
+            "rejected_examples": [],
+            "rejected_signals": 0,
+            "return_from_top3_trades_share": 0.10861440494614648,
+            "return_from_top_trade_share": 0.03644680285429466,
+            "risk_violations": 0,
+            "round_trip_trades": 96,
+            "sharpe": -2.8474774526088016,
+            "sortino": -1.79193367449624,
+            "start": "2023-12-31T04:00:00+00:00",
+            "strategy": "mean_reversion",
+            "strategy_version": "1.0.0",
+            "symbol": "BTCUSDT",
+            "timeframe": "1h",
+            "trade_count": 96,
+            "valid_signals": 119,
+            "win_count": 36,
+            "win_rate": 0.375,
+            "win_rate_wilson_95": [
+              0.2847245670539583,
+              0.4748946698172457
+            ],
+            "worst_trade": -6.453571942982487,
+            "yearly_returns": {
+              "2024": -0.12761724315066836
+            }
+          },
+          "execution": {
+            "entry_price_error_count": 0,
+            "entry_price_errors": [],
+            "latency_checked": 96,
+            "latency_error_count": 0,
+            "latency_errors": [],
+            "liquidated_at_end": 0,
+            "overlap_count": 0,
+            "rejected_signals": 0,
+            "risk_violations": 0,
+            "trades": 96
+          },
+          "independent": {
+            "annualized_volatility": 0.09418044994341962,
+            "bars": 4388,
+            "cagr": -0.2387114972253329,
+            "calmar": -1.5745447651191717,
+            "exposure": 0.45191431175934366,
+            "final_equity": 872.3827568493316,
+            "max_drawdown": -0.151606675474397,
+            "net_pnl": -127.6172431506684,
+            "sharpe": -2.8474774526088016,
+            "sortino": -1.79193367449624,
+            "span_seconds": 15796799.999,
+            "total_return": -0.12761724315066836,
+            "yearly_returns": {
+              "2024": -0.12761724315066836
+            }
+          },
+          "metric_comparison": {
+            "matches": true,
+            "mismatches": {}
+          }
+        }
+      }
+    },
+    "validation": {
+      "benchmarks": {
+        "buy_and_hold": {
+          "accounting": {
+            "concession_error_count": 0,
+            "concession_errors": [],
+            "fee_error_count": 0,
+            "fee_errors": [],
+            "final_equals_initial_plus_net": true,
+            "net_equals_gross_minus_costs": true,
+            "totals": {
+              "fees": 8.865301608978095,
+              "final": 2542.24287315433,
+              "gross_pnl": 1553.2364063145692,
+              "initial": 1000.0,
+              "net_pnl": 1542.24287315433,
+              "slippage": 1.7735262927175135,
+              "spread": 0.3547052585435027,
+              "total_costs": 10.99353316023911
+            }
+          },
+          "behavior": {
+            "average_bars_held": 8757.0,
+            "avg_capital_fraction": 0.9992772698739145,
+            "avg_risk_fraction": null,
+            "exit_reasons": {
+              "end_of_data": {
+                "gross_pnl": 1553.2364063145692,
+                "net_pnl": 1542.24287315433,
+                "trades": 1,
+                "win_rate": 1.0,
+                "wins": 1
+              }
+            },
+            "longest_losing_streak": 0,
+            "longest_winning_streak": 1,
+            "loss_count": 0,
+            "mae_r_p50": null,
+            "mae_r_p75": null,
+            "max_bars_held": 8757,
+            "max_risk_fraction": null,
+            "mean_mae_r": null,
+            "mean_mfe_r": null,
+            "median_bars_held": 8757.0,
+            "mfe_r_p50": null,
+            "mfe_r_p75": null,
+            "mfe_r_p90": null,
+            "p90_bars_held": 8757.0,
+            "return_from_top3_trades_share": null,
+            "return_from_top_trade_share": 1.0,
+            "trades": 1,
+            "win_count": 1,
+            "win_rate": 1.0
+          },
+          "cost_decomposition": {
+            "as_pct_of_initial": 0.01099353316023911,
+            "average_entry_notional": 997.5062344139651,
+            "cost_drag_pct_initial_per_year": 0.011001062977820992,
+            "cost_pct_of_gross_loss": null,
+            "cost_pct_of_gross_profit": 0.007128276195405056,
+            "entry_notional": 997.5062344139651,
+            "fees": 8.865301608978095,
+            "fees_pct_of_total": 0.8064105942793439,
+            "friction_bp_of_notional": 110.21016993139708,
+            "gross_edge_bp_of_notional": 15571.194973303554,
+            "gross_per_trade": 1553.2364063145692,
+            "net_per_trade": 1542.24287315433,
+            "per_trade": 10.99353316023911,
+            "slippage": 1.7735262927175135,
+            "slippage_pct_of_total": 0.16132450476721344,
+            "spread": 0.3547052585435027,
+            "spread_pct_of_total": 0.03226490095344269,
+            "total": 10.99353316023911,
+            "trades": 1,
+            "turnover_x_initial_one_sided": 0.9975062344139651,
+            "turnover_x_initial_two_sided": 3.5461206435912387
+          },
+          "engine": {
+            "annualized_volatility": 0.4251355564972963,
+            "assumptions": {
+              "round_trip_cost_rate": "0.0062"
+            },
+            "average_bars_held": 8757.0,
+            "average_loss": null,
+            "average_reward_risk": null,
+            "average_win": 1542.24287315433,
+            "bars_processed": 8759,
+            "best_trade": 1542.24287315433,
+            "cagr": 1.5438680714946584,
+            "calmar": 7.101233474185883,
+            "costs": {
+              "as_pct_of_initial": 1.099353316023911,
+              "cost_drag_on_return": 0.0109935331602391,
+              "fees": 8.865301608978095,
+              "per_trade": 10.99353316023911,
+              "slippage": 1.7735262927175135,
+              "spread": 0.3547052585435027,
+              "total": 10.99353316023911
+            },
+            "end": "2023-12-31T23:59:59.999000+00:00",
+            "exit_categories": {
+              "end_of_data": 1
+            },
+            "exit_reasons": {
+              "end_of_data": 1
+            },
+            "expectancy_per_trade": 1542.24287315433,
+            "exposure": 0.9997716634318986,
+            "filled_orders": 2,
+            "final_equity": 2542.24287315433,
+            "gross_return": 1.5532364063145692,
+            "initial_capital": 1000.0,
+            "insufficient_sample_for_annualisation": false,
+            "longest_losing_streak": 0,
+            "loss_count": 0,
+            "max_drawdown": -0.21740843715487812,
+            "mean_net_r": null,
+            "mean_net_r_95_ci": [
+              null,
+              null
+            ],
+            "monthly_returns": {
+              "2023-02": 0.000710914922424255,
+              "2023-03": 0.23005310357076025,
+              "2023-04": 0.026974891587529637,
+              "2023-05": -0.06919732728632944,
+              "2023-06": 0.11986799140768123,
+              "2023-07": -0.040684891047519045,
+              "2023-08": -0.11259721711465931,
+              "2023-09": 0.0393889466700692,
+              "2023-10": 0.28473594495478194,
+              "2023-11": 0.08903609925816469,
+              "2023-12": 0.11739500114436563
+            },
+            "net_pnl": 1542.24287315433,
+            "net_r_samples": 0,
+            "net_return": 1.54224287315433,
+            "open_positions_at_end": 0,
+            "positions_liquidated_at_end": 1,
+            "profit_factor": null,
+            "profit_factor_note": "undefined: no losing trades in this sample",
+            "regimes": {
+              "trend:insufficient_history": {
+                "costs": 10.993533160239112,
+                "gross_pnl": 1553.2364063145692,
+                "net_pnl": 1542.24287315433,
+                "trades": 1,
+                "wins": 1
+              },
+              "volatility:insufficient_history": {
+                "costs": 10.993533160239112,
+                "gross_pnl": 1553.2364063145692,
+                "net_pnl": 1542.24287315433,
+                "trades": 1,
+                "wins": 1
+              }
+            },
+            "rejected_examples": [],
+            "rejected_signals": 0,
+            "return_from_top3_trades_share": 1.0,
+            "return_from_top_trade_share": 1.0,
+            "risk_violations": 0,
+            "round_trip_trades": 1,
+            "sharpe": 2.4078548499711685,
+            "sortino": 2.441529646336364,
+            "start": "2023-01-01T00:00:00+00:00",
+            "strategy": "buy_and_hold_1",
+            "strategy_version": "1",
+            "symbol": "BTCUSDT",
+            "timeframe": "1h",
+            "trade_count": 1,
+            "valid_signals": null,
+            "win_count": 1,
+            "win_rate": 1.0,
+            "win_rate_wilson_95": [
+              0.20654329147389294,
+              1.0
+            ],
+            "worst_trade": 1542.24287315433,
+            "yearly_returns": {}
+          },
+          "execution": {
+            "entry_price_error_count": 0,
+            "entry_price_errors": [],
+            "latency_checked": 1,
+            "latency_error_count": 0,
+            "latency_errors": [],
+            "liquidated_at_end": 1,
+            "overlap_count": 0,
+            "rejected_signals": 0,
+            "risk_violations": 0,
+            "trades": 1
+          },
+          "independent": {
+            "annualized_volatility": 0.4251355564972963,
+            "bars": 8759,
+            "cagr": 1.5438680714946584,
+            "calmar": 7.101233474185883,
+            "exposure": 0.9997716634318986,
+            "final_equity": 2542.24287315433,
+            "max_drawdown": -0.21740843715487812,
+            "net_pnl": 1542.24287315433,
+            "sharpe": 2.4078548499711685,
+            "sortino": 2.441529646336364,
+            "span_seconds": 31535999.999,
+            "total_return": 1.54224287315433,
+            "yearly_returns": {}
+          },
+          "metric_comparison": {
+            "matches": true,
+            "mismatches": {}
+          }
+        }
+      },
+      "period": {
+        "end": "2024-01-01T00:00:00+00:00",
+        "name": "validation",
+        "role": "out-of-sample #1 (2023 recovery)",
+        "start": "2023-01-01T00:00:00+00:00"
+      },
+      "strategies": {
+        "donchian_breakout": {
+          "accounting": {
+            "concession_error_count": 0,
+            "concession_errors": [],
+            "fee_error_count": 0,
+            "fee_errors": [],
+            "final_equals_initial_plus_net": true,
+            "net_equals_gross_minus_costs": true,
+            "totals": {
+              "fees": 162.60143900837744,
+              "final": 875.969873126486,
+              "gross_pnl": 77.59568542287808,
+              "initial": 1000.0,
+              "net_pnl": -124.03012687351396,
+              "slippage": 32.52031107334551,
+              "spread": 6.504062214669102,
+              "total_costs": 201.62581229639204
+            }
+          },
+          "behavior": {
+            "average_bars_held": 29.074074074074073,
+            "avg_capital_fraction": 0.25013027777158353,
+            "avg_risk_fraction": 0.0050026055554316705,
+            "exit_reasons": {
+              "end_of_data": {
+                "gross_pnl": 0.20475838819033962,
+                "net_pnl": -1.1546037582252409,
+                "trades": 1,
+                "win_rate": 0.0,
+                "wins": 0
+              },
+              "portfolio target is flat": {
+                "gross_pnl": -64.07049383294707,
+                "net_pnl": -141.55828108767855,
+                "trades": 53,
+                "win_rate": 0.07547169811320754,
+                "wins": 4
+              },
+              "stop_loss": {
+                "gross_pnl": -213.4505473470482,
+                "net_pnl": -280.9631556543736,
+                "trades": 45,
+                "win_rate": 0.0,
+                "wins": 0
+              },
+              "take_profit": {
+                "gross_pnl": 354.91196821468304,
+                "net_pnl": 299.64591362676333,
+                "trades": 36,
+                "win_rate": 1.0,
+                "wins": 36
+              }
+            },
+            "longest_losing_streak": 28,
+            "longest_winning_streak": 5,
+            "loss_count": 95,
+            "mae_r_p50": 0.7443238511015251,
+            "mae_r_p75": 1.1015162371384986,
+            "max_bars_held": 117,
+            "max_risk_fraction": 0.005016666210581024,
+            "mean_mae_r": 0.8293331736923487,
+            "mean_mfe_r": 1.1966537075515966,
+            "median_bars_held": 23.0,
+            "mfe_r_p50": 0.946434698458843,
+            "mfe_r_p75": 2.0194214450315187,
+            "mfe_r_p90": 2.3650604543772156,
+            "p90_bars_held": 64.0,
+            "return_from_top3_trades_share": 0.08713930180649691,
+            "return_from_top_trade_share": 0.029072633445607447,
+            "trades": 135,
+            "win_count": 40,
+            "win_rate": 0.2962962962962963
+          },
+          "cost_decomposition": {
+            "as_pct_of_initial": 0.20162581229639204,
+            "average_entry_notional": 240.74816404154114,
+            "cost_drag_pct_initial_per_year": 0.2013043132854317,
+            "cost_pct_of_gross_loss": 0.4696209691217856,
+            "cost_pct_of_gross_profit": 0.6604030668576724,
+            "entry_notional": 32501.002145608054,
+            "fees": 162.60143900837744,
+            "fees_pct_of_total": 0.8064515012063616,
+            "friction_bp_of_notional": 62.036798555652624,
+            "gross_edge_bp_of_notional": 23.874859327488085,
+            "gross_per_trade": 0.574782854984282,
+            "net_per_trade": -0.9187416805445479,
+            "per_trade": 1.49352453552883,
+            "slippage": 32.52031107334551,
+            "slippage_pct_of_total": 0.1612904156613654,
+            "spread": 6.504062214669102,
+            "spread_pct_of_total": 0.03225808313227308,
+            "total": 201.62581229639204,
+            "trades": 135,
+            "turnover_x_initial_one_sided": 32.501002145608055,
+            "turnover_x_initial_two_sided": 65.04057560335097
+          },
+          "engine": {
+            "annualized_volatility": 0.07068313966507174,
+            "assumptions": {
+              "round_trip_cost_rate": "0.0062"
+            },
+            "average_bars_held": 29.074074074074073,
+            "average_loss": -4.519340300135913,
+            "average_reward_risk": 1.6888925228213953,
+            "average_win": 7.632680040984944,
+            "bars_processed": 8779,
+            "best_trade": 8.876084361566372,
+            "cagr": -0.12384514300472904,
+            "calmar": -0.7260445073812425,
+            "costs": {
+              "as_pct_of_initial": 20.162581229639205,
+              "cost_drag_on_return": 0.20162581229639187,
+              "fees": 162.60143900837744,
+              "per_trade": 1.49352453552883,
+              "slippage": 32.52031107334551,
+              "spread": 6.504062214669102,
+              "total": 201.62581229639204
+            },
+            "end": "2023-12-31T23:59:59.999000+00:00",
+            "exit_categories": {
+              "end_of_data": 1,
+              "stop_loss": 45,
+              "strategy_exit": 53,
+              "take_profit": 36
+            },
+            "exit_reasons": {
+              "end_of_data": 1,
+              "portfolio target is flat": 53,
+              "stop_loss": 45,
+              "take_profit": 36
+            },
+            "expectancy_per_trade": -0.9187416805445479,
+            "exposure": 0.4470896457455291,
+            "filled_orders": 270,
+            "final_equity": 875.969873126486,
+            "gross_return": 0.07759568542287787,
+            "initial_capital": 1000.0,
+            "insufficient_sample_for_annualisation": false,
+            "longest_losing_streak": 28,
+            "loss_count": 95,
+            "max_drawdown": -0.17057513932778579,
+            "mean_net_r": -0.1924086976794189,
+            "mean_net_r_95_ci": [
+              -0.39061050950783993,
+              0.01704732532662918
+            ],
+            "monthly_returns": {
+              "2023-01": 0.027631894935068457,
+              "2023-02": 0.0036768602619208224,
+              "2023-03": -0.010663153239751533,
+              "2023-04": -0.008292316176601311,
+              "2023-05": -0.026840414770739396,
+              "2023-06": -0.014434649803553024,
+              "2023-07": -0.047888660520709836,
+              "2023-08": -0.0411274493780982,
+              "2023-09": -0.007360225653675445,
+              "2023-10": 0.013652767929630771,
+              "2023-11": -0.01721504297491161,
+              "2023-12": -0.00029394695055895426
+            },
+            "net_pnl": -124.03012687351396,
+            "net_r_samples": 135,
+            "net_return": -0.124030126873514,
+            "open_positions_at_end": 0,
+            "positions_liquidated_at_end": 1,
+            "profit_factor": 0.7111126411879559,
+            "profit_factor_note": null,
+            "regimes": {
+              "trend:bear": {
+                "costs": 24.84770455953002,
+                "gross_pnl": -5.362893647522296,
+                "net_pnl": -30.210598207052307,
+                "trades": 17,
+                "wins": 4
+              },
+              "trend:bull": {
+                "costs": 108.36178144172263,
+                "gross_pnl": 20.996536292053214,
+                "net_pnl": -87.36524514966948,
+                "trades": 73,
+                "wins": 21
+              },
+              "trend:insufficient_history": {
+                "costs": 17.48269240243792,
+                "gross_pnl": 45.114587337506414,
+                "net_pnl": 27.631894935068487,
+                "trades": 11,
+                "wins": 6
+              },
+              "trend:sideways": {
+                "costs": 50.93363389270139,
+                "gross_pnl": 16.84745544084072,
+                "net_pnl": -34.08617845186067,
+                "trades": 34,
+                "wins": 9
+              },
+              "volatility:insufficient_history": {
+                "costs": 17.48269240243792,
+                "gross_pnl": 45.114587337506414,
+                "net_pnl": 27.631894935068487,
+                "trades": 11,
+                "wins": 6
+              },
+              "volatility:normal_vol": {
+                "costs": 184.14311989395418,
+                "gross_pnl": 32.48109808537165,
+                "net_pnl": -151.66202180858244,
+                "trades": 124,
+                "wins": 34
+              }
+            },
+            "rejected_examples": [],
+            "rejected_signals": 0,
+            "return_from_top3_trades_share": 0.08713930180649691,
+            "return_from_top_trade_share": 0.029072633445607447,
+            "risk_violations": 0,
+            "round_trip_trades": 135,
+            "sharpe": -1.8342890766079298,
+            "sortino": -1.2378255904334503,
+            "start": "2022-12-31T04:00:00+00:00",
+            "strategy": "donchian_breakout",
+            "strategy_version": "1.0.0",
+            "symbol": "BTCUSDT",
+            "timeframe": "1h",
+            "trade_count": 135,
+            "valid_signals": 191,
+            "win_count": 40,
+            "win_rate": 0.2962962962962963,
+            "win_rate_wilson_95": [
+              0.22576908996215708,
+              0.3780960340352616
+            ],
+            "worst_trade": -6.669283636700385,
+            "yearly_returns": {
+              "2023": -0.124030126873514
+            }
+          },
+          "execution": {
+            "entry_price_error_count": 0,
+            "entry_price_errors": [],
+            "latency_checked": 135,
+            "latency_error_count": 0,
+            "latency_errors": [],
+            "liquidated_at_end": 1,
+            "overlap_count": 0,
+            "rejected_signals": 0,
+            "risk_violations": 0,
+            "trades": 135
+          },
+          "independent": {
+            "annualized_volatility": 0.07068313966507174,
+            "bars": 8779,
+            "cagr": -0.12384514300472904,
+            "calmar": -0.7260445073812425,
+            "exposure": 0.4470896457455291,
+            "final_equity": 875.969873126486,
+            "max_drawdown": -0.17057513932778579,
+            "net_pnl": -124.03012687351395,
+            "sharpe": -1.8342890766079298,
+            "sortino": -1.2378255904334503,
+            "span_seconds": 31607999.999,
+            "total_return": -0.124030126873514,
+            "yearly_returns": {
+              "2023": -0.124030126873514
+            }
+          },
+          "metric_comparison": {
+            "matches": true,
+            "mismatches": {}
+          }
+        },
+        "ma_trend": {
+          "accounting": {
+            "concession_error_count": 0,
+            "concession_errors": [],
+            "fee_error_count": 0,
+            "fee_errors": [],
+            "final_equals_initial_plus_net": true,
+            "net_equals_gross_minus_costs": true,
+            "totals": {
+              "fees": 392.57939383677365,
+              "final": 645.0819539464019,
+              "gross_pnl": 131.88044979096273,
+              "initial": 1000.0,
+              "net_pnl": -354.9180460535982,
+              "slippage": 78.51591833982272,
+              "spread": 15.703183667964543,
+              "total_costs": 486.7984958445609
+            }
+          },
+          "behavior": {
+            "average_bars_held": 11.646596858638743,
+            "avg_capital_fraction": 0.25016089786827783,
+            "avg_risk_fraction": 0.005003217957365556,
+            "exit_reasons": {
+              "end_of_data": {
+                "gross_pnl": -0.9635144008186692,
+                "net_pnl": -1.9628470020875073,
+                "trades": 1,
+                "win_rate": 0.0,
+                "wins": 0
+              },
+              "portfolio target is flat": {
+                "gross_pnl": -5.149601425308021,
+                "net_pnl": -359.3734282971037,
+                "trades": 283,
+                "win_rate": 0.1625441696113074,
+                "wins": 46
+              },
+              "stop_loss": {
+                "gross_pnl": -233.23126245253619,
+                "net_pnl": -307.00034417417635,
+                "trades": 55,
+                "win_rate": 0.0,
+                "wins": 0
+              },
+              "take_profit": {
+                "gross_pnl": 371.22482806962574,
+                "net_pnl": 313.41857341976913,
+                "trades": 43,
+                "win_rate": 1.0,
+                "wins": 43
+              }
+            },
+            "longest_losing_streak": 19,
+            "longest_winning_streak": 4,
+            "loss_count": 293,
+            "mae_r_p50": 0.3888284702301252,
+            "mae_r_p75": 0.6300769318510383,
+            "max_bars_held": 47,
+            "max_risk_fraction": 0.005022326183367973,
+            "mean_mae_r": 0.5125827612479007,
+            "mean_mfe_r": 0.7202679287878875,
+            "median_bars_held": 9.0,
+            "mfe_r_p50": 0.35729929147691897,
+            "mfe_r_p75": 1.06723845151543,
+            "mfe_r_p90": 2.0484022063225638,
+            "p90_bars_held": 25.0,
+            "return_from_top3_trades_share": 0.06886179201126913,
+            "return_from_top_trade_share": 0.023117328503463236,
+            "trades": 382,
+            "win_count": 89,
+            "win_rate": 0.23298429319371727
+          },
+          "cost_decomposition": {
+            "as_pct_of_initial": 0.48679849584456086,
+            "average_entry_notional": 205.48965469492967,
+            "cost_drag_pct_initial_per_year": 0.4860222795795474,
+            "cost_pct_of_gross_loss": 0.6686324553083979,
+            "cost_pct_of_gross_profit": 1.304624941030576,
+            "entry_notional": 78497.04809346313,
+            "fees": 392.57939383677365,
+            "fees_pct_of_total": 0.8064515342342549,
+            "friction_bp_of_notional": 62.01487924296852,
+            "gross_edge_bp_of_notional": 16.800689069726317,
+            "gross_per_trade": 0.34523677955749404,
+            "net_per_trade": -0.9291048326010424,
+            "per_trade": 1.2743416121585363,
+            "slippage": 78.51591833982272,
+            "slippage_pct_of_total": 0.16129038813812102,
+            "spread": 15.703183667964543,
+            "spread_pct_of_total": 0.032258077627624206,
+            "total": 486.7984958445609,
+            "trades": 382,
+            "turnover_x_initial_one_sided": 78.49704809346314,
+            "turnover_x_initial_two_sided": 157.03175753470947
+          },
+          "engine": {
+            "annualized_volatility": 0.08172604678174171,
+            "assumptions": {
+              "round_trip_cost_rate": "0.0062"
+            },
+            "average_bars_held": 11.646596858638743,
+            "average_loss": -2.4848155369549825,
+            "average_reward_risk": 1.6872498189610037,
+            "average_win": 4.192504564878783,
+            "bars_processed": 8779,
+            "best_trade": 8.625835969792911,
+            "cagr": -0.3544669709452607,
+            "calmar": -0.9713005748523285,
+            "costs": {
+              "as_pct_of_initial": 48.679849584456086,
+              "cost_drag_on_return": 0.4867984958445608,
+              "fees": 392.57939383677365,
+              "per_trade": 1.2743416121585363,
+              "slippage": 78.51591833982272,
+              "spread": 15.703183667964543,
+              "total": 486.7984958445609
+            },
+            "end": "2023-12-31T23:59:59.999000+00:00",
+            "exit_categories": {
+              "end_of_data": 1,
+              "stop_loss": 55,
+              "strategy_exit": 283,
+              "take_profit": 43
+            },
+            "exit_reasons": {
+              "end_of_data": 1,
+              "portfolio target is flat": 283,
+              "stop_loss": 55,
+              "take_profit": 43
+            },
+            "expectancy_per_trade": -0.9291048326010424,
+            "exposure": 0.5067775373049322,
+            "filled_orders": 764,
+            "final_equity": 645.0819539464019,
+            "gross_return": 0.1318804497909627,
+            "initial_capital": 1000.0,
+            "insufficient_sample_for_annualisation": false,
+            "longest_losing_streak": 19,
+            "loss_count": 293,
+            "max_drawdown": -0.3649405550893986,
+            "mean_net_r": -0.2276843700858438,
+            "mean_net_r_95_ci": [
+              -0.31264778731755904,
+              -0.1424989918508205
+            ],
+            "monthly_returns": {
+              "2023-01": -0.01894155972621081,
+              "2023-02": -0.04019901515643276,
+              "2023-03": -0.0441255294680899,
+              "2023-04": -0.023698832917248724,
+              "2023-05": -0.015369771285566936,
+              "2023-06": -0.04794733683144503,
+              "2023-07": -0.04982412951045967,
+              "2023-08": -0.050121977759080116,
+              "2023-09": -0.043964037538429035,
+              "2023-10": -0.0230525871830497,
+              "2023-11": -0.040427772733353406,
+              "2023-12": -0.03188913923811021
+            },
+            "net_pnl": -354.9180460535982,
+            "net_r_samples": 382,
+            "net_return": -0.3549180460535981,
+            "open_positions_at_end": 0,
+            "positions_liquidated_at_end": 1,
+            "profit_factor": 0.5125093306741615,
+            "profit_factor_note": null,
+            "regimes": {
+              "trend:bear": {
+                "costs": 67.051322366163,
+                "gross_pnl": 0.9296024608445312,
+                "net_pnl": -66.12171990531847,
+                "trades": 54,
+                "wins": 8
+              },
+              "trend:bull": {
+                "costs": 242.07060297915083,
+                "gross_pnl": 64.60111214406838,
+                "net_pnl": -177.46949083508244,
+                "trades": 197,
+                "wins": 49
+              },
+              "trend:insufficient_history": {
+                "costs": 58.61582792372783,
+                "gross_pnl": 37.66051119764186,
+                "net_pnl": -20.955316726085954,
+                "trades": 38,
+                "wins": 12
+              },
+              "trend:sideways": {
+                "costs": 119.06074257551913,
+                "gross_pnl": 28.68922398840794,
+                "net_pnl": -90.37151858711125,
+                "trades": 93,
+                "wins": 20
+              },
+              "volatility:insufficient_history": {
+                "costs": 58.61582792372783,
+                "gross_pnl": 37.66051119764186,
+                "net_pnl": -20.955316726085954,
+                "trades": 38,
+                "wins": 12
+              },
+              "volatility:normal_vol": {
+                "costs": 428.1826679208331,
+                "gross_pnl": 94.21993859332078,
+                "net_pnl": -333.9627293275124,
+                "trades": 344,
+                "wins": 77
+              }
+            },
+            "rejected_examples": [],
+            "rejected_signals": 0,
+            "return_from_top3_trades_share": 0.06886179201126913,
+            "return_from_top_trade_share": 0.023117328503463236,
+            "risk_violations": 0,
+            "round_trip_trades": 382,
+            "sharpe": -5.31200060626742,
+            "sortino": -4.037492422410962,
+            "start": "2022-12-31T04:00:00+00:00",
+            "strategy": "ma_trend",
+            "strategy_version": "1.0.0",
+            "symbol": "BTCUSDT",
+            "timeframe": "1h",
+            "trade_count": 382,
+            "valid_signals": 673,
+            "win_count": 89,
+            "win_rate": 0.23298429319371727,
+            "win_rate_wilson_95": [
+              0.19337810530750363,
+              0.27790752071104907
+            ],
+            "worst_trade": -6.481252813115255,
+            "yearly_returns": {
+              "2023": -0.3549180460535981
+            }
+          },
+          "execution": {
+            "entry_price_error_count": 0,
+            "entry_price_errors": [],
+            "latency_checked": 382,
+            "latency_error_count": 0,
+            "latency_errors": [],
+            "liquidated_at_end": 1,
+            "overlap_count": 0,
+            "rejected_signals": 0,
+            "risk_violations": 0,
+            "trades": 382
+          },
+          "independent": {
+            "annualized_volatility": 0.08172604678174171,
+            "bars": 8779,
+            "cagr": -0.3544669709452607,
+            "calmar": -0.9713005748523285,
+            "exposure": 0.5067775373049322,
+            "final_equity": 645.0819539464019,
+            "max_drawdown": -0.3649405550893986,
+            "net_pnl": -354.9180460535981,
+            "sharpe": -5.31200060626742,
+            "sortino": -4.037492422410962,
+            "span_seconds": 31607999.999,
+            "total_return": -0.3549180460535981,
+            "yearly_returns": {
+              "2023": -0.3549180460535981
+            }
+          },
+          "metric_comparison": {
+            "matches": true,
+            "mismatches": {}
+          }
+        },
+        "mean_reversion": {
+          "accounting": {
+            "concession_error_count": 0,
+            "concession_errors": [],
+            "fee_error_count": 0,
+            "fee_errors": [],
+            "final_equals_initial_plus_net": true,
+            "net_equals_gross_minus_costs": true,
+            "totals": {
+              "fees": 112.19603655017723,
+              "final": 1009.3158568198389,
+              "gross_pnl": 148.4389955814057,
+              "initial": 1000.0,
+              "net_pnl": 9.315856819838935,
+              "slippage": 22.439251842824607,
+              "spread": 4.487850368564922,
+              "total_costs": 139.12313876156676
+            }
+          },
+          "behavior": {
+            "average_bars_held": 44.7752808988764,
+            "avg_capital_fraction": 0.250050860297894,
+            "avg_risk_fraction": 0.005001017205957879,
+            "exit_reasons": {
+              "end_of_data": {
+                "gross_pnl": 3.150525489249943,
+                "net_pnl": 1.5797091898327056,
+                "trades": 1,
+                "win_rate": 1.0,
+                "wins": 1
+              },
+              "portfolio target is flat": {
+                "gross_pnl": 173.02986773938707,
+                "net_pnl": 130.47220994016314,
+                "trades": 27,
+                "win_rate": 1.0,
+                "wins": 27
+              },
+              "stop_loss": {
+                "gross_pnl": -210.4079490310285,
+                "net_pnl": -276.95820914084624,
+                "trades": 43,
+                "win_rate": 0.0,
+                "wins": 0
+              },
+              "take_profit": {
+                "gross_pnl": 182.6665513837972,
+                "net_pnl": 154.22214683068935,
+                "trades": 18,
+                "win_rate": 1.0,
+                "wins": 18
+              }
+            },
+            "longest_losing_streak": 5,
+            "longest_winning_streak": 5,
+            "loss_count": 43,
+            "mae_r_p50": 0.9167937043504832,
+            "mae_r_p75": 1.2413259483279635,
+            "max_bars_held": 230,
+            "max_risk_fraction": 0.005018154111978251,
+            "mean_mae_r": 0.929546301933359,
+            "mean_mfe_r": 1.2224333055004177,
+            "median_bars_held": 21.0,
+            "mfe_r_p50": 1.2654031533304115,
+            "mfe_r_p75": 1.8340739983783951,
+            "mfe_r_p90": 2.19912147103814,
+            "p90_bars_held": 119.20000000000002,
+            "return_from_top3_trades_share": 0.09128908022572524,
+            "return_from_top_trade_share": 0.030514325165450953,
+            "trades": 89,
+            "win_count": 46,
+            "win_rate": 0.5168539325842697
+          },
+          "cost_decomposition": {
+            "as_pct_of_initial": 0.13912313876156676,
+            "average_entry_notional": 251.4432737455105,
+            "cost_drag_pct_initial_per_year": 0.13890130232602252,
+            "cost_pct_of_gross_loss": 0.5023253840106112,
+            "cost_pct_of_gross_profit": 0.4859788409218771,
+            "entry_notional": 22378.451363350436,
+            "fees": 112.19603655017723,
+            "fees_pct_of_total": 0.8064513031327019,
+            "friction_bp_of_notional": 62.16834958893137,
+            "gross_edge_bp_of_notional": 66.3312188905559,
+            "gross_per_trade": 1.6678538829371425,
+            "net_per_trade": 0.10467254853751612,
+            "per_trade": 1.5631813343996266,
+            "slippage": 22.439251842824607,
+            "slippage_pct_of_total": 0.16129058072274838,
+            "spread": 4.487850368564922,
+            "spread_pct_of_total": 0.032258116144549674,
+            "total": 139.12313876156676,
+            "trades": 89,
+            "turnover_x_initial_one_sided": 22.378451363350436,
+            "turnover_x_initial_two_sided": 44.87841462007089
+          },
+          "engine": {
+            "annualized_volatility": 0.060982324870883294,
+            "assumptions": {
+              "round_trip_cost_rate": "0.0062"
+            },
+            "average_bars_held": 44.7752808988764,
+            "average_loss": -6.440888584670843,
+            "average_reward_risk": 0.9662252619656104,
+            "average_win": 6.223349260014895,
+            "bars_processed": 8779,
+            "best_trade": 8.735459935160101,
+            "cagr": 0.009300933511999787,
+            "calmar": 0.13976887077028113,
+            "costs": {
+              "as_pct_of_initial": 13.912313876156675,
+              "cost_drag_on_return": 0.1391231387615668,
+              "fees": 112.19603655017723,
+              "per_trade": 1.5631813343996266,
+              "slippage": 22.439251842824607,
+              "spread": 4.487850368564922,
+              "total": 139.12313876156676
+            },
+            "end": "2023-12-31T23:59:59.999000+00:00",
+            "exit_categories": {
+              "end_of_data": 1,
+              "stop_loss": 43,
+              "strategy_exit": 27,
+              "take_profit": 18
+            },
+            "exit_reasons": {
+              "end_of_data": 1,
+              "portfolio target is flat": 27,
+              "stop_loss": 43,
+              "take_profit": 18
+            },
+            "expectancy_per_trade": 0.10467254853751612,
+            "exposure": 0.45392413714546076,
+            "filled_orders": 178,
+            "final_equity": 1009.3158568198389,
+            "gross_return": 0.1484389955814056,
+            "initial_capital": 1000.0,
+            "insufficient_sample_for_annualisation": false,
+            "longest_losing_streak": 5,
+            "loss_count": 43,
+            "max_drawdown": -0.0665451002125248,
+            "mean_net_r": 0.025051755770731102,
+            "mean_net_r_95_ci": [
+              -0.24103547904306172,
+              0.2802172840364841
+            ],
+            "monthly_returns": {
+              "2023-01": 0.022393088972297193,
+              "2023-02": -0.008772001527021511,
+              "2023-03": 0.011903890833877773,
+              "2023-04": -0.0036491130046502063,
+              "2023-05": -0.013207397432118628,
+              "2023-06": -0.014778045474267199,
+              "2023-07": -0.0003191911419626603,
+              "2023-08": -0.019922616744583843,
+              "2023-09": 0.008500567963945604,
+              "2023-10": 0.007775082279292356,
+              "2023-11": 0.017196100422638416,
+              "2023-12": 0.003131607380191248
+            },
+            "net_pnl": 9.315856819838935,
+            "net_r_samples": 89,
+            "net_return": 0.00931585681983882,
+            "open_positions_at_end": 0,
+            "positions_liquidated_at_end": 1,
+            "profit_factor": 1.0336363267539088,
+            "profit_factor_note": null,
+            "regimes": {
+              "trend:bear": {
+                "costs": 32.230443779907645,
+                "gross_pnl": 6.828485257261879,
+                "net_pnl": -25.401958522645778,
+                "trades": 21,
+                "wins": 9
+              },
+              "trend:bull": {
+                "costs": 70.73246442752261,
+                "gross_pnl": 125.64094080112028,
+                "net_pnl": 54.908476373597644,
+                "trades": 45,
+                "wins": 27
+              },
+              "trend:insufficient_history": {
+                "costs": 4.782308502117592,
+                "gross_pnl": 30.711411128094507,
+                "net_pnl": 25.929102625976917,
+                "trades": 3,
+                "wins": 3
+              },
+              "trend:sideways": {
+                "costs": 31.37792205201887,
+                "gross_pnl": -14.741841605070984,
+                "net_pnl": -46.11976365708987,
+                "trades": 20,
+                "wins": 7
+              },
+              "volatility:insufficient_history": {
+                "costs": 4.782308502117592,
+                "gross_pnl": 30.711411128094507,
+                "net_pnl": 25.929102625976917,
+                "trades": 3,
+                "wins": 3
+              },
+              "volatility:normal_vol": {
+                "costs": 134.34083025944915,
+                "gross_pnl": 117.72758445331121,
+                "net_pnl": -16.61324580613799,
+                "trades": 86,
+                "wins": 43
+              }
+            },
+            "rejected_examples": [],
+            "rejected_signals": 0,
+            "return_from_top3_trades_share": 0.09128908022572524,
+            "return_from_top_trade_share": 0.030514325165450953,
+            "risk_violations": 0,
+            "round_trip_trades": 89,
+            "sharpe": 0.18223744640575115,
+            "sortino": 0.12193119005606867,
+            "start": "2022-12-31T04:00:00+00:00",
+            "strategy": "mean_reversion",
+            "strategy_version": "1.0.0",
+            "symbol": "BTCUSDT",
+            "timeframe": "1h",
+            "trade_count": 89,
+            "valid_signals": 120,
+            "win_count": 46,
+            "win_rate": 0.5168539325842697,
+            "win_rate_wilson_95": [
+              0.4145040372503965,
+              0.6178090637732825
+            ],
+            "worst_trade": -6.6112637706353015,
+            "yearly_returns": {
+              "2023": 0.00931585681983882
+            }
+          },
+          "execution": {
+            "entry_price_error_count": 0,
+            "entry_price_errors": [],
+            "latency_checked": 89,
+            "latency_error_count": 0,
+            "latency_errors": [],
+            "liquidated_at_end": 1,
+            "overlap_count": 0,
+            "rejected_signals": 0,
+            "risk_violations": 0,
+            "trades": 89
+          },
+          "independent": {
+            "annualized_volatility": 0.060982324870883294,
+            "bars": 8779,
+            "cagr": 0.009300933511999787,
+            "calmar": 0.13976887077028113,
+            "exposure": 0.45392413714546076,
+            "final_equity": 1009.3158568198389,
+            "max_drawdown": -0.0665451002125248,
+            "net_pnl": 9.315856819838928,
+            "sharpe": 0.18223744640575115,
+            "sortino": 0.12193119005606867,
+            "span_seconds": 31607999.999,
+            "total_return": 0.00931585681983882,
+            "yearly_returns": {
+              "2023": 0.00931585681983882
+            }
+          },
+          "metric_comparison": {
+            "matches": true,
+            "mismatches": {}
+          }
+        }
+      }
+    }
+  },
+  "source": "40170187-3205-4609-819e-4b02ad467a7c",
+  "stage": "3AI",
+  "symbol": "BTCUSDT",
+  "timeframe": "1h"
+}
