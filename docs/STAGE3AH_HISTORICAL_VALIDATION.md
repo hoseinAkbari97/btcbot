@@ -14,9 +14,9 @@
 
 All three DEMO strategies lost money after realistic costs on the untouched
 2024 H1 test split, and all three lost over the full 2021-01-01 → 2024-07-01
-authorized development interval. The only positive period for any strategy was
-mean reversion in validation (+0.93% net), and its mean net R confidence
-interval includes zero, so it is not evidence of an edge.
+authorized development interval. The only positive evaluation split for any
+strategy was mean reversion in validation (+0.93% net), and its mean net R
+confidence interval includes zero, so it is not evidence of an edge.
 
 The loss is driven by cost, not by a gross-signal collapse. On the full
 interval the strategies' gross returns were roughly flat (+4.1%, −5.0%, +2.5%),
