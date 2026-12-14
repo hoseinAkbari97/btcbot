@@ -21,20 +21,27 @@ from __future__ import annotations
 
 import hashlib
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any
 
 from app.schemas.market_data import CandleData, Timeframe
 from app.services.backtest.baselines import BuyAndHoldStrategy
 from app.services.backtest.costs import BacktestCosts
-from app.services.backtest.engine import BacktestEngine, BacktestRun, RunMode, Signal
+from app.services.backtest.engine import (
+    BacktestEngine,
+    BacktestRun,
+    RunMode,
+    Signal,
+    StrategyContext,
+)
 from app.services.backtest.metrics import compute_metrics
 from app.services.backtest.risk import RiskEngine, RiskLimits
 from app.services.research.statistics import bootstrap_mean
-from app.services.strategy.adapter import prepare_strategy
+from app.services.strategy.adapter import PreparedStrategy, prepare_strategy
 from app.services.strategy.capabilities import StrategyEnvironment
 from app.services.strategy.construction import (
     ExposureConstructorConfig,
@@ -334,7 +341,7 @@ def _prepared_logic(
     strategy_name: str,
     candles: Sequence[CandleData],
     parameters: dict[str, Any] | None = None,
-):
+) -> PreparedStrategy:
     impl = PRODUCTION_STRATEGIES[strategy_name]
     environment = StrategyEnvironment(
         symbol="BTCUSDT",
@@ -376,7 +383,7 @@ def run_production_strategy(
     prepared = _prepared_logic(strategy_name, candles, parameters)
     counters = {"actionable_signals": 0}
 
-    def counted(context) -> Signal:  # noqa: ANN001 - engine contract
+    def counted(context: StrategyContext) -> Signal:
         signal = prepared.logic(context)
         if signal.kind != "hold":
             counters["actionable_signals"] += 1
@@ -602,6 +609,7 @@ def summarize_run(
 
     avg_bars = sum(t.bars_held for t in trades) / len(trades) if trades else None
     actionable = counters.get("actionable_signals", 0) if counters is not None else None
+    end_of_data_exits = exit_reasons.get("end_of_data", 0)
 
     return {
         "strategy": run.strategy_name,
@@ -668,8 +676,18 @@ def summarize_run(
         "valid_signals": actionable,
         "rejected_signals": len(run.rejected_signals),
         "rejected_examples": run.rejected_signals[:10],
-        "filled_orders": len(trades),
-        "open_positions_at_end": exit_reasons.get("end_of_data", 0),
+        # A trade is a round trip: one entry fill and one exit fill. Reporting
+        # the trade count as "orders" would halve the real order count, so the
+        # two are kept separate.
+        "filled_orders": len(trades) * 2,
+        "round_trip_trades": len(trades),
+        # The engine never leaves a position unaccounted for: anything still
+        # open at the last bar is liquidated at that bar's close and recorded
+        # with ``end_of_data``. So the number still open after the run is zero,
+        # while the number *carried into* the final bar and force-closed is the
+        # end_of_data count. Both are reported to keep that distinction visible.
+        "open_positions_at_end": 0,
+        "positions_liquidated_at_end": end_of_data_exits,
         "risk_violations": len(run.risk_violations),
         "monthly_returns": metrics.monthly_returns,
         "yearly_returns": metrics.yearly_returns,
@@ -677,7 +695,7 @@ def summarize_run(
     }
 
 
-def daily_equity_series(run: BacktestRun) -> dict[str, list[float | str]]:
+def daily_equity_series(run: BacktestRun) -> dict[str, Any]:
     """Equity and fractional drawdown sampled at UTC day close, for charts."""
     times: list[str] = []
     equity: list[float] = []
@@ -813,12 +831,12 @@ __all__ = [
     "COST_SCENARIOS",
     "DEFAULT_PERIODS",
     "DEMO_STRATEGY_PARAMETERS",
-    "ExecutionAssumptions",
-    "EvaluationPeriod",
     "PRODUCTION_STRATEGIES",
-    "RegimeConfig",
     "STRATEGY_SOURCE_FILES",
     "STRATEGY_WARMUP_BARS",
+    "EvaluationPeriod",
+    "ExecutionAssumptions",
+    "RegimeConfig",
     "buy_and_hold_return",
     "cash_summary",
     "daily_equity_series",

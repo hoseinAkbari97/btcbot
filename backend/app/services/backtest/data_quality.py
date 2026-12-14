@@ -25,10 +25,11 @@ Severity is explicit:
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Any, Sequence
+from typing import Any
 
 from app.schemas.market_data import CandleData, Timeframe
 
@@ -184,7 +185,11 @@ def validate_candles(
 
     report = DataQualityReport(
         symbol=symbol or (candles[0].symbol if candles else ""),
-        timeframe=(timeframe or candles[0].timeframe).value if candles else (timeframe.value if timeframe else ""),
+        timeframe=(
+            (timeframe or candles[0].timeframe).value
+            if candles
+            else (timeframe.value if timeframe else "")
+        ),
         bars=len(candles),
         first_open=first_open,
         last_close=last_close,
@@ -210,7 +215,6 @@ def validate_candles(
     seen: set[datetime] = set()
     previous_open: datetime | None = None
     total_missing = 0
-    in_series_gap_examples: list[str] = []
 
     for index, candle in enumerate(candles):
         open_time = candle.open_time

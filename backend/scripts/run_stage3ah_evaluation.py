@@ -28,8 +28,10 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import json
 import math
+import platform
 import sys
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -43,6 +45,7 @@ from sqlalchemy import text
 from app.core.database import SessionFactory
 from app.schemas.market_data import Timeframe
 from app.services.backtest.data_quality import validate_candles
+from app.services.backtest.engine import BacktestRun
 from app.services.backtest.evaluation import (
     COST_SCENARIOS,
     DEFAULT_PERIODS,
@@ -58,6 +61,7 @@ from app.services.backtest.evaluation import (
     rolling_windows,
     run_buy_and_hold,
     run_production_strategy,
+    slice_period,
     strategy_snapshot,
     summarize_run,
 )
@@ -76,6 +80,21 @@ DEFAULT_START = datetime(2021, 1, 1, tzinfo=UTC)
 DEFAULT_END = datetime(2024, 7, 1, tzinfo=UTC)
 MAX_CANDLES = 40_000
 COMPETITION_BOTS = ("comp_donchian", "comp_ma_trend", "comp_mean_reversion")
+HARNESS_SOURCE_FILES = (
+    "backend/app/services/backtest/data_quality.py",
+    "backend/app/services/backtest/evaluation.py",
+    "backend/app/services/backtest/engine.py",
+    "backend/app/services/backtest/costs.py",
+    "backend/app/services/backtest/risk.py",
+    "backend/app/services/backtest/metrics.py",
+    "backend/app/services/backtest/baselines.py",
+    "backend/app/services/outcome_contract.py",
+    "backend/scripts/run_stage3ah_evaluation.py",
+)
+HARNESS_SOURCE_HASHES = {
+    path: hashlib.sha256((Path(__file__).resolve().parents[2] / path).read_bytes()).hexdigest()
+    for path in HARNESS_SOURCE_FILES
+}
 
 
 def _jsonable(value: Any) -> Any:
@@ -85,18 +104,12 @@ def _jsonable(value: Any) -> Any:
         return value.isoformat()
     if isinstance(value, dict):
         return {str(key): _jsonable(item) for key, item in value.items()}
-    if isinstance(value, (list, tuple)):
+    if isinstance(value, list | tuple):
         return [_jsonable(item) for item in value]
     return value
 
 
-def _compact(summary: dict[str, Any]) -> dict[str, Any]:
-    """Drop the bulky series and examples from a summary for the committed copy."""
-    drop = {"monthly_returns", "yearly_returns", "rejected_examples"}
-    return {key: value for key, value in summary.items() if key not in drop}
-
-
-def _assert_no_pre_period_entries(run, period: EvaluationPeriod) -> None:
+def _assert_no_pre_period_entries(run: BacktestRun, period: EvaluationPeriod) -> None:
     offenders = [t for t in run.trades if t.entry_time < period.start]
     if offenders:
         first = offenders[0]
@@ -148,6 +161,9 @@ def _demo_consistency(
     """Compare the frozen harness assumptions with the live DEMO configuration."""
     differences: list[str] = []
     observed: dict[str, Any] = {}
+    for bot_id in COMPETITION_BOTS:
+        if bot_id not in configs:
+            differences.append(f"{bot_id}: not present in trading_bot_instances")
     for bot_id, config in configs.items():
         observed[bot_id] = config
         expected_params = DEMO_STRATEGY_PARAMETERS.get(config["strategy_name"])
@@ -219,6 +235,15 @@ def _demo_consistency(
 async def collect(args: argparse.Namespace) -> dict[str, Any]:
     enforce_development_interval(requested_start=args.start, requested_end=args.end)
     async with SessionFactory() as session:
+        source_row = (
+            await session.execute(
+                text(
+                    "select id, name, provider_type, enabled, metadata_json "
+                    "from data_sources where id = :id"
+                ),
+                {"id": args.source},
+            )
+        ).mappings().first()
         selection = await load_experiment_selection(
             session,
             symbol=args.symbol,
@@ -229,6 +254,8 @@ async def collect(args: argparse.Namespace) -> dict[str, Any]:
             source_id=args.source,
             warmup_bars=0,
         )
+    if source_row is None:
+        raise SystemExit(f"data source {args.source} is not present in PostgreSQL")
     candles = selection.as_list()
     quality = validate_candles(
         candles,
@@ -245,6 +272,11 @@ async def collect(args: argparse.Namespace) -> dict[str, Any]:
         "stage": "3AH",
         "generated_at": datetime.now(UTC).isoformat(),
         "git_commit": current_git_commit(),
+        "runtime": {
+            "python": platform.python_version(),
+            "platform": platform.platform(),
+        },
+        "harness_sources": dict(sorted(HARNESS_SOURCE_HASHES.items())),
         "data_policy": {
             **DEFAULT_DATA_ACCESS_POLICY.as_dict(),
             "enforced": True,
@@ -253,6 +285,14 @@ async def collect(args: argparse.Namespace) -> dict[str, Any]:
             "symbol": args.symbol,
             "timeframe": "1h",
             "source_id": args.source,
+            "source": {
+                "name": source_row["name"],
+                "provider_type": source_row["provider_type"],
+                "enabled": source_row["enabled"],
+                "metadata": json.loads(source_row["metadata_json"])
+                if isinstance(source_row["metadata_json"], str)
+                else source_row["metadata_json"],
+            },
             "requested_start": args.start.isoformat(),
             "requested_end": args.end.isoformat(),
             "candles": len(candles),
@@ -263,6 +303,25 @@ async def collect(args: argparse.Namespace) -> dict[str, Any]:
             "quality": quality.as_dict(),
         },
         "assumptions": assumptions.snapshots(),
+        "statistics": {
+            "bootstrap_resamples": 2000,
+            "bootstrap_seed": 20240101,
+            "confidence": 0.95,
+            "sharpe": (
+                "per-bar equity returns, risk-free rate 0, annualised by sqrt(8760) "
+                "for 1h bars when the sample spans at least 30 days; unannualised "
+                "otherwise"
+            ),
+            "sortino": (
+                "same per-bar returns and annualisation as Sharpe; downside "
+                "deviation is the root-mean-square of negative per-bar returns"
+            ),
+            "drawdown": (
+                "running-peak equity drawdown at each 1h bar close, reported as "
+                "the worst fraction"
+            ),
+            "exposure": "share of 1h bars whose close was marked with an open position",
+        },
         "strategies": snapshots,
         "warmup_bars": STRATEGY_WARMUP_BARS,
         "periods": {},
@@ -286,7 +345,7 @@ async def collect(args: argparse.Namespace) -> dict[str, Any]:
                 summary["regimes"] = regime_attribution(run, window)
             entry["strategies"][name] = summary
         benchmark = run_buy_and_hold(
-            window, assumptions, allocation_fraction=Decimal("1")
+            slice_period(candles, period), assumptions, allocation_fraction=Decimal("1")
         )
         _assert_no_pre_period_entries(benchmark, period)
         entry["benchmarks"] = {
@@ -320,7 +379,9 @@ async def collect(args: argparse.Namespace) -> dict[str, Any]:
                 run, assumptions=scenario_assumptions, counters=counters
             )
         benchmark = run_buy_and_hold(
-            full_window, scenario_assumptions, allocation_fraction=Decimal("1")
+            slice_period(candles, full_period),
+            scenario_assumptions,
+            allocation_fraction=Decimal("1"),
         )
         scenario_result["benchmarks"] = {
             "buy_and_hold": summarize_run(benchmark, assumptions=scenario_assumptions)
@@ -348,7 +409,9 @@ async def collect(args: argparse.Namespace) -> dict[str, Any]:
                 )
             }
         benchmark = run_buy_and_hold(
-            window, assumptions, allocation_fraction=Decimal("1")
+            slice_period(candles, period),
+            assumptions,
+            allocation_fraction=Decimal("1"),
         )
         _assert_no_pre_period_entries(benchmark, period)
         window_result["buy_and_hold"] = {
@@ -450,14 +513,14 @@ def render_svg(result: dict[str, Any], path: Path) -> None:
     ]
 
     # Grid + axes
-    for value in (100, 200, 500, 1000, 2000, 5000):
-        yy = y_equity(value)
+    for grid_value in (100, 200, 500, 1000, 2000, 5000):
+        yy = y_equity(grid_value)
         parts.append(
             f'<line x1="{left}" y1="{yy:.1f}" x2="{width-right}" y2="{yy:.1f}" '
             'stroke="#e5e5e5" stroke-width="1"/>'
         )
         parts.append(
-            f'<text x="{left-8}" y="{yy+4:.1f}" text-anchor="end" fill="#666">{value}</text>'
+            f'<text x="{left-8}" y="{yy+4:.1f}" text-anchor="end" fill="#666">{grid_value}</text>'
         )
     for fraction in (0.0, -0.25, -0.50, -0.75, -1.0):
         yy = y_drawdown(fraction)
@@ -578,7 +641,7 @@ def main(argv: list[str] | None = None) -> int:
 
 def _compact_result(result: dict[str, Any]) -> dict[str, Any]:
     """The committed copy: no per-bar series, everything else intact."""
-    compact = json.loads(json.dumps(_jsonable(result)))
+    compact: dict[str, Any] = json.loads(json.dumps(_jsonable(result)))
     for period in compact["periods"].values():
         for summary in period["strategies"].values():
             summary.pop("equity_curve", None)
