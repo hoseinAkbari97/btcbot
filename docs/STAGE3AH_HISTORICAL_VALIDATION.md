@@ -631,8 +631,9 @@ equity and drawdown series used by the chart.
 | --- | --- |
 | Harness commit | `3e097f1` — `feat(backtest): harden stage 3AH historical evaluation harness` |
 | `git_commit` recorded in artifacts | `3e097f11124f6ec916b57dce61f02df8aa3c1ab9` |
+| Results and report commit | `9937b80` — `docs(research): publish stage 3AH historical validation results` |
 | Branch | `main` |
-| Push status | pushed to `origin/main` (see handoff for the artifact/docs commit hash) |
+| Push status | pushed to `origin/main` |
 
 ---
 
