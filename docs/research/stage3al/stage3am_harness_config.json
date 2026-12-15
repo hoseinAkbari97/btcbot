@@ -1,0 +1,143 @@
+{
+  "stage": "3AM",
+  "version": "1.0.0",
+  "status": "frozen_harness_spec",
+  "purpose": "Audit/freeze evaluation harness for btcusdt_4h_donchian_55_20_trend_v1. No historical performance evaluation was performed in Stage 3AM.",
+  "decision_scope": "READY FOR DEVELOPMENT/VALIDATION EVALUATION ONLY.",
+  "candidate": {
+    "id": "btcusdt_4h_donchian_55_20_trend_v1",
+    "spec_version": "1.0.0",
+    "amendment_version": "1.0.1",
+    "implementation_module": "backend/app/services/backtest/stage3al/btcusdt_4h_donchian_55_20.py",
+    "frozen_implementation_commits": ["6df5c79", "8e78904"],
+    "production_registered": false,
+    "leverage": false,
+    "shorting": false,
+    "futures": false
+  },
+  "dataset": {
+    "path": "backend/data/datasets/BTCUSDT-4h-20210101-20260901.json",
+    "sha256": "35455c60128b536cfb44bdad0228655659aee0a916deda4f0a3eb30ccc24d0aa",
+    "content_fingerprint": "eceb7971a62d7101",
+    "frozen_bars": 12414,
+    "symbol": "BTCUSDT",
+    "timeframe": "4h"
+  },
+  "splits": {
+    "development": {
+      "start": "2021-01-01T00:00:00Z",
+      "end_exclusive": "2023-01-01T00:00:00Z",
+      "authorized_for_evaluation": true
+    },
+    "validation": {
+      "start": "2023-01-01T00:00:00Z",
+      "end_exclusive": "2024-01-01T00:00:00Z",
+      "authorized_for_evaluation": true
+    },
+    "quarantine_2024h1_stage3ah_test": {
+      "start": "2024-01-01T00:00:00Z",
+      "end_exclusive": "2024-07-01T00:00:00Z",
+      "authorized_for_evaluation": false,
+      "reason": "Previously used as the Stage 3AH test period"
+    },
+    "test_untouched": {
+      "start": "2024-07-01T00:00:00Z",
+      "end_exclusive": "2026-09-01T00:00:00Z",
+      "authorized_for_evaluation": false,
+      "reason": "Final untouched period; no authorization mechanism exists in this harness version"
+    }
+  },
+  "evaluation_policy": {
+    "default_authorized_periods": ["development", "validation"],
+    "forbidden_periods": ["quarantine_2024h1_stage3ah_test", "test_untouched"],
+    "test_period_access_implemented": false,
+    "test_period_access_requires_future_versioned_authorization": true,
+    "reject_any_range_overlapping_untouched_test": true,
+    "reject_quarantine_period": true,
+    "historical_evaluation_performed_in_stage_3am": false,
+    "no_performance_evaluation_in_stage_3am": true,
+    "synthetic_fixtures_only_in_stage_3am": true,
+    "parameter_search_or_optimization": false
+  },
+  "cost_scenarios_bp_per_side": {
+    "optimistic": {
+      "fee": 13,
+      "half_spread": 2,
+      "slippage": 2,
+      "impact": 0,
+      "total_per_side": 17,
+      "round_trip": 34
+    },
+    "base": {
+      "fee": 13,
+      "half_spread": 5,
+      "slippage": 5,
+      "impact": 2,
+      "total_per_side": 25,
+      "round_trip": 50
+    },
+    "conservative": {
+      "fee": 13,
+      "half_spread": 15,
+      "slippage": 15,
+      "impact": 5,
+      "total_per_side": 48,
+      "round_trip": 96
+    }
+  },
+  "benchmarks": [
+    "cash",
+    "buy_and_hold_full",
+    "buy_and_hold_risk_matched",
+    "candidate"
+  ],
+  "statistics": {
+    "trade_expectancy_ci": {
+      "method": "episode-clustered bootstrap",
+      "resamples": 10000,
+      "seed": 20240101,
+      "cluster": "calendar quarter of entry"
+    },
+    "portfolio_return_ci": {
+      "method": "stationary block bootstrap of daily portfolio returns",
+      "resamples": 10000,
+      "seed": 20240101,
+      "block_days": 28,
+      "sensitivity_days": [14, 28, 56]
+    },
+    "dependency_disagreement": "INCONCLUSIVE",
+    "small_sample_policy": "INCONCLUSIVE if test trades < 15 or dev+val trades < 25",
+    "test_trade_floor": 15,
+    "dev_val_trade_floor": 25,
+    "independence_assumption": "not assumed; dependence-aware bootstrap methods required",
+    "stability_folds": {
+      "count": 4,
+      "min_non_negative_folds": 2,
+      "max_fold_net_pnl_share": 0.75
+    },
+    "concentration_limit": {
+      "max_single_trade_gross_win_share": 0.5,
+      "report_top3_and_ex_top3": true
+    }
+  },
+  "gates": {
+    "ids": ["G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9", "G10", "G11", "G12", "G13", "G14"],
+    "reference": "docs/STAGE3AJ_COST_FEASIBILITY.md",
+    "positive_point_estimate_sufficient": false,
+    "missing_metric_representation": null
+  },
+  "runtime": {
+    "workers": 1,
+    "ram_target_gb": 4,
+    "ram_hard_limit_gb": 6,
+    "docker_build_required": false
+  },
+  "acceptance_gate_reference": "docs/STAGE3AJ_COST_FEASIBILITY.md (96 bp RT hard gross floor, 50 bp lower-CI floor, >=15 test trades, >=25 dev+val trades, net>0 at base/conservative, etc.)",
+  "frozen_source_sha256": {
+    "candidate": "b9d67969aeaf845d4d474a48cdf2702367e1f7bd229e21edd700a38e307109e6",
+    "harness": "237a329718837c275ddc307db4c37c13131f097cb9dd604d6eecde66d98f1276",
+    "test": "69fa0f32de90a18d08f0422da876f3c56354984591c14ed160ad9438c2a849b7",
+    "spec_v100": "258a569d88411b5931931d046172cd548862b4887fc91cb3f2222fbef8c4c6cc",
+    "amendment_v101": "0d345f1c6f57fda96f0270f81461565b0d8705f2751987fa7e2f4eddc056fced"
+  }
+}
