@@ -63,4 +63,4 @@ Covered: channel exclusion, strict inequalities, ATR20 SMA, next-open fill, fixe
 
 ## Frozen implementation commit hash
 
-`6df5c79` (Stage 3AL implementation commit; amendment commit `b082cb1`)
+`6df5c79` (Stage 3AL implementation commit; amendment commit `b082cb1`; precedence fix `8e78904`)
