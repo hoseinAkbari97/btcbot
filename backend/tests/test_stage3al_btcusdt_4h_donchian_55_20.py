@@ -161,6 +161,22 @@ def test_intrabar_stop_beats_channel_exit() -> None:
     assert res.trades[0].exit_reason == "stop_loss"
 
 
+def test_pending_channel_exit_but_gap_stop_wins_at_open() -> None:
+    candles = _base_breakout()
+    # Bar 57 closes below lower channel => schedules next-open channel exit.
+    candles[57] = _set(
+        candles[57], open=Decimal("95"), high=Decimal("96"), low=Decimal("94"), close=Decimal("94")
+    )
+    # Bar 58 opens through stop; stop must take precedence over pending channel exit.
+    candles[58] = _set(
+        candles[58], open=Decimal("70"), high=Decimal("71"), low=Decimal("69"), close=Decimal("70")
+    )
+    res = run_backtest(candles, costs=_costs(), config=Config(), initial_equity=Decimal("1000"))
+    assert len(res.trades) == 1
+    assert res.trades[0].exit_reason == "stop_loss"
+    assert Decimal(res.trades[0].exit_fill) == Decimal("70")
+
+
 def test_no_same_bar_reentry_after_exit() -> None:
     candles = _base_breakout()
     candles[57] = _set(

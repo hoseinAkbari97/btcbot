@@ -291,9 +291,19 @@ def run_backtest(
     for i, bar in enumerate(candles):
         exited_this_bar = False
         # 1. Pending exit fills at open (channel exit signal from prior close).
+        # Precedence: if stop is triggered at open (gap-through), stop wins.
         if pending_exit is not None:
             if position is not None:
-                close_position(bar.open_time.isoformat(), i, bar.open, str(pending_exit["reason"]))
+                stop = position["stop_price"]
+                if bar.open <= stop:
+                    close_position(bar.open_time.isoformat(), i, bar.open, "stop_loss")
+                else:
+                    close_position(
+                        bar.open_time.isoformat(),
+                        i,
+                        bar.open,
+                        str(pending_exit["reason"]),
+                    )
                 exited_this_bar = True
             pending_exit = None
 
