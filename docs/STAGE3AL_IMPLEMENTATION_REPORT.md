@@ -63,4 +63,4 @@ Covered: channel exclusion, strict inequalities, ATR20 SMA, next-open fill, fixe
 
 ## Frozen implementation commit hash
 
-`TBD_AFTER_IMPL_COMMIT` (see final section update / git log for Stage 3AL implementation commit)
+`6df5c79` (Stage 3AL implementation commit; amendment commit `b082cb1`)
