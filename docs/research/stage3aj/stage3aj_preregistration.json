@@ -1,0 +1,446 @@
+{
+  "stage": "3AJ",
+  "version": "1.0.0",
+  "status": "frozen_pre_registration",
+  "frozen_at": "2026-12-14T10:48:46Z",
+  "frozen_by": "research agent, on behalf of the project owner",
+  "scope": "research_and_specification_only",
+  "audit_summary": "docs/STAGE3AJ_AUDIT_SUMMARY.md",
+  "cost_feasibility_report": "docs/STAGE3AJ_COST_FEASIBILITY.md",
+  "candidate_report": "docs/STAGE3AJ_STRATEGY_PREREGISTRATION.md",
+  "governance": {
+    "mode": "DEMO_only",
+    "live_trading": "disabled",
+    "leverage": false,
+    "futures": false,
+    "shorting": false,
+    "ml_ai_ga_or_automated_search": false,
+    "modify_existing_strategies": false,
+    "modify_demo_state": false,
+    "parameter_optimization": false,
+    "candidate_implemented": false,
+    "candidate_registered_in_production": false,
+    "test_period_used_for_selection": false,
+    "family_size": 1,
+    "family_note": "Exactly one hypothesis and one configuration are registered. If any rule, parameter, cost handling or split changes after this freeze, it is a new trial and requires a fresh, untouched test interval."
+  },
+  "data": {
+    "symbol": "BTCUSDT",
+    "timeframe": "4h",
+    "provider": "Binance spot dataset file (proxy for Nobitex execution; not a Nobitex book)",
+    "source_file": "backend/data/datasets/BTCUSDT-4h-20210101-20260901.json",
+    "source_file_sha256": "35455c60128b536cfb44bdad0228655659aee0a916deda4f0a3eb30ccc24d0aa",
+    "manifest_file": "backend/data/datasets/manifest.json",
+    "content_fingerprint": "eceb7971a62d7101",
+    "content_fingerprint_method": "sha256(open_time.isoformat + ','.join(open,high,low,close,volume))[:16], identical to backend.app.services.backtest.runner.dataset_fingerprint",
+    "first_open": "2021-01-01T00:00:00Z",
+    "last_open": "2026-08-31T20:00:00Z",
+    "bars": 12414,
+    "expected_bars": 12414,
+    "missing_bars": 0,
+    "gaps": 0,
+    "duplicates": 0,
+    "invalid_ohlc": 0,
+    "four_hour_series_complete": true,
+    "one_hour_series_note": "The 1h file has 49,642 bars with 14 missing hours in 7 gaps; the 4h file has no gaps. The supplied 4h series is used as-is, not rebuilt, following the Stage 2J supplied-bar rule. Aggregating the 1h file to 4h reproduces the 4h OHLC except one 0.01 open-price rounding difference at 2023-03-24T12:00:00Z.",
+    "database_status": "The historical database source 40170187-3205-4609-819e-4b02ad467a7c contains 30,634 1h bars through 2024-06-30 and is an exact subset of the 1h file over that range. The 4h series is not ingested. Live exchange sources contain only December 2026 candles. Evaluation must use the immutable file, or a new non-destructive source; the existing source must not be edited.",
+    "test_data_policy": "The test interval was inspected only for timestamps, bar counts, gaps, duplicates and OHLC validity. No test-period return, volatility, signal count, trade outcome or performance statistic was computed in Stage 3AJ. The first test-period performance computation occurs only after this specification is committed and the implementation passes an independent no-lookahead and accounting audit.",
+    "unchanged_files": true
+  },
+  "splits": {
+    "development": {
+      "start": "2021-01-01T00:00:00Z",
+      "end_exclusive": "2023-01-01T00:00:00Z",
+      "bars": 4380,
+      "role": "design and stability diagnosis only; no test data"
+    },
+    "validation": {
+      "start": "2023-01-01T00:00:00Z",
+      "end_exclusive": "2024-01-01T00:00:00Z",
+      "bars": 2190,
+      "role": "one validation look; no rule changes after this look"
+    },
+    "quarantine": {
+      "start": "2024-01-01T00:00:00Z",
+      "end_exclusive": "2024-07-01T00:00:00Z",
+      "bars": 1092,
+      "role": "excluded entirely. This is the Stage 3AH test period and must not be reused for selection, validation or the Stage 3AJ test."
+    },
+    "test": {
+      "start": "2024-07-01T00:00:00Z",
+      "end_exclusive": "2026-09-01T00:00:00Z",
+      "bars": 4752,
+      "role": "single untouched final test. Read once, after the freeze and independent audit.",
+      "untouched": true,
+      "never_used_by_stage_3ah_or_3ai": true
+    },
+    "walk_forward_selection": {
+      "scope": "development + validation only",
+      "folds": [
+        {"start": "2021-01-01T00:00:00Z", "end_exclusive": "2021-07-01T00:00:00Z"},
+        {"start": "2021-07-01T00:00:00Z", "end_exclusive": "2022-01-01T00:00:00Z"},
+        {"start": "2022-01-01T00:00:00Z", "end_exclusive": "2022-07-01T00:00:00Z"},
+        {"start": "2022-07-01T00:00:00Z", "end_exclusive": "2023-01-01T00:00:00Z"},
+        {"start": "2023-01-01T00:00:00Z", "end_exclusive": "2023-07-01T00:00:00Z"},
+        {"start": "2023-07-01T00:00:00Z", "end_exclusive": "2024-01-01T00:00:00Z"}
+      ],
+      "rule": "report fold stability; do not change the rule in response to any fold"
+    },
+    "walk_forward_test": {
+      "scope": "test only",
+      "folds": [
+        {"start": "2024-07-01T00:00:00Z", "end_exclusive": "2025-01-01T00:00:00Z", "bars": 1104},
+        {"start": "2025-01-01T00:00:00Z", "end_exclusive": "2025-07-01T00:00:00Z", "bars": 1086},
+        {"start": "2025-07-01T00:00:00Z", "end_exclusive": "2026-01-01T00:00:00Z", "bars": 1104},
+        {"start": "2026-01-01T00:00:00Z", "end_exclusive": "2026-09-01T00:00:00Z", "bars": 1458}
+      ],
+      "rule": "descriptive robustness only; the folds cannot change the rule or rescue a failed test"
+    }
+  },
+  "cost_model": {
+    "intended_market": "BTCUSDT",
+    "venue": "Nobitex (intended; not executed in this stage)",
+    "order_type": "taker market at next 4h open; stop is a taker stop",
+    "fee_basis": "per side, percentage of traded notional; both legs charged",
+    "round_trip_definition": "one entry and one exit, each at the full per-side cost",
+    "primary_scenarios_usdt": {
+      "optimistic": {
+        "fee_bp": 13,
+        "half_spread_bp": 2,
+        "slippage_bp": 2,
+        "market_impact_bp": 0,
+        "per_side_bp": 17,
+        "round_trip_bp": 34
+      },
+      "base": {
+        "fee_bp": 13,
+        "half_spread_bp": 5,
+        "slippage_bp": 5,
+        "market_impact_bp": 2,
+        "per_side_bp": 25,
+        "round_trip_bp": 50
+      },
+      "conservative": {
+        "fee_bp": 13,
+        "half_spread_bp": 15,
+        "slippage_bp": 15,
+        "market_impact_bp": 5,
+        "per_side_bp": 48,
+        "round_trip_bp": 96
+      }
+    },
+    "secondary_market_mismatch_stress_irt": {
+      "note": "Not the primary gate. If the intended market changes to BTCIRT, the fee is 25 bp per side and the gate must be re-derived; a BTCUSDT pass does not transfer.",
+      "base": {
+        "fee_bp": 25,
+        "half_spread_bp": 5,
+        "slippage_bp": 5,
+        "market_impact_bp": 2,
+        "per_side_bp": 37,
+        "round_trip_bp": 74
+      },
+      "conservative": {
+        "fee_bp": 25,
+        "half_spread_bp": 15,
+        "slippage_bp": 15,
+        "market_impact_bp": 5,
+        "per_side_bp": 60,
+        "round_trip_bp": 120
+      }
+    },
+    "evidence_status": {
+      "fee_rate": "documented current base-tier schedule retrieved 2026-11-14: Nobitex BTCIRT 0.25%/0.25% maker/taker, BTCUSDT 0.10%/0.13% maker/taker. Historical 2021-2026 fee tier and the account's actual tier are unknown.",
+      "half_spread": "estimated, not measured. No historical Nobitex quote or depth data is available. The conservative value is a judgment about a thin book, not a measurement.",
+      "slippage": "estimated, not measured. No timestamped order/fill history is available.",
+      "market_impact": "estimated, not measured. Small at the planned 250-500 USDT notional but size-dependent and venue-specific.",
+      "maker_taker_mix": "taker assumed. Maker/limit execution is not modelled; any maker variant is a new hypothesis.",
+      "fee_currency": "not modelled. Fees are applied to notional; fee-in-kind effects are not represented.",
+      "basis_risk": "unmeasured. Signals and fills are proxied by Binance BTCUSDT candles; Nobitex basis and outages are not represented.",
+      "historical_fee_schedule": "unknown for 2021-2026."
+    }
+  },
+  "gate": {
+    "primary_market": "BTCUSDT",
+    "hard_gross_edge_bp_per_round_trip": 96,
+    "statistical_gross_edge_floor_bp_per_round_trip": 50,
+    "cost_uncertainty_margin_bp": 46,
+    "margin_justification": "The 96 bp hard floor is the conservative BTCUSDT all-in cost, not base cost plus an arbitrary multiplier. It equals base (50 bp) plus the entire 46 bp gap between base and conservative, which covers the unmeasured widening of half-spread, slippage and impact. Requiring the point estimate to clear the conservative stack means the decision does not depend on the optimistic or base cost estimate being right. The statistical floor of 50 bp then requires the lower 95% confidence bound to clear the base cost, so the result also cannot depend on sampling luck. The ratios are 96/50 = 1.92x base and 96/34 = 2.82x optimistic.",
+    "alpha": 0.05,
+    "alpha_sidedness": "two-sided 95% confidence interval",
+    "planning_power": 0.8,
+    "min_test_round_trips": 15,
+    "min_dev_plus_val_round_trips": 25,
+    "min_notional_usdt": 10,
+    "max_drawdown": 0.4,
+    "max_portfolio_exposure": 0.5,
+    "max_risk_per_trade": 0.01,
+    "max_open_positions": 1,
+    "benchmarks": {
+      "cash": "0% return, no orders, no risk",
+      "buy_and_hold": "100% BTCUSDT spot, same data, same costs, same end-of-data liquidation",
+      "exposure_matched_buy_and_hold": "buy-and-hold scaled to the candidate's average deployed capital; the uninvested remainder earns 0%; costs scaled with notional",
+      "volatility_matched_buy_and_hold": "buy-and-hold scaled to the candidate's realised volatility, capped at 100% exposure, no leverage; diagnostic only"
+    },
+    "acceptance_criteria": [
+      "A1: data integrity and no-lookahead audit pass before any test read.",
+      "A2: at least 15 test round trips and 25 development+validation round trips; otherwise the result is INCONCLUSIVE, not a pass.",
+      "A3: test gross expectancy is at least 96 bp per round trip and its lower 95% confidence bound is at least 50 bp.",
+      "A4: test net expectancy is positive with a lower 95% confidence bound above zero at base cost.",
+      "A5: test net return is positive at base and conservative cost.",
+      "A6: test maximum drawdown is at most 40%.",
+      "A7: maximum portfolio exposure is at most 50%, maximum risk per trade is at most 1%, one position, long-only spot, no leverage.",
+      "A8: test net return exceeds cash (0%) and exposure-matched buy-and-hold net return.",
+      "A9: the block bootstrap and episode-clustered dependence treatments agree on the sign and significance of net expectancy; disagreement is INCONCLUSIVE.",
+      "A10: no single trade accounts for more than 50% of gross winning dollars; top-3 concentration and performance excluding the top 3 trades are reported.",
+      "A11: at least two of the four test half-year folds are non-negative and no single fold contributes more than 75% of total net P&L.",
+      "A12: net return is monotone non-increasing as costs move from optimistic to base to conservative; no scenario inversion.",
+      "A13: an independent audit reproduces every accounting identity, fill, fee, and metric before any promotion."
+    ],
+    "falsification_criteria": [
+      "F1: gross expectancy lower 95% confidence bound is at or below 50 bp per round trip; the mechanism is absent or too small.",
+      "F2: net expectancy is zero or negative at conservative cost; the cost hurdle is not cleared.",
+      "F3: net return is zero or negative at base cost over the test; the rule does not survive realistic friction.",
+      "F4: the rule fails to beat exposure-matched buy-and-hold on net return; it adds no value over passive exposure.",
+      "F5: fewer than 15 test round trips; the evidence is underpowered and the hypothesis is not demonstrated.",
+      "F6: more than 50% of gross winning dollars comes from one trade; the result is single-trade dependent.",
+      "F7: the dependence treatments disagree; the result is not robust to serial correlation and regime clustering.",
+      "F8: the result is positive only in one fold or one regime; the mechanism is not stable.",
+      "F9: any lookahead, data-integrity, accounting or execution violation.",
+      "F10: the rule requires a parameter or rule change after validation; that is a new hypothesis with a new test period."
+    ],
+    "inconclusive_conditions": [
+      "fewer than the minimum trade counts",
+      "block bootstrap and episode-clustered estimates disagree",
+      "data integrity or implementation audit has an open critical finding",
+      "a documented venue or fee change makes the cost stack non-comparable"
+    ]
+  },
+  "candidate": {
+    "id": "btcusdt_4h_donchian_55_20_trend_v1",
+    "name": "BTCUSDT 4h slow Donchian trend, long-only spot",
+    "version": "1.0.0",
+    "market": "BTCUSDT",
+    "venue": "Nobitex (intended; not implemented)",
+    "timeframe": "4h",
+    "direction": "long_only_spot",
+    "one_position_only": true,
+    "pyramiding": false,
+    "leverage": 1,
+    "shorting": false,
+    "target": null,
+    "time_exit": null,
+    "economic_hypothesis": "BTC exhibits time-series momentum at multi-day horizons. A close above the prior 55-bar high (about 9 days) indicates that buyers have absorbed supply and that the expected drift over the following weeks is positive. A 4h timeframe filters intraday noise, and a 55-bar entry with a 20-bar (about 3-day) trailing exit holds positions for weeks, so each round trip has a multi-percent move available to pay a roughly 1% round-trip cost. The rule deliberately has no fixed profit target: the Stage 3AI audit found that the failed 2R target sat above the average favourable excursion and truncated winners. A long-only spot rule cannot profit in a bear market; it must earn enough in up-trends to pay for whipsaws.",
+    "parameter_provenance": "The 55-bar entry and 20-bar exit are the canonical Turtle System 2 Donchian convention. The 2xATR(20) initial stop is the canonical Turtle 2N stop. The 1% risk and 50% exposure caps are the project's existing DEMO risk limits. No parameter grid, search or trial was run. The feasibility statistics in this specification are unconditional data characteristics, not candidate performance, and did not change the rule.",
+    "indicators": {
+      "upper_channel": "max(high[t-55 .. t-1]); prior 55 completed bars, current bar excluded",
+      "lower_channel": "min(low[t-20 .. t-1]); prior 20 completed bars, current bar excluded",
+      "true_range": "TR[t] = max(high[t]-low[t], abs(high[t]-close[t-1]), abs(low[t]-close[t-1]))",
+      "atr": "simple mean of TR[t-19 .. t]; 20 completed bars; no Wilder smoothing",
+      "warmup": "no entry before 55 completed bars; no signal uses a future bar"
+    },
+    "entry": {
+      "condition": "flat at the close of bar t and close[t] > upper_channel[t] and ATR[t] > 0",
+      "order": "buy at the open of bar t+1 (one 4h bar of latency)",
+      "skip_if": "the signal is on the final bar, the position is already open, or the sized notional is below the minimum",
+      "no_same_bar_reentry": true
+    },
+    "exit": {
+      "signal_exit": "long at the close of bar t and close[t] < lower_channel[t]; sell at the open of bar t+1",
+      "hard_stop": "initial stop = entry fill price - 2 x ATR at the signal bar; fixed for the life of the trade, not trailed",
+      "stop_fill": "if the bar opens below the stop, fill at the open; otherwise fill at the stop; both legs pay the cost concession; no stop guarantee",
+      "stop_active_on_entry_bar": true,
+      "end_of_data": "liquidate at the final close and count the trade",
+      "no_take_profit": true,
+      "no_time_exit": true,
+      "no_trailing_target": true
+    },
+    "sizing": {
+      "equity_basis": "mark-to-market equity at the signal close; flat at entry",
+      "risk_fraction": 0.01,
+      "stop_distance": "2 x ATR[20] at the signal bar",
+      "raw_notional": "risk_amount x signal_close / stop_distance",
+      "notional_cap": "min(raw_notional, 0.50 x equity, cash)",
+      "size": "notional / next_open_fill_price, rounded down to the venue lot size",
+      "min_notional": "venue minimum; 10 USDT placeholder for the backtest, to be verified before implementation",
+      "actual_risk": "size x (entry_fill - stop); report actual risk fraction because the next-open gap can change it",
+      "max_portfolio_exposure": 0.5,
+      "no_leverage": true
+    },
+    "execution_assumptions": {
+      "signal_timing": "bar close",
+      "fill_timing": "next 4h open",
+      "latency_bars": 1,
+      "order_type": "market/taker",
+      "fee": "per cost scenario, both legs",
+      "spread_slippage_impact": "per cost scenario, applied as an adverse price concession per side",
+      "partial_fills": "not modelled; full fill assumed at the modelled price",
+      "stop_gap": "gap-through is filled at the open, not the stop",
+      "kill_switches": "disabled for the research test; they truncate activity and are not part of the edge"
+    },
+    "expected": {
+      "holding_period": "2-8 weeks, right-skewed; no hard maximum",
+      "round_trips_per_year": "8-15; planning midpoint 12",
+      "test_round_trips_planning": 26,
+      "dev_plus_val_round_trips_planning": 36,
+      "average_notional_fraction_planning": 0.3,
+      "max_notional_fraction": 0.5,
+      "cost_drag_base_pct_per_year_at_planning_point": 1.8,
+      "cost_drag_conservative_pct_per_year_at_planning_point": 3.46,
+      "gross_return_hurdle_conservative_pct_per_year_at_planning_point": 3.46,
+      "note": "These are planning assumptions fixed before any candidate P&L was computed, not forecasts."
+    },
+    "parameters": {
+      "entry_lookback_bars": 55,
+      "exit_lookback_bars": 20,
+      "atr_period_bars": 20,
+      "stop_atr_multiple": 2.0,
+      "risk_fraction": 0.01,
+      "max_portfolio_exposure": 0.5,
+      "max_open_positions": 1,
+      "fill_latency_bars": 1
+    },
+    "search_space": {},
+    "trials": 1
+  },
+  "feasibility_context": {
+    "scope": "development + validation only, 2021-01-01T00:00:00Z to 2023-12-31T20:00:00Z; 6,570 bars",
+    "test_period_returns_inspected": false,
+    "atr_20_pct_of_price": {
+      "median": 1.758,
+      "p25": 1.242,
+      "p75": 2.37,
+      "p95": 4.193
+    },
+    "absolute_return_20_bars_pct": {
+      "median": 3.0,
+      "p75": 6.18,
+      "p90": 10.58,
+      "share_above_1pct": 0.796
+    },
+    "absolute_return_55_bars_pct": {
+      "median": 5.22,
+      "p75": 10.62,
+      "p90": 16.85,
+      "share_above_1pct": 0.877
+    },
+    "annualized_volatility_pct_by_year": {
+      "2021": 87.2,
+      "2022": 61.3,
+      "2023": 42.0
+    },
+    "interpretation": "The median absolute 55-bar move is 5.22%, so a 0.96% round-trip hurdle is about 18% of a typical 9-day move. That makes the hypothesis economically possible but not easy. These are unconditional data characteristics, not a backtest of the rule."
+  },
+  "evaluation": {
+    "metrics": {
+      "portfolio": [
+        "net_return",
+        "gross_return",
+        "cagr",
+        "annualized_volatility",
+        "sharpe",
+        "sortino",
+        "calmar",
+        "max_drawdown",
+        "exposure",
+        "average_deployed_capital",
+        "turnover",
+        "annual_execution_costs",
+        "cost_drag",
+        "net_return_per_unit_deployed_capital"
+      ],
+      "trade": [
+        "round_trips",
+        "win_rate_with_wilson_95_ci",
+        "profit_factor",
+        "gross_expectancy_bp_per_round_trip",
+        "net_expectancy_r",
+        "average_win",
+        "average_loss",
+        "payoff_ratio",
+        "mfe_mae_r",
+        "holding_bars",
+        "exit_reason_pnl",
+        "longest_winning_and_losing_streaks"
+      ],
+      "robustness": [
+        "development_validation_test",
+        "walk_forward_folds",
+        "regime_attribution",
+        "cost_scenarios",
+        "top1_top3_concentration",
+        "performance_excluding_top3_trades",
+        "dependence_treatment_agreement"
+      ]
+    },
+    "statistical_inference": {
+      "primary": "stationary block bootstrap on daily portfolio returns, mean block length 28 calendar days (168 4h bars), 10,000 resamples, seed 20240101",
+      "secondary": "episode-clustered bootstrap of trade R multiples, cluster = calendar quarter of entry, 10,000 resamples, seed 20240101",
+      "agreement_rule": "the two treatments must agree on the sign and on whether the 95% interval excludes zero for net expectancy; disagreement is INCONCLUSIVE",
+      "block_length_basis": "convention, not derived from the data: 28 days covers a typical holding period and a full market swing; sensitivity at 14 and 56 days is reported",
+      "serial_correlation": "daily portfolio returns are serially correlated and trades cluster in regimes; the block bootstrap is the primary dependence treatment, not an i.i.d. trade t-test",
+      "overlapping_observations": "one position at a time, so trades do not overlap; regime clustering is still handled by the block and episode treatments",
+      "multiple_testing": "one hypothesis and one configuration; no alpha adjustment. Any additional configuration is a new trial with a new test period."
+    },
+    "cost_sensitivity": {
+      "scenarios": ["optimistic", "base", "conservative"],
+      "irt_stress": ["irt_base", "irt_conservative"],
+      "rule": "report all; the decision uses base and conservative; the IRT stress is reported separately and never substituted for the USDT gate"
+    },
+    "regimes": {
+      "classification": "the existing Stage 3AH regime classifier, unchanged; labels use only bars available before entry",
+      "buckets": ["trend:bull", "trend:bear", "trend:sideways", "volatility:normal_vol", "volatility:high_vol"],
+      "rule": "report gross and net P&L, trade count and win rate per bucket; no bucket may be used to select the rule"
+    },
+    "benchmarks": {
+      "cash": "0%",
+      "buy_and_hold": "100% spot, same data, costs and liquidation",
+      "exposure_matched_buy_and_hold": "scaled to average deployed capital; cash earns 0%",
+      "volatility_matched_buy_and_hold": "scaled to realised volatility, capped at 100%; diagnostic only"
+    },
+    "reporting": {
+      "net_of_costs": true,
+      "report_both_portfolio_and_deployed_capital": true,
+      "report_verified_facts_hypotheses_recommendations_separately": true,
+      "report_number_of_trials": true,
+      "report_all_folds_and_scenarios": true,
+      "no_post_hoc_rule_changes": true
+    }
+  },
+  "power_planning": {
+    "outcome_unit": "net R per round trip",
+    "planning_sigma_r": [1.0, 1.5],
+    "alpha": 0.05,
+    "power": 0.8,
+    "two_sided": true,
+    "required_round_trips": {
+      "effect_0_25R": {"sigma_1_0": 125, "sigma_1_5": 282},
+      "effect_0_50R": {"sigma_1_0": 31, "sigma_1_5": 71},
+      "effect_0_75R": {"sigma_1_0": 14, "sigma_1_5": 32},
+      "effect_1_00R": {"sigma_1_0": 8, "sigma_1_5": 18}
+    },
+    "planning_note": "The expected 26 test round trips can detect a large net edge (about 0.5R at sigma 1.0R, or 0.75R at sigma 1.5R) but not a small one. A small-edge result will be INCONCLUSIVE rather than a pass. This is a deliberate false-positive control, not a defect to be tuned away."
+  },
+  "implementation_status": {
+    "implemented": false,
+    "registered_in_production": false,
+    "strategy_file": null,
+    "prohibited_actions": [
+      "register the candidate in PRODUCTION_STRATEGIES",
+      "modify any of the three existing strategies",
+      "run a parameter grid or automated search",
+      "read the test interval for performance before the freeze and audit",
+      "promote to LIVE",
+      "add leverage, futures or shorting",
+      "reuse the 2024 H1 quarantine as validation or test"
+    ],
+    "before_implementation": [
+      "independent review of this specification",
+      "implementation with no lookahead and explicit warm-up",
+      "accounting, fee, fill and stop audit",
+      "data integrity gate on the exact file hash",
+      "freeze the implementation hash",
+      "then one test read"
+    ]
+  },
+  "spec_sha256": "6f78ea35c54e62d12d4eeac0a3d170a49788055c26c9bbe73695c0330792bd02"
+}
