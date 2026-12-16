@@ -9,6 +9,7 @@ Synthetic fixtures only. No historical dataset is loaded.
 
 from __future__ import annotations
 
+import random
 from datetime import UTC, datetime, timedelta, timezone
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 from pathlib import Path
@@ -276,6 +277,36 @@ def test_independent_cost_scenario_mapping_and_non_negative_components() -> None
             assert all(component >= 0 for component in components)
             if costs.name == "optimistic":
                 assert Decimal(trade.impact_cost) == 0
+
+
+def test_independent_optimistic_impact_is_always_zero() -> None:
+    rng = random.Random(20261216)
+    for _ in range(25):
+        candles = []
+        close = Decimal("100")
+        for index in range(340):
+            close = max(
+                Decimal("1"),
+                close + Decimal(str(rng.uniform(-3.0, 3.4))),
+            )
+            open_ = close + Decimal(str(rng.uniform(-1.0, 1.0)))
+            high = max(open_, close) + Decimal(str(rng.uniform(0.0, 4.0)))
+            low = min(open_, close) - Decimal(str(rng.uniform(0.0, 4.0)))
+            candles.append(
+                _bar(
+                    index,
+                    open_=open_,
+                    high=high,
+                    low=max(low, Decimal("0.01")),
+                    close=close,
+                )
+            )
+        result = run_backtest(candles, costs=OPTIMISTIC_COSTS)
+        for trade in result.trades:
+            assert Decimal(trade.impact_cost) == 0
+            assert Decimal(trade.total_cost) == (
+                Decimal(trade.fees) + Decimal(trade.spread_cost) + Decimal(trade.slippage_cost)
+            )
 
 
 def test_independent_entry_bar_stop_and_gap_stop() -> None:

@@ -354,31 +354,44 @@ def passes_minimum_target(target_price: Decimal, entry_price: Decimal) -> bool:
     return target_price >= entry_price * (Decimal("1") + MIN_TARGET_GROSS_MOVE)
 
 
-def _split_adverse_cost(adverse: Decimal, costs: CostScenario) -> tuple[Decimal, Decimal, Decimal]:
+def _split_adverse_cost(
+    adverse: Decimal,
+    reference_notional: Decimal,
+    costs: CostScenario,
+) -> tuple[Decimal, Decimal, Decimal]:
     """Split a realized adverse dollar amount into non-negative components.
 
-    The split follows the frozen per-side rate proportions. Any six-decimal
-    residual from splitting is normally assigned to impact; if that would make
-    impact negative, the residual is taken from spread or slippage instead.
+    Components start from the frozen per-side rates applied to the reference
+    notional. The six-decimal difference between that nominal sum and the
+    realized adverse amount is then allocated without ever making a component
+    negative. When the frozen impact rate is zero, impact stays exactly zero.
     """
 
-    if adverse <= 0:
+    if costs.adverse_rate == 0:
+        if adverse > 0:
+            return _q(adverse), Decimal("0"), Decimal("0")
         return Decimal("0"), Decimal("0"), Decimal("0")
-    if costs.adverse_rate <= 0:
-        return _q(adverse), Decimal("0"), Decimal("0")
-    spread = _q(adverse * costs.half_spread_rate / costs.adverse_rate)
-    slippage = _q(adverse * costs.slippage_rate / costs.adverse_rate)
-    impact = _q(adverse - spread - slippage)
-    if impact < 0:
-        deficit = -impact
-        if spread >= deficit:
-            spread = _q(spread - deficit)
+
+    components = {
+        "spread": _q(reference_notional * costs.half_spread_rate),
+        "slippage": _q(reference_notional * costs.slippage_rate),
+        "impact": _q(reference_notional * costs.impact_rate),
+    }
+    residual = _q(adverse - sum(components.values(), Decimal("0")))
+    order = ("spread", "slippage", "impact") if costs.impact_rate > 0 else ("spread", "slippage")
+    for name in order:
+        if residual == 0:
+            break
+        value = components[name]
+        if residual > 0 or value + residual >= 0:
+            components[name] = _q(value + residual)
+            residual = Decimal("0")
         else:
-            deficit -= spread
-            spread = Decimal("0")
-            slippage = _q(slippage - deficit)
-        impact = Decimal("0")
-    return spread, slippage, impact
+            residual = _q(residual + value)
+            components[name] = Decimal("0")
+    if residual != 0:
+        raise RuntimeError("unable to split adverse cost")
+    return components["spread"], components["slippage"], components["impact"]
 
 
 def entry_signal(candles: Sequence[CandleData], index: int) -> EntrySignal | None:
@@ -460,7 +473,9 @@ def run_backtest(
         gross = _q((exit_reference_price - p.entry_reference_price) * p.quantity)
         exit_reference_notional = p.quantity * exit_reference_price
         exit_adverse = exit_reference_notional - exit_notional
-        exit_spread, exit_slippage, exit_impact = _split_adverse_cost(exit_adverse, costs)
+        exit_spread, exit_slippage, exit_impact = _split_adverse_cost(
+            exit_adverse, exit_reference_notional, costs
+        )
         spread = _q(p.entry_spread + exit_spread)
         slippage = _q(p.entry_slippage + exit_slippage)
         impact = _q(p.entry_impact + exit_impact)
@@ -617,7 +632,7 @@ def run_backtest(
                         entry_reference_notional = quantity * entry_reference
                         entry_adverse = entry_notional - entry_reference_notional
                         entry_spread, entry_slippage, entry_impact = _split_adverse_cost(
-                            entry_adverse, costs
+                            entry_adverse, entry_reference_notional, costs
                         )
                         risk_amount = quantity * risk_per_unit
                         initial_risk = _q(risk_amount)
