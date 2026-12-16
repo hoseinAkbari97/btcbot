@@ -227,6 +227,7 @@ class _OpenPosition:
     entry_fee: Decimal
     entry_spread: Decimal
     entry_slippage: Decimal
+    entry_impact: Decimal
     stop_trigger: Decimal
     stop_fill: Decimal
     target_price: Decimal
@@ -246,6 +247,13 @@ def _validate_candle(candle: CandleData, index: int) -> None:
         raise ValueError(f"bar {index}: candle is not closed")
     if candle.open_time.tzinfo is None or candle.open_time.utcoffset() != timedelta(0):
         raise ValueError(f"bar {index}: open_time must be UTC-aware")
+    if (
+        candle.open_time.minute != 0
+        or candle.open_time.second != 0
+        or candle.open_time.microsecond != 0
+        or candle.open_time.hour % 4 != 0
+    ):
+        raise ValueError(f"bar {index}: open_time must align to the 4h UTC grid")
     if candle.close_time.tzinfo is None or candle.close_time.utcoffset() != timedelta(0):
         raise ValueError(f"bar {index}: close_time must be UTC-aware")
     if candle.close_time <= candle.open_time:
@@ -285,6 +293,13 @@ def validate_candles(candles: Sequence[CandleData]) -> None:
             raise ValueError(f"bar {index}: timestamps are out of order")
         if delta != BAR_INTERVAL:
             raise ValueError(f"bar {index}: missing 4h bar, delta={delta}")
+    for index, candle in enumerate(candles):
+        expected_close = candle.open_time + BAR_INTERVAL
+        if (
+            candle.close_time < expected_close - timedelta(seconds=1)
+            or candle.close_time > expected_close
+        ):
+            raise ValueError(f"bar {index}: close_time must be within one second of open_time + 4h")
 
 
 def sma(candles: Sequence[CandleData], index: int, period: int = SMA_PERIOD) -> Decimal | None:
@@ -337,6 +352,33 @@ def is_stabilization(close: Decimal, previous_close: Decimal) -> bool:
 
 def passes_minimum_target(target_price: Decimal, entry_price: Decimal) -> bool:
     return target_price >= entry_price * (Decimal("1") + MIN_TARGET_GROSS_MOVE)
+
+
+def _split_adverse_cost(adverse: Decimal, costs: CostScenario) -> tuple[Decimal, Decimal, Decimal]:
+    """Split a realized adverse dollar amount into non-negative components.
+
+    The split follows the frozen per-side rate proportions. Any six-decimal
+    residual from splitting is normally assigned to impact; if that would make
+    impact negative, the residual is taken from spread or slippage instead.
+    """
+
+    if adverse <= 0:
+        return Decimal("0"), Decimal("0"), Decimal("0")
+    if costs.adverse_rate <= 0:
+        return _q(adverse), Decimal("0"), Decimal("0")
+    spread = _q(adverse * costs.half_spread_rate / costs.adverse_rate)
+    slippage = _q(adverse * costs.slippage_rate / costs.adverse_rate)
+    impact = _q(adverse - spread - slippage)
+    if impact < 0:
+        deficit = -impact
+        if spread >= deficit:
+            spread = _q(spread - deficit)
+        else:
+            deficit -= spread
+            spread = Decimal("0")
+            slippage = _q(slippage - deficit)
+        impact = Decimal("0")
+    return spread, slippage, impact
 
 
 def entry_signal(candles: Sequence[CandleData], index: int) -> EntrySignal | None:
@@ -416,15 +458,34 @@ def run_backtest(
         fees = _q(entry_fee + exit_fee)
 
         gross = _q((exit_reference_price - p.entry_reference_price) * p.quantity)
-        exit_spread = _q(exit_reference_price * p.quantity * costs.half_spread_rate)
-        exit_slippage = _q(exit_reference_price * p.quantity * costs.slippage_rate)
+        exit_reference_notional = p.quantity * exit_reference_price
+        exit_adverse = exit_reference_notional - exit_notional
+        exit_spread, exit_slippage, exit_impact = _split_adverse_cost(exit_adverse, costs)
         spread = _q(p.entry_spread + exit_spread)
         slippage = _q(p.entry_slippage + exit_slippage)
-        # Cash movement is the authoritative net. Adjust impact by the
-        # six-decimal residual so the ledger identity is exact.
+        impact = _q(p.entry_impact + exit_impact)
+        # Cash movement is the authoritative net. The six-decimal residual is
+        # assigned to the first non-negative component so that no component is
+        # ever negative and the ledger identity stays exact.
         cash += exit_notional - exit_fee
         net = _q((exit_notional - exit_fee) - (p.entry_notional + entry_fee))
-        impact = _q(gross - fees - spread - slippage - net)
+        residual = _q(gross - fees - spread - slippage - impact - net)
+        components = {"spread": spread, "slippage": slippage, "impact": impact}
+        for name in ("spread", "slippage", "impact"):
+            if residual == 0:
+                break
+            value = components[name]
+            if residual > 0 or value + residual >= 0:
+                components[name] = _q(value + residual)
+                residual = Decimal("0")
+            else:
+                residual = _q(residual + value)
+                components[name] = Decimal("0")
+        if residual != 0:
+            raise RuntimeError("unable to reconcile cost components")
+        spread = components["spread"]
+        slippage = components["slippage"]
+        impact = components["impact"]
 
         total_cost = _q(fees + spread + slippage + impact)
         realized_r = _q(net / p.planned_risk_amount) if p.planned_risk_amount > 0 else Decimal("0")
@@ -523,7 +584,7 @@ def run_backtest(
                 if risk_per_unit <= 0:
                     emit("entry_skipped", bar=i, reason="non_positive_risk")
                 else:
-                    planned_risk = _q(pending_entry.equity_at_signal * PLANNED_RISK_FRACTION)
+                    planned_risk = pending_entry.equity_at_signal * PLANNED_RISK_FRACTION
                     raw_size = planned_risk / risk_per_unit
                     exposure_size = (
                         pending_entry.equity_at_signal * MAX_EXPOSURE_FRACTION
@@ -541,7 +602,7 @@ def run_backtest(
                     quantity = _floor_to_step(minimum, QUANTITY_STEP)
                     entry_notional = _q(quantity * entry_price)
                     entry_fee = _q(entry_notional * costs.fee_rate)
-                    if quantity <= 0 or entry_notional < MIN_NOTIONAL_USDT:
+                    if quantity <= 0 or quantity * entry_price < MIN_NOTIONAL_USDT:
                         emit(
                             "entry_skipped",
                             bar=i,
@@ -553,10 +614,14 @@ def run_backtest(
                         emit("entry_skipped", bar=i, reason="cash")
                     else:
                         entry_reference = raw_entry
-                        spread = _q(entry_reference * quantity * costs.half_spread_rate)
-                        slippage = _q(entry_reference * quantity * costs.slippage_rate)
-                        initial_risk = _q(quantity * risk_per_unit)
-                        effective_risk_pct = _q(initial_risk / pending_entry.equity_at_signal)
+                        entry_reference_notional = quantity * entry_reference
+                        entry_adverse = entry_notional - entry_reference_notional
+                        entry_spread, entry_slippage, entry_impact = _split_adverse_cost(
+                            entry_adverse, costs
+                        )
+                        risk_amount = quantity * risk_per_unit
+                        initial_risk = _q(risk_amount)
+                        effective_risk_pct = _q(risk_amount / pending_entry.equity_at_signal)
                         cash -= entry_notional + entry_fee
                         position = _OpenPosition(
                             signal_bar_index=signal.signal_bar_index,
@@ -568,8 +633,9 @@ def run_backtest(
                             quantity=quantity,
                             entry_notional=entry_notional,
                             entry_fee=entry_fee,
-                            entry_spread=spread,
-                            entry_slippage=slippage,
+                            entry_spread=entry_spread,
+                            entry_slippage=entry_slippage,
+                            entry_impact=entry_impact,
                             stop_trigger=stop_trigger,
                             stop_fill=stop_fill,
                             target_price=target_price,
