@@ -1,0 +1,359 @@
+{
+  "stage": "3AP",
+  "status": "PREREGISTERED_NOT_IMPLEMENTED_NO_PERFORMANCE_EVALUATION",
+  "created_at_utc": "2026-12-16",
+  "frozen": true,
+  "previous_research": {
+    "candidate": "btcusdt_4h_donchian_55_20_trend_v1",
+    "disposition": "PERMANENTLY_REJECTED",
+    "closure_commit": "11338417adca3949a4175d945121d51bd39e0caf",
+    "stage3an_decision": "REJECT CANDIDATE",
+    "stage3ao_decision": "RESEARCH CLOSED \u2014 CANDIDATE REJECTED",
+    "reuse_of_rejected_candidate_allowed": false
+  },
+  "candidate": {
+    "strategy_id": "btcusdt_4h_trend_pullback_continuation_v1",
+    "version": "1.0.0",
+    "research_line": "trend_regime_pullback_continuation",
+    "market": "BTCUSDT",
+    "instrument": "spot",
+    "direction": "long_only",
+    "leverage": false,
+    "shorting": false,
+    "futures": false,
+    "max_open_positions": 1,
+    "timeframe": "4h",
+    "timezone": "UTC",
+    "status": "preregistered_specification_only",
+    "production_registered": false
+  },
+  "economic_hypothesis": {
+    "mechanism": "In an established BTC uptrend, short-horizon overreaction and liquidity demand can push price at least 4% below its recent 30-bar high. A completed up-bar after such a pullback is used as evidence that selling pressure has abated. Buying that stabilization and targeting the prior 30-bar high is a liquidity-provision/continuation hypothesis, not a breakout hypothesis.",
+    "why_btc": "BTC exhibits strong time-series trend persistence and high short-horizon volatility. Retail and leveraged flow can create abrupt pullbacks within persistent trends, and spot demand can absorb them over days.",
+    "why_persists_after_costs": "The design requires at least a 4% pullback from the prior 30-bar high before entry and targets that prior high. A 4% to 8% gross move can plausibly exceed the 96 bp conservative round-trip cost, but this is an unverified assumption, not a demonstrated fact.",
+    "conditions_favoring": "Sustained, orderly BTC uptrends with positive medium-term slope and repeated shallow pullbacks that recover.",
+    "conditions_hurting": "Choppy range markets, abrupt regime breaks, gap-through stops, prolonged bear markets, and pullbacks that continue without recovery.",
+    "theoretical_or_empirical": "Behavioral/liquidity hypothesis. It is economically motivated but not yet demonstrated in this repository; prior research established only that earlier strategies lacked durable post-cost edge, not that this mechanism is absent."
+  },
+  "data": {
+    "required_timeframe": "4h",
+    "required_fields": [
+      "open",
+      "high",
+      "low",
+      "close",
+      "is_closed"
+    ],
+    "dataset": "backend/data/datasets/BTCUSDT-4h-20210101-20260901.json",
+    "dataset_sha256": "35455c60128b536cfb44bdad0228655659aee0a916deda4f0a3eb30ccc24d0aa",
+    "dataset_fingerprint": "eceb7971a62d7101",
+    "manifest": "backend/data/datasets/manifest.json",
+    "gap_count": 0,
+    "warmup_bars": 230,
+    "additional_required_data": [],
+    "not_available": [
+      "order_book_depth",
+      "historical_bid_ask_spread",
+      "funding_rates",
+      "open_interest",
+      "liquidation_data",
+      "venue_specific_fills"
+    ],
+    "forbidden_periods": [
+      "2024-01-01T00:00:00Z..2024-07-01T00:00:00Z",
+      "2024-07-01T00:00:00Z..2026-09-01T00:00:00Z"
+    ],
+    "test_period_access_authorized": false,
+    "total_dataset_bars": 12414,
+    "authorized_bars": {
+      "development": 4380,
+      "validation": 2190
+    },
+    "available_fields": [
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume",
+      "quote_volume",
+      "trade_count",
+      "taker_buy_base_volume",
+      "taker_buy_quote_volume",
+      "is_closed"
+    ],
+    "optional_fields": [
+      "volume",
+      "quote_volume",
+      "trade_count",
+      "taker_buy_base_volume",
+      "taker_buy_quote_volume"
+    ]
+  },
+  "indicators": {
+    "sma_period": 200,
+    "sma_slope_lag_bars": 30,
+    "atr_period": 20,
+    "atr_method": "simple average of true range over the last 20 completed bars",
+    "true_range": "max(high-low, abs(high-prev_close), abs(low-prev_close))",
+    "prior_high_lookback_bars": 30,
+    "prior_high_definition": "maximum high of bars t-30 through t-1 (excludes current bar t)",
+    "sma_definition": "simple mean of close[t-199..t]",
+    "sma_slope_definition": "SMA200[t] - SMA200[t-30]",
+    "atr_definition": "mean of TR over the last 20 completed bars t-19..t"
+  },
+  "fixed_parameters": {
+    "pullback_fraction": 0.04,
+    "stabilization_rule": "close[t] > close[t-1]",
+    "regime_rule": "close[t] > SMA200[t] AND SMA200[t] > SMA200[t-30]",
+    "stop_atr_multiple": 2.0,
+    "target_rule": "target_price = prior_high_30[t], fixed at signal",
+    "minimum_target_gross_move_fraction": 0.02,
+    "max_holding_bars": 60,
+    "target_risk_fraction": 0.01,
+    "max_exposure_fraction": 0.5,
+    "min_notional_usdt": 10.0,
+    "price_quantum": 1e-06,
+    "quantity_step": 1e-06,
+    "fill_latency_bars": 1,
+    "allow_pyramiding": false,
+    "allow_same_bar_reentry": false
+  },
+  "entry_rules": {
+    "flat_only": true,
+    "signal_bar_must_be_completed": true,
+    "conditions_at_completed_bar_t": [
+      "index(t) >= 229 (230-bar warm-up)",
+      "close[t] > SMA200[t]",
+      "SMA200[t] > SMA200[t-30]",
+      "close[t] <= (1 - 0.04) * prior_high_30[t]",
+      "close[t] > close[t-1]"
+    ],
+    "execution_checks_at_bar_t_plus_1_open": [
+      "compute E = quantize(open[t+1] * (1 + adverse_buy_rate), 0.000001, ROUND_HALF_UP)",
+      "target_price = prior_high_30[t]",
+      "require target_price >= E * 1.02; otherwise the signal expires and no trade is opened",
+      "require S_trigger = E - 2.0 * ATR20[t] > 0; otherwise no trade",
+      "compute final size per position_sizing; require size * E >= 10.0 USDT; otherwise no trade"
+    ],
+    "entry_fill": "next 4h bar open after signal bar t, with adverse buy cost and 13 bp buy fee",
+    "signal_expiry": "the signal is valid only for bar t+1; if any execution check fails, it expires with no standing order"
+  },
+  "exit_rules": {
+    "stop_loss": {
+      "stop_trigger": "S_trigger = E - 2.0 * ATR20[t], fixed at entry",
+      "normal_stop_fill": "S_fill = quantize(S_trigger * (1 - adverse_sell_rate), 0.000001, ROUND_HALF_UP)",
+      "intrabar_evaluated": true,
+      "active_from": "the entry bar t+1, after entry",
+      "gap_fill": "if bar open <= S_trigger, fill at open with adverse sell cost; otherwise if low <= S_trigger, fill at S_trigger with adverse sell cost",
+      "priority": "stop takes precedence over all close-based exits, including on the same bar"
+    },
+    "target_exit": "if a completed bar closes >= target_price, exit at the next bar open with adverse sell cost and 13 bp sell fee",
+    "trend_break_exit": "if a completed bar closes < SMA200[that bar], exit at the next bar open with adverse sell cost and 13 bp sell fee",
+    "time_exit": "bars_held = current_bar_index - entry_bar_index; if bars_held >= 60 at a completed close, exit at the next bar open with adverse sell cost and 13 bp sell fee",
+    "exit_priority": [
+      "stop_loss",
+      "target_exit",
+      "trend_break_exit",
+      "time_exit"
+    ],
+    "end_of_data": "liquidate any open position at the final bar close with adverse sell cost and 13 bp sell fee"
+  },
+  "position_sizing": {
+    "equity_reference": "account equity at signal-bar close",
+    "planned_risk_amount": "equity_at_signal_close * 0.01",
+    "actual_entry_fill": "E = quantize(open[t+1] * (1 + adverse_buy_rate), 0.000001, ROUND_HALF_UP)",
+    "stop_trigger": "S_trigger = E - 2.0 * ATR20[t]",
+    "normal_stop_fill": "S_fill = quantize(S_trigger * (1 - adverse_sell_rate), 0.000001, ROUND_HALF_UP)",
+    "risk_per_unit": "E - S_fill",
+    "raw_size": "planned_risk_amount / (E - S_fill)",
+    "exposure_cap_size": "0.50 * equity_at_signal_close / E",
+    "cash_cap_size": "cash / (E * (1 + 0.0013))",
+    "final_size": "floor_to_step(min(raw_size, exposure_cap_size, cash_cap_size), 0.000001)",
+    "minimum_size": "final_size * E >= 10.0 USDT",
+    "effective_risk_reported": true,
+    "no_leverage": true
+  },
+  "execution_assumptions": {
+    "signal_visibility": "completed bars only; no future bar may enter the signal",
+    "latency": "one 4h bar; entry at t+1 open; close-based exits at next bar open",
+    "intrabar_path": "stop assumed fillable at stop unless gapped; target requires a completed close at or above target",
+    "partial_fills": false,
+    "shorting": false,
+    "leverage": false,
+    "price_rounding": "0.000001, ROUND_HALF_UP",
+    "quantity_rounding": "0.000001, ROUND_DOWN",
+    "same_bar_reentry": false,
+    "pyramiding": false
+  },
+  "costs": {
+    "scenarios_bp_per_side": {
+      "optimistic": {
+        "fee": 13,
+        "half_spread": 2,
+        "slippage": 2,
+        "impact": 0,
+        "per_side": 17,
+        "round_trip": 34
+      },
+      "base": {
+        "fee": 13,
+        "half_spread": 5,
+        "slippage": 5,
+        "impact": 2,
+        "per_side": 25,
+        "round_trip": 50
+      },
+      "conservative": {
+        "fee": 13,
+        "half_spread": 15,
+        "slippage": 15,
+        "impact": 5,
+        "per_side": 48,
+        "round_trip": 96
+      }
+    },
+    "cost_threshold_may_be_lowered": false,
+    "costs_applied_once_per_leg": true
+  },
+  "expected_activity": {
+    "expected_round_trips_per_year_range": [
+      15,
+      30
+    ],
+    "expected_holding_bars_range": [
+      6,
+      60
+    ],
+    "expected_holding_days_range": [
+      1,
+      10
+    ],
+    "expected_annual_turnover_range": [
+      5,
+      12
+    ],
+    "estimate_status": "unverified_expectation_not_a_historical_result"
+  },
+  "economic_feasibility": {
+    "minimum_gross_edge_bp_conservative": 96,
+    "theoretical_argument": "Entry requires at least a 4% pullback below the prior 30-bar high and targets that prior high; if the target is reached, the gross move is typically about 4% and is at least 2% by the execution check, far above 96 bp.",
+    "empirical_observation": "No historical performance of this candidate has been evaluated. Prior repository work found no durable post-cost edge in earlier, different strategies; that is a caution about the general difficulty of the venue, not a result about this candidate.",
+    "unverified_assumption": "The hit rate and payoff after the stabilization filter are sufficient to overcome stops and round-trip costs; this is not known before evaluation.",
+    "credible_path": true,
+    "costs_not_lowered": true
+  },
+  "evaluation_periods": {
+    "development": {
+      "start": "2021-01-01T00:00:00Z",
+      "end_exclusive": "2023-01-01T00:00:00Z",
+      "bars": 4380
+    },
+    "validation": {
+      "start": "2023-01-01T00:00:00Z",
+      "end_exclusive": "2024-01-01T00:00:00Z",
+      "bars": 2190
+    },
+    "quarantine": {
+      "start": "2024-01-01T00:00:00Z",
+      "end_exclusive": "2024-07-01T00:00:00Z",
+      "authorized": false
+    },
+    "test_untouched": {
+      "start": "2024-07-01T00:00:00Z",
+      "end_exclusive": "2026-09-01T00:00:00Z",
+      "authorized": false
+    },
+    "warmup_policy": "230-bar warm-up inside each period; no cross-period indicator state; first eligible signal after bar index 229",
+    "chronological_order": "development strictly precedes validation",
+    "test_period_access_authorized": false
+  },
+  "statistical_design": {
+    "primary_expectancy": "mean(gross_pnl_before_costs / entry_notional) in bp per round trip",
+    "net_expectancy": "mean(net_pnl / planned_risk_amount) in R",
+    "cluster_unit": "calendar quarter of entry",
+    "cluster_bootstrap_resamples": 10000,
+    "cluster_bootstrap_seed": 20240101,
+    "portfolio_block_bootstrap": "stationary block bootstrap of daily portfolio returns",
+    "block_days": 28,
+    "block_sensitivity_days": [
+      14,
+      28,
+      56
+    ],
+    "bootstrap_resamples": 10000,
+    "bootstrap_seed": 20240101,
+    "confidence_level": 0.95,
+    "dependence_policy": "block and cluster bootstrap must agree on sign and significance; disagreement => INCONCLUSIVE",
+    "concentration": "report top-1 and top-3 gross-win shares; top-1 must be <= 50%",
+    "regime_analysis": "report by calendar half-year and by trend/volatility context without post-hoc rule changes",
+    "stability_folds": 4,
+    "min_non_negative_folds": 2,
+    "max_fold_net_pnl_share": 0.75,
+    "sample_size": {
+      "admissibility_min_total_trades": 40,
+      "admissibility_min_validation_trades": 15,
+      "pass_min_total_trades": 60,
+      "pass_min_validation_trades": 20,
+      "pass_min_entry_quarters": 8,
+      "below_admissibility": "INCONCLUSIVE",
+      "between_admissibility_and_pass_minimum": "INCONCLUSIVE even if point estimates look favorable",
+      "power_note": "Detecting 0.5R at sigma 1.5R needs roughly 71 trades (80% power, normal approximation); 0.75R ~32 trades; 1.0R ~18. The 60/20 PASS floor is a minimum, not proof of adequacy."
+    }
+  },
+  "acceptance_criteria": {
+    "G1": "data integrity and no-lookahead audit pass",
+    "G2": "sample size: >=60 total dev+val round trips, >=20 validation round trips, >=8 entry quarters; below 40/15 => INCONCLUSIVE; 40-59 or 15-19 => INCONCLUSIVE",
+    "G3": "gross expectancy point estimate >= 96 bp per round trip",
+    "G4": "gross expectancy lower 95% CI > 50 bp",
+    "G5": "net expectancy > 0 and lower 95% CI > 0 at base cost",
+    "G6": "net return > 0 at base and conservative costs",
+    "G7": "max drawdown <= 40%",
+    "G8": "exposure <= 50% of equity at signal, risk/trade <= 1%, one position, long-only, no leverage",
+    "G9": "beats cash and exposure-matched BTC buy-and-hold net of costs",
+    "G10": "block and episode-clustered bootstrap agree on sign and significance",
+    "G11": "no single trade > 50% of gross winning dollars; top-3 and ex-top-3 reported",
+    "G12": ">=2 of 4 folds non-negative and no fold > 75% of total net P&L",
+    "G13": "net return non-increasing as costs rise optimistic -> base -> conservative",
+    "G14": "independent audit reproduces accounting, fill, fee and metric identities",
+    "pass_requires": "all gates",
+    "positive_point_estimate_alone_is_insufficient": true,
+    "test_period_never_used_for_acceptance": true
+  },
+  "benchmarks": [
+    "cash",
+    "buy_and_hold_full",
+    "buy_and_hold_risk_matched",
+    "candidate"
+  ],
+  "known_limitations": [
+    "Only three authorized years (2021-2023) are available; sample size may be insufficient.",
+    "4h OHLCV hides intrabar path; stop and target fills are modeled conservatively but not observed.",
+    "Venue is a BTCUSDT Binance-style proxy; actual Nobitex execution, spread and depth are unmeasured.",
+    "The 4% pullback and 2x ATR stop are fixed research choices, not optimized parameters; their economic validity is unproven.",
+    "The strategy is long-only spot and therefore regime-dependent; it may sit in cash for long periods.",
+    "No funding/open-interest/liquidation/order-book data are available; the core hypothesis does not require them, but execution realism is limited.",
+    "Prior repository strategies from different families did not demonstrate durable post-cost edge; this is a caution about the difficulty of the venue, not evidence about this candidate."
+  ],
+  "experiment_invalidation_conditions": [
+    "dataset SHA-256 or fingerprint differs from the frozen value",
+    "candidate, harness, spec, or preregistration hash differs from the frozen artifact",
+    "any parameter or rule is changed after preregistration without a new versioned experiment",
+    "any quarantine or untouched-test period is loaded or evaluated",
+    "lookahead or future-bar leakage is detected",
+    "required data fields are missing or bars are not closed",
+    "production/DEMO state or LIVE trading is modified",
+    "evaluation code is changed after results are observed without a new preregistration"
+  ],
+  "final_decision_allowed": "READY FOR ISOLATED IMPLEMENTATION",
+  "implementation_authorized": false,
+  "historical_evaluation_authorized": false,
+  "test_period_authorization_granted": false,
+  "notes": [
+    "This stage is research design and preregistration only.",
+    "No historical performance evaluation, parameter sweep, optimization, machine learning, or candidate backtest was performed.",
+    "The quarantine and untouched-test periods were not accessed for candidate research.",
+    "A separate explicit authorization is required before implementation or performance evaluation."
+  ],
+  "research_decision": "READY FOR ISOLATED IMPLEMENTATION",
+  "requires_explicit_authorization": true
+}
