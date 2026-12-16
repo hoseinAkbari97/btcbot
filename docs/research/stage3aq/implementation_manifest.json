@@ -1,0 +1,158 @@
+{
+  "stage": "3AQ",
+  "status": "IMPLEMENTATION_COMPLETE_READY_FOR_INDEPENDENT_AUDIT",
+  "created_at_utc": "2026-12-16",
+  "candidate": {
+    "strategy_id": "btcusdt_4h_trend_pullback_continuation_v1",
+    "version": "1.0.0",
+    "market": "BTCUSDT",
+    "instrument": "spot",
+    "direction": "long_only",
+    "timeframe": "4h",
+    "timezone": "UTC"
+  },
+  "frozen_authority": {
+    "preregistration": "docs/research/stage3ap/preregistration.json",
+    "preregistration_sha256": "a63a17f51c5ddd3c10c4380ba1fd61d13a2e03ba3a3358b5fdfc3922d995c484",
+    "selected_strategy_spec": "docs/STAGE3AP_SELECTED_STRATEGY_SPEC.md",
+    "evaluation_design": "docs/STAGE3AP_PREREGISTRATION.md",
+    "sha256sums": "docs/research/stage3ap/SHA256SUMS",
+    "stage3ap_decision_commit": "c416811f3df92885bb4b979304edffcfa9aeeea2",
+    "stage3ao_closure_commit": "11338417adca3949a4175d945121d51bd39e0caf"
+  },
+  "implementation": {
+    "commit": "f99bff43bee7906aaae047034a1a2745553fd0a6",
+    "module": "backend/app/services/backtest/stage3aq",
+    "files": [
+      {
+        "path": "backend/app/services/backtest/stage3aq/__init__.py",
+        "sha256": "082eea048e308712bea9025e94312de510faf652b75cf0b2689a6cab55f1089c",
+        "lines": 54
+      },
+      {
+        "path": "backend/app/services/backtest/stage3aq/btcusdt_4h_trend_pullback_continuation.py",
+        "sha256": "1c1667f71b7c1fda653758cb634536b9c5fb46203d89f330f6c21c94dfe7ddb9",
+        "lines": 733
+      }
+    ],
+    "test_file": {
+      "path": "backend/tests/test_stage3aq_trend_pullback_continuation.py",
+      "sha256": "dc1e77bbd96b52029d87339f9a565e2a7cc97c61437ebad1971b8ac29502deb8",
+      "lines": 623,
+      "test_count": 41
+    },
+    "production_registered": false,
+    "demo_or_live_changes": false,
+    "stage3al_or_stage3am_changes": false,
+    "historical_dataset_loaded": false
+  },
+  "frozen_parameters": {
+    "sma_period": 200,
+    "sma_slope_lag": 30,
+    "atr_period": 20,
+    "prior_high_lookback": 30,
+    "pullback_fraction": "0.04",
+    "stop_atr_multiple": "2.0",
+    "minimum_target_gross_move": "0.02",
+    "max_holding_bars": 60,
+    "planned_risk_fraction": "0.01",
+    "max_exposure_fraction": "0.50",
+    "minimum_notional_usdt": "10.0",
+    "warmup_bars": 230,
+    "fill_latency_bars": 1,
+    "price_quantum": "0.000001",
+    "quantity_step": "0.000001"
+  },
+  "cost_scenarios_bp": {
+    "optimistic": {
+      "fee_per_side": 13,
+      "half_spread": 2,
+      "slippage": 2,
+      "impact": 0,
+      "adverse_per_side": 4,
+      "round_trip": 34
+    },
+    "base": {
+      "fee_per_side": 13,
+      "half_spread": 5,
+      "slippage": 5,
+      "impact": 2,
+      "adverse_per_side": 12,
+      "round_trip": 50
+    },
+    "conservative": {
+      "fee_per_side": 13,
+      "half_spread": 15,
+      "slippage": 15,
+      "impact": 5,
+      "adverse_per_side": 35,
+      "round_trip": 96
+    }
+  },
+  "verification": {
+    "python": "3.13.14",
+    "pytest": "8.3.4",
+    "ruff": "0.9.6",
+    "mypy": "1.15.0",
+    "commands": [
+      {
+        "command": "pytest backend/tests/test_stage3aq_trend_pullback_continuation.py backend/tests/test_stage3aj_preregistration.py backend/tests/test_stage3aj_v101_amendment.py backend/tests/test_stage3al_btcusdt_4h_donchian_55_20.py backend/tests/test_stage3am_harness_audit.py -o addopts='' -q",
+        "result": "112 passed"
+      },
+      {
+        "command": "ruff check backend/app/services/backtest/stage3aq backend/tests/test_stage3aq_trend_pullback_continuation.py",
+        "result": "All checks passed"
+      },
+      {
+        "command": "ruff format --check backend/app/services/backtest/stage3aq backend/tests/test_stage3aq_trend_pullback_continuation.py",
+        "result": "3 files already formatted"
+      },
+      {
+        "command": "mypy backend/app/services/backtest/stage3aq",
+        "result": "Success: no issues found in 2 source files"
+      }
+    ]
+  },
+  "coverage_areas": [
+    "frozen identity and version",
+    "cost scenarios and component mapping",
+    "production registry isolation",
+    "SMA200 definition",
+    "ATR20 definition",
+    "prior 30-bar high exclusion",
+    "uptrend and slope",
+    "pullback threshold boundary",
+    "stabilization strictness",
+    "warm-up boundary",
+    "composite entry signal",
+    "entry timing and execution price",
+    "minimum target move boundary",
+    "target exit next open",
+    "fixed initial stop",
+    "stop equality",
+    "gap-through stop",
+    "stop precedence on same bar",
+    "gap stop versus pending target exit",
+    "trend-break exit",
+    "time exit boundary",
+    "no same-bar re-entry",
+    "no overlapping positions",
+    "continuity and malformed-data rejection",
+    "sizing, risk, exposure, cash, minimum notional",
+    "end-of-data liquidation",
+    "trade ledger reconciliation",
+    "cost components applied once",
+    "determinism",
+    "lookahead mutation",
+    "equity curve boundaries"
+  ],
+  "authorization": {
+    "historical_evaluation_authorized": false,
+    "optimization_authorized": false,
+    "demo_registration_authorized": false,
+    "live_trading_authorized": false,
+    "forbidden_periods_access_authorized": false,
+    "next_gate": "independent audit"
+  },
+  "decision": "IMPLEMENTATION COMPLETE — READY FOR INDEPENDENT AUDIT"
+}
