@@ -1,0 +1,332 @@
+{
+  "authorization": {
+    "default_all_period_fallback_exists": false,
+    "explicit_period_selection_required": true,
+    "historical_evaluation_authorized_in_stage3as": false,
+    "no_historical_performance_evaluation_performed": true,
+    "quarantine_access_implemented": false,
+    "test_period_access_implemented": false
+  },
+  "authorization_after_freeze": {
+    "historical_evaluation_authorized": false,
+    "independent_harness_audit_authorized": true,
+    "stage3at_started": false,
+    "test_period_authorization": false
+  },
+  "authorized_periods": [
+    "development",
+    "validation"
+  ],
+  "base_stage3ar_audit_commit": "b08516d5bfee9591f65fa395e4553abc65f514dc",
+  "benchmark_method_version": "1.0.0",
+  "candidate": {
+    "implementation_module": "backend/app/services/backtest/stage3aq/btcusdt_4h_trend_pullback_continuation.py",
+    "stage3aq_audit_correction_commits": [
+      "8d91f2fede5ffd4f8cbcb343e901e3bc882bdaba",
+      "ed402ef0caf38aff981fa1af759eb1a71498a211"
+    ],
+    "stage3aq_implementation_commit": "f99bff43bee7906aaae047034a1a2745553fd0a6",
+    "stage3ar_audit_commit": "b08516d5bfee9591f65fa395e4553abc65f514dc",
+    "stage3ar_test_commits": [
+      "b17f259c6c425593b17c781c70e756d81a043366",
+      "fc5411fab792f340d7eaa1290f5717596a685907"
+    ],
+    "strategy_id": "btcusdt_4h_trend_pullback_continuation_v1",
+    "strategy_version": "1.0.0"
+  },
+  "cost_scenarios_bp_per_side": {
+    "base": {
+      "adverse_bp": "12",
+      "fee_bp": "13",
+      "half_spread_bp": "5",
+      "impact_bp": "2",
+      "round_trip_bp": "50",
+      "slippage_bp": "5"
+    },
+    "conservative": {
+      "adverse_bp": "35",
+      "fee_bp": "13",
+      "half_spread_bp": "15",
+      "impact_bp": "5",
+      "round_trip_bp": "96",
+      "slippage_bp": "15"
+    },
+    "optimistic": {
+      "adverse_bp": "4",
+      "fee_bp": "13",
+      "half_spread_bp": "2",
+      "impact_bp": "0",
+      "round_trip_bp": "34",
+      "slippage_bp": "2"
+    }
+  },
+  "created_at_utc": "2026-12-20",
+  "dataset": {
+    "expected_fingerprint": "eceb7971a62d7101",
+    "expected_sha256": "35455c60128b536cfb44bdad0228655659aee0a916deda4f0a3eb30ccc24d0aa",
+    "expected_total_bars": 12414,
+    "historical_rows_loaded_in_stage3as": false,
+    "metadata": {
+      "actual_sha256": "35455c60128b536cfb44bdad0228655659aee0a916deda4f0a3eb30ccc24d0aa",
+      "exists": true,
+      "expected_fingerprint": "eceb7971a62d7101",
+      "expected_sha256": "35455c60128b536cfb44bdad0228655659aee0a916deda4f0a3eb30ccc24d0aa",
+      "expected_total_bars": 12414,
+      "manifest_entry": {
+        "bars": 12414,
+        "end": "2026-08-31T23:59:59.999000+00:00",
+        "gap_count": 0,
+        "sha256": "35455c60128b536cfb44bdad0228655659aee0a916deda4f0a3eb30ccc24d0aa",
+        "start": "2021-01-01T00:00:00+00:00",
+        "symbol": "BTCUSDT",
+        "timeframe": "4h"
+      },
+      "ohlcv_rows_loaded": false,
+      "path": "backend/data/datasets/BTCUSDT-4h-20210101-20260901.json",
+      "sha256_matches": true,
+      "size_bytes": 5455039
+    },
+    "path": "backend/data/datasets/BTCUSDT-4h-20210101-20260901.json"
+  },
+  "dataset_identity": {
+    "fingerprint": "eceb7971a62d7101",
+    "manifest_entry_bars": 12414,
+    "manifest_entry_gap_count": 0,
+    "ohlcv_rows_loaded_in_stage3as": false,
+    "path": "backend/data/datasets/BTCUSDT-4h-20210101-20260901.json",
+    "sha256": "35455c60128b536cfb44bdad0228655659aee0a916deda4f0a3eb30ccc24d0aa",
+    "sha256_matches_at_freeze": true,
+    "total_bars": 12414
+  },
+  "decision": "PASS \u2014 HARNESS FROZEN; READY FOR INDEPENDENT HARNESS AUDIT",
+  "environment": {
+    "dependency_changes": false,
+    "docker_build_performed": false,
+    "mypy": "1.15.0",
+    "pytest": "8.3.4",
+    "python": "3.13.14",
+    "ruff": "0.9.6",
+    "single_worker": true
+  },
+  "evaluation_config": {
+    "authorized_periods": [
+      "development",
+      "validation"
+    ],
+    "block_days": 28,
+    "block_sensitivity_days": [
+      14,
+      28,
+      56
+    ],
+    "bootstrap_resamples": 10000,
+    "bootstrap_seed": 20240101,
+    "confidence_level": "0.95",
+    "cost_scenarios_bp_per_side": {
+      "base": {
+        "adverse_bp": "12",
+        "fee_bp": "13",
+        "half_spread_bp": "5",
+        "impact_bp": "2",
+        "round_trip_bp": "50",
+        "slippage_bp": "5"
+      },
+      "conservative": {
+        "adverse_bp": "35",
+        "fee_bp": "13",
+        "half_spread_bp": "15",
+        "impact_bp": "5",
+        "round_trip_bp": "96",
+        "slippage_bp": "15"
+      },
+      "optimistic": {
+        "adverse_bp": "4",
+        "fee_bp": "13",
+        "half_spread_bp": "2",
+        "impact_bp": "0",
+        "round_trip_bp": "34",
+        "slippage_bp": "2"
+      }
+    },
+    "default_cost_scenario": "base",
+    "forbidden_periods": [
+      "quarantine",
+      "test_untouched"
+    ],
+    "gross_ci_floor_bp": "50",
+    "gross_edge_floor_bp": "96",
+    "historical_evaluation_enabled": false,
+    "initial_equity": "1000",
+    "max_drawdown": "0.40",
+    "max_fold_net_pnl_share": "0.75",
+    "max_top1_gross_win_share": "0.50",
+    "min_non_negative_folds": 2,
+    "preregistration_sha256": "a63a17f51c5ddd3c10c4380ba1fd61d13a2e03ba3a3358b5fdfc3922d995c484",
+    "ram_hard_limit_gb": 6,
+    "ram_target_gb": 4,
+    "sample_admissibility_min_total": 40,
+    "sample_admissibility_min_validation": 15,
+    "sample_pass_min_entry_quarters": 8,
+    "sample_pass_min_total": 60,
+    "sample_pass_min_validation": 20,
+    "splits": {
+      "development": {
+        "end_exclusive": "2023-01-01T00:00:00+00:00",
+        "start": "2021-01-01T00:00:00+00:00"
+      },
+      "quarantine": {
+        "end_exclusive": "2024-07-01T00:00:00+00:00",
+        "start": "2024-01-01T00:00:00+00:00"
+      },
+      "test_untouched": {
+        "end_exclusive": "2026-09-01T00:00:00+00:00",
+        "start": "2024-07-01T00:00:00+00:00"
+      },
+      "validation": {
+        "end_exclusive": "2024-01-01T00:00:00+00:00",
+        "start": "2023-01-01T00:00:00+00:00"
+      }
+    },
+    "stability_folds": 4,
+    "test_period_authorization_enabled": false,
+    "workers": 1
+  },
+  "evaluation_config_hash": "7da3ab21ddb0454fd601d7af19b987db640fc0746cf33c8e38f7ac732b465510",
+  "forbidden_periods": [
+    "quarantine",
+    "test_untouched"
+  ],
+  "frozen_specification": {
+    "evaluation_design_path": "docs/STAGE3AP_PREREGISTRATION.md",
+    "preregistration_path": "docs/research/stage3ap/preregistration.json",
+    "preregistration_sha256": "a63a17f51c5ddd3c10c4380ba1fd61d13a2e03ba3a3358b5fdfc3922d995c484",
+    "selected_strategy_spec_path": "docs/STAGE3AP_SELECTED_STRATEGY_SPEC.md"
+  },
+  "harness_source_and_tests": {
+    "package": "backend/app/services/backtest/stage3as",
+    "source_files": {
+      "backend/app/services/backtest/stage3as/__init__.py": "76ffc55200c760d5575e7044e374afffdb8c72d5c360d8ffd5de62cbb2cb33a6",
+      "backend/app/services/backtest/stage3as/config.py": "4c4ad53cdd0f8d8130b438c36a7c3f176835259f8c563b4990d434eacaaaf6ba",
+      "backend/app/services/backtest/stage3as/data.py": "4126086534e68e243f39b71ba63ff90d6f410dd3ee46d12d7373abd29e7f9382",
+      "backend/app/services/backtest/stage3as/execution.py": "6d7310fab12096f331d3bb341538f0bddd7e3590591855554c01a59c89d72d4a",
+      "backend/app/services/backtest/stage3as/gates.py": "b8c7b21af36b9f931adb6cdf00369ad16b999280d4575bff9eb484b964de15b6",
+      "backend/app/services/backtest/stage3as/harness.py": "db7a7db5042f8a42d5fe3dbf8d4390355e1ecf646138b3fed982ca87c9a6fe63",
+      "backend/app/services/backtest/stage3as/metrics.py": "1f906839bd3bc2196139423aedf21574fb6fbe448ea61f79bf67679f5e9286a7"
+    },
+    "test_file": {
+      "collected_test_cases": 68,
+      "path": "backend/tests/test_stage3as_harness.py",
+      "sha256": "b7a381b5b1070a02f983c440a0afde7a4d84c2dcb40a57508f853699fe70111e",
+      "test_functions": 32
+    }
+  },
+  "harness_version": "1.0.0",
+  "no_historical_performance_evaluation_confirmation": {
+    "historical_candidate_evaluation_artifacts_produced": false,
+    "historical_ohlcv_rows_loaded_or_inspected_in_stage3as": false,
+    "historical_performance_evaluation_performed": false,
+    "quarantine_period_accessed": false,
+    "statement": "Stage 3AS executed only deterministic synthetic fixtures and metadata/hash read-only checks. No historical OHLCV row was loaded, inspected, or evaluated, and no historical performance metric, return, or gate result was produced.",
+    "untouched_test_period_accessed": false
+  },
+  "repository_commit": "7b146bd7bf372db2dcf84ae08aba44cd9238e736",
+  "runtime": {
+    "docker_build_required": false,
+    "ram_hard_limit_gb": 6,
+    "ram_target_gb": 4,
+    "workers": 1
+  },
+  "source_sha256": {
+    "stage3ap_preregistration": "a63a17f51c5ddd3c10c4380ba1fd61d13a2e03ba3a3358b5fdfc3922d995c484",
+    "stage3aq_candidate": "6f3635715b4f65362b3019dcd0d22b3d237c121fb8777825eac714b08b40c8a6",
+    "stage3ar_audit": "5b7e4fbeae5ab420dbc5fbb7e9b589c0a30adf1462dd604602e0cea45189343a",
+    "stage3as_config": "4c4ad53cdd0f8d8130b438c36a7c3f176835259f8c563b4990d434eacaaaf6ba",
+    "stage3as_data": "4126086534e68e243f39b71ba63ff90d6f410dd3ee46d12d7373abd29e7f9382",
+    "stage3as_execution": "6d7310fab12096f331d3bb341538f0bddd7e3590591855554c01a59c89d72d4a",
+    "stage3as_gates": "b8c7b21af36b9f931adb6cdf00369ad16b999280d4575bff9eb484b964de15b6",
+    "stage3as_harness": "db7a7db5042f8a42d5fe3dbf8d4390355e1ecf646138b3fed982ca87c9a6fe63",
+    "stage3as_metrics": "1f906839bd3bc2196139423aedf21574fb6fbe448ea61f79bf67679f5e9286a7",
+    "stage3as_package": "76ffc55200c760d5575e7044e374afffdb8c72d5c360d8ffd5de62cbb2cb33a6",
+    "stage3as_tests": "b7a381b5b1070a02f983c440a0afde7a4d84c2dcb40a57508f853699fe70111e"
+  },
+  "splits": {
+    "development": {
+      "authorized_for_evaluation": true,
+      "end_exclusive": "2023-01-01T00:00:00+00:00",
+      "start": "2021-01-01T00:00:00+00:00"
+    },
+    "quarantine": {
+      "authorized_for_evaluation": false,
+      "end_exclusive": "2024-07-01T00:00:00+00:00",
+      "start": "2024-01-01T00:00:00+00:00"
+    },
+    "test_untouched": {
+      "authorized_for_evaluation": false,
+      "end_exclusive": "2026-09-01T00:00:00+00:00",
+      "start": "2024-07-01T00:00:00+00:00"
+    },
+    "validation": {
+      "authorized_for_evaluation": true,
+      "end_exclusive": "2024-01-01T00:00:00+00:00",
+      "start": "2023-01-01T00:00:00+00:00"
+    }
+  },
+  "stage": "3AS",
+  "stage3aq_and_stage3ar_provenance": {
+    "stage3aq_audit_correction_commits": [
+      "8d91f2fede5ffd4f8cbcb343e901e3bc882bdaba",
+      "ed402ef0caf38aff981fa1af759eb1a71498a211"
+    ],
+    "stage3aq_candidate_sha256": "6f3635715b4f65362b3019dcd0d22b3d237c121fb8777825eac714b08b40c8a6",
+    "stage3aq_implementation_commit": "f99bff43bee7906aaae047034a1a2745553fd0a6",
+    "stage3ar_audit_commit": "b08516d5bfee9591f65fa395e4553abc65f514dc",
+    "stage3ar_audit_sha256": "5b7e4fbeae5ab420dbc5fbb7e9b589c0a30adf1462dd604602e0cea45189343a",
+    "stage3ar_test_commits": [
+      "b17f259c6c425593b17c781c70e756d81a043366",
+      "fc5411fab792f340d7eaa1290f5717596a685907"
+    ]
+  },
+  "stage3as_implementation_commit": "7b146bd7bf372db2dcf84ae08aba44cd9238e736",
+  "statistics_method_version": "1.0.0",
+  "status": "HARNESS_FROZEN_READY_FOR_INDEPENDENT_HARNESS_AUDIT",
+  "validation": {
+    "commands": [
+      {
+        "command": ".venv/bin/pytest -q -o addopts='' -p no:xdist backend/tests/test_stage3as_harness.py backend/tests/test_stage3aq_trend_pullback_continuation.py backend/tests/test_stage3ar_independent_audit.py",
+        "result": "132 passed in 6.48s",
+        "workers": 1
+      },
+      {
+        "command": "PYTHONPATH=. .venv/bin/pytest -q -o addopts='' -p no:xdist backend/tests/test_stage3al_btcusdt_4h_donchian_55_20.py backend/tests/test_stage3am_harness_audit.py",
+        "result": "61 passed in 3.00s",
+        "workers": 1
+      },
+      {
+        "command": "PYTHONHASHSEED=1 .venv/bin/pytest -q -o addopts='' -p no:xdist backend/tests/test_stage3as_harness.py",
+        "result": "68 passed in 5.78s",
+        "workers": 1
+      },
+      {
+        "command": "PYTHONHASHSEED=999 .venv/bin/pytest -q -o addopts='' -p no:xdist backend/tests/test_stage3as_harness.py",
+        "result": "68 passed in 5.40s",
+        "workers": 1
+      },
+      {
+        "command": ".venv/bin/ruff check backend/app/services/backtest/stage3as backend/tests/test_stage3as_harness.py",
+        "result": "All checks passed!"
+      },
+      {
+        "command": ".venv/bin/ruff format --check backend/app/services/backtest/stage3as backend/tests/test_stage3as_harness.py",
+        "result": "8 files already formatted"
+      },
+      {
+        "command": ".venv/bin/mypy backend/app/services/backtest/stage3as",
+        "result": "Success: no issues found in 7 source files"
+      }
+    ],
+    "measured_single_worker_pytest_elapsed_seconds": 7.36,
+    "measured_single_worker_pytest_max_rss_kib": 78688,
+    "ram_hard_limit_gb": 6,
+    "ram_target_gb": 4
+  }
+}
