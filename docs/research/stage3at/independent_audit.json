@@ -1,0 +1,574 @@
+{
+  "stage": "3AT",
+  "status": "INDEPENDENT_HARNESS_AUDIT_COMPLETE",
+  "created_at_utc": "2026-12-20",
+  "decision": "CONDITIONAL PASS — SPECIFIC ISSUES REQUIRE RESOLUTION",
+  "historical_evaluation_authorized": false,
+  "historical_evaluation_run": false,
+  "candidate": {
+    "strategy_id": "btcusdt_4h_trend_pullback_continuation_v1",
+    "version": "1.0.0",
+    "market": "BTCUSDT",
+    "instrument": "spot",
+    "direction": "long_only",
+    "timeframe": "4h",
+    "timezone": "UTC"
+  },
+  "audited_harness": {
+    "implementation_commit": "7b146bd7bf372db2dcf84ae08aba44cd9238e736",
+    "freeze_commit": "ef9db63516cd96375f5b18ee834101e86b43a728",
+    "stage3as_sha256sums_sha256": "574c10532eb8e697eef84546eb86e7b20134067e74cc6e36583dca3c23e9e29f",
+    "stage3as_manifest_sha256": "be42e50e5277dcc91f56ade330e15361bdb1c5c5e78c5cd10d85e5b7f2a61151",
+    "stage3as_config_hash": "7da3ab21ddb0454fd601d7af19b987db640fc0746cf33c8e38f7ac732b465510",
+    "stage3as_sha256sums_verified": "15/15 OK",
+    "frozen_files_modified": false,
+    "protection_note": "No Stage 3AS, Stage 3AP, Stage 3AQ, Stage 3AR, Stage 3AL/3AM, or protected artifact was modified by this audit."
+  },
+  "frozen_specification": {
+    "preregistration_path": "docs/research/stage3ap/preregistration.json",
+    "preregistration_sha256": "a63a17f51c5ddd3c10c4380ba1fd61d13a2e03ba3a3358b5fdfc3922d995c484",
+    "selected_strategy_spec_path": "docs/STAGE3AP_SELECTED_STRATEGY_SPEC.md",
+    "selected_strategy_spec_sha256": "353ccfb147979f3277e593d23636711538f41c084578419a1b5cbf0e009ae364",
+    "evaluation_design_path": "docs/STAGE3AP_PREREGISTRATION.md",
+    "evaluation_design_sha256": "8bded70b79144691fe5db532946f68b347da7ee48747e1833b3f59b304e66f28",
+    "stage3ap_sha256sums_sha256": "a276f15dcceaf9419176ea9efe62ba6da8f5702dff250be55ceb070d9b0f02ca",
+    "preregistration_hash_verified": true,
+    "economic_assumptions_changed": false,
+    "strategy_or_preregistration_amendment_required": false
+  },
+  "repository_state": {
+    "branch": "main",
+    "base_head": "ef9db63516cd96375f5b18ee834101e86b43a728",
+    "origin_main_before_audit": "ef9db63516cd96375f5b18ee834101e86b43a728",
+    "protected_artifacts_unchanged": true,
+    "working_tree_before_audit_commit": "new Stage 3AT test and documentation files only"
+  },
+  "source_hashes": {
+    "backend/app/services/backtest/stage3as/__init__.py": "76ffc55200c760d5575e7044e374afffdb8c72d5c360d8ffd5de62cbb2cb33a6",
+    "backend/app/services/backtest/stage3as/config.py": "4c4ad53cdd0f8d8130b438c36a7c3f176835259f8c563b4990d434eacaaaf6ba",
+    "backend/app/services/backtest/stage3as/data.py": "4126086534e68e243f39b71ba63ff90d6f410dd3ee46d12d7373abd29e7f9382",
+    "backend/app/services/backtest/stage3as/execution.py": "6d7310fab12096f331d3bb341538f0bddd7e3590591855554c01a59c89d72d4a",
+    "backend/app/services/backtest/stage3as/gates.py": "b8c7b21af36b9f931adb6cdf00369ad16b999280d4575bff9eb484b964de15b6",
+    "backend/app/services/backtest/stage3as/harness.py": "db7a7db5042f8a42d5fe3dbf8d4390355e1ecf646138b3fed982ca87c9a6fe63",
+    "backend/app/services/backtest/stage3as/metrics.py": "1f906839bd3bc2196139423aedf21574fb6fbe448ea61f79bf67679f5e9286a7",
+    "backend/app/services/backtest/stage3aq/btcusdt_4h_trend_pullback_continuation.py": "6f3635715b4f65362b3019dcd0d22b3d237c121fb8777825eac714b08b40c8a6",
+    "docs/research/stage3ar/independent_audit.json": "5b7e4fbeae5ab420dbc5fbb7e9b589c0a30adf1462dd604602e0cea45189343a"
+  },
+  "test_hashes": {
+    "backend/tests/test_stage3as_harness.py": "b7a381b5b1070a02f983c440a0afde7a4d84c2dcb40a57508f853699fe70111e",
+    "backend/tests/test_stage3at_independent_audit.py": "6a8faf1a2eef9974f53b5d3b854fb0cbe3a1dc10c60a7b195665fbe2b1915d09"
+  },
+  "findings": [
+    {
+      "id": "STAGE3AT-FINDING-A",
+      "severity": "high",
+      "blocking": true,
+      "location": "backend/app/services/backtest/stage3as/config.py EvaluationConfig.validate; harness.py evaluate_candles",
+      "defect": "Frozen initial_equity=1000 and default_cost_scenario=base are not enforced; replace(FROZEN_CONFIG, default_cost_scenario='optimistic').validate() and initial_equity=1000000 validate successfully, and evaluate_candles accepts the replaced config as primary.",
+      "demonstrated_effect": "Primary statistical scenario can be switched to optimistic/conservative (hash f2b5c2731d4d / c5cace94bc61f748) or initial capital changed (hash ae3bf8bf5542f36b), violating frozen config and base-primary requirement.",
+      "required_resolution": "Enforce exact frozen initial_equity 1000 and default_cost_scenario base in validate() and/or require FROZEN_CONFIG identity/hash at public entry points; add regression tests.",
+      "regression_tests": [
+        "test_finding_a_primary_cost_configuration_is_frozen",
+        "test_finding_a_initial_equity_is_frozen"
+      ],
+      "status": "open_requires_isolated_stage3as_correction_and_refreeze"
+    },
+    {
+      "id": "STAGE3AT-FINDING-B",
+      "severity": "high",
+      "blocking": true,
+      "location": "backend/app/services/backtest/stage3as/harness.py evaluate_candles(sample_size=...)",
+      "defect": "Caller-supplied SampleSize is trusted verbatim for G2 rather than derived from actual evaluated trades.",
+      "demonstrated_effect": "One-trade synthetic evaluation default G2=INCONCLUSIVE, but passing SampleSize(60,20,8) makes G2=PASS while candidate.trade_count=1; bypasses sample floors and PASS rejection.",
+      "required_resolution": "Remove public sample_size override or reject any value differing from actual counts; derive G2 counts only internally; add regression test.",
+      "regression_tests": [
+        "test_finding_b_caller_sample_size_cannot_override_actual_counts"
+      ],
+      "status": "open_requires_isolated_stage3as_correction_and_refreeze"
+    },
+    {
+      "id": "STAGE3AT-FINDING-C",
+      "severity": "medium",
+      "blocking": true,
+      "location": "backend/app/services/backtest/stage3as/data.py load_authorized_candles",
+      "defect": "Loader calls json.loads(actual_path.read_text()) for whole dataset before filtering, parsing/materializing quarantine and untouched-test OHLCV values, contradicting docstring claim that skipped rows' OHLCV values are never read.",
+      "demonstrated_effect": "Forbidden period label still rejected before file/hash access and forbidden candles are not constructed/evaluated, but literal boundary claim is false whenever authorized period is loaded.",
+      "required_resolution": "Stream/filter rows before parsing OHLCV values, or formally revise boundary contract and obtain approval; add regression/instrumentation test.",
+      "regression_tests": [
+        "test_finding_c_loader_does_not_parse_forbidden_ohlcv_values"
+      ],
+      "status": "open_requires_isolated_stage3as_correction_or_boundary_approval_and_refreeze"
+    }
+  ],
+  "unresolved_issues": [
+    {
+      "id": "STAGE3AT-FINDING-A",
+      "severity": "high",
+      "blocking": true,
+      "location": "backend/app/services/backtest/stage3as/config.py EvaluationConfig.validate; harness.py evaluate_candles",
+      "defect": "Frozen initial_equity=1000 and default_cost_scenario=base are not enforced; replace(FROZEN_CONFIG, default_cost_scenario='optimistic').validate() and initial_equity=1000000 validate successfully, and evaluate_candles accepts the replaced config as primary.",
+      "demonstrated_effect": "Primary statistical scenario can be switched to optimistic/conservative (hash f2b5c2731d4d / c5cace94bc61f748) or initial capital changed (hash ae3bf8bf5542f36b), violating frozen config and base-primary requirement.",
+      "required_resolution": "Enforce exact frozen initial_equity 1000 and default_cost_scenario base in validate() and/or require FROZEN_CONFIG identity/hash at public entry points; add regression tests.",
+      "regression_tests": [
+        "test_finding_a_primary_cost_configuration_is_frozen",
+        "test_finding_a_initial_equity_is_frozen"
+      ],
+      "status": "open_requires_isolated_stage3as_correction_and_refreeze"
+    },
+    {
+      "id": "STAGE3AT-FINDING-B",
+      "severity": "high",
+      "blocking": true,
+      "location": "backend/app/services/backtest/stage3as/harness.py evaluate_candles(sample_size=...)",
+      "defect": "Caller-supplied SampleSize is trusted verbatim for G2 rather than derived from actual evaluated trades.",
+      "demonstrated_effect": "One-trade synthetic evaluation default G2=INCONCLUSIVE, but passing SampleSize(60,20,8) makes G2=PASS while candidate.trade_count=1; bypasses sample floors and PASS rejection.",
+      "required_resolution": "Remove public sample_size override or reject any value differing from actual counts; derive G2 counts only internally; add regression test.",
+      "regression_tests": [
+        "test_finding_b_caller_sample_size_cannot_override_actual_counts"
+      ],
+      "status": "open_requires_isolated_stage3as_correction_and_refreeze"
+    },
+    {
+      "id": "STAGE3AT-FINDING-C",
+      "severity": "medium",
+      "blocking": true,
+      "location": "backend/app/services/backtest/stage3as/data.py load_authorized_candles",
+      "defect": "Loader calls json.loads(actual_path.read_text()) for whole dataset before filtering, parsing/materializing quarantine and untouched-test OHLCV values, contradicting docstring claim that skipped rows' OHLCV values are never read.",
+      "demonstrated_effect": "Forbidden period label still rejected before file/hash access and forbidden candles are not constructed/evaluated, but literal boundary claim is false whenever authorized period is loaded.",
+      "required_resolution": "Stream/filter rows before parsing OHLCV values, or formally revise boundary contract and obtain approval; add regression/instrumentation test.",
+      "regression_tests": [
+        "test_finding_c_loader_does_not_parse_forbidden_ohlcv_values"
+      ],
+      "status": "open_requires_isolated_stage3as_correction_or_boundary_approval_and_refreeze"
+    }
+  ],
+  "requirement_by_requirement": [
+    {
+      "id": "3AP-01",
+      "requirement": "Frozen preregistration hash a63a17f5...c484 and Stage 3AS 7b146bd/ef9db63 artifact identity",
+      "result": "PASS",
+      "severity": "none",
+      "evidence": "sha256sum -c both SHA256SUMS; direct hashes verified"
+    },
+    {
+      "id": "3AP-02",
+      "requirement": "Strategy identity/version/direction/timeframe/timezone; no strategy change",
+      "result": "PASS",
+      "severity": "none",
+      "evidence": "Frozen candidate constants and Stage 3AQ source hash unchanged"
+    },
+    {
+      "id": "3AP-03",
+      "requirement": "SMA200/ATR14/prior-high indicators and warm-up on completed bars only",
+      "result": "PASS",
+      "severity": "none",
+      "evidence": "Synthetic fixture; prefix invariance and warm-up rejection tests"
+    },
+    {
+      "id": "3AP-04",
+      "requirement": "Pullback/stabilization entry signal at completed bar t, execute at t+1 open",
+      "result": "PASS",
+      "severity": "none",
+      "evidence": "Signal bar 241, entry bar 242; future mutation invariant"
+    },
+    {
+      "id": "3AP-05",
+      "requirement": "Minimum target gross move check; rejected entries visible",
+      "result": "PASS",
+      "severity": "none",
+      "evidence": "Forced skip emits entry_skipped minimum_target_gross_move; no fabricated trade"
+    },
+    {
+      "id": "3AP-06",
+      "requirement": "Exit scheduling close-based target next open; stop active same bar; gap through stop at open",
+      "result": "PASS",
+      "severity": "none",
+      "evidence": "Independent target and gap-stop replay; exit reasons target/stop_loss; gap reference below stop"
+    },
+    {
+      "id": "3AP-07",
+      "requirement": "End-of-data final liquidation and reconciliation",
+      "result": "PASS",
+      "severity": "none",
+      "evidence": "Synthetic end_of_data_liquidation ledger audit ok; Stage 3AS suite also covers"
+    },
+    {
+      "id": "3AP-08",
+      "requirement": "1% planned-risk sizing, exposure cap, quantity rounding, no leverage",
+      "result": "CONDITIONAL",
+      "severity": "blocking",
+      "evidence": "Arithmetic and risk_limits_ok verified, but Finding A permits changed initial_equity config"
+    },
+    {
+      "id": "3AP-09",
+      "requirement": "Fee 13bp/side; optimistic 34bp RT (impact 0), base 50bp RT, conservative 96bp RT",
+      "result": "PASS",
+      "severity": "none",
+      "evidence": "Cost table and independent fill/fee/cost replay all scenarios"
+    },
+    {
+      "id": "3AP-10",
+      "requirement": "Primary statistics use base cost; all scenarios for G6/G13; non-base primary rejected",
+      "result": "CONDITIONAL",
+      "severity": "blocking",
+      "evidence": "Default path rejects non-base names; Finding A allows replaced config primary scenario optimistic/conservative"
+    },
+    {
+      "id": "3AP-11",
+      "requirement": "Cash/notional/fee/gross/net/R/reconciliation accounting identities every bar",
+      "result": "PASS",
+      "severity": "none",
+      "evidence": "Independent Decimal replay target and gap fixtures all 3 scenarios, zero mismatches"
+    },
+    {
+      "id": "3AP-12",
+      "requirement": "Skipped/rejected/failed orders/entries never silently disappear",
+      "result": "PASS",
+      "severity": "none",
+      "evidence": "entry_skipped event with reason; all trades/events visible; no replay discrepancy"
+    },
+    {
+      "id": "3AP-13",
+      "requirement": "Gross/net expectancy, total PnL/cost components, win rate, concentration top1/top3/ex-top3",
+      "result": "PASS",
+      "severity": "none",
+      "evidence": "Hand-built 4-trade fixture independently matches 400bp, 0.15R, totals, 100/170, 1.0, 0.0, -40"
+    },
+    {
+      "id": "3AP-14",
+      "requirement": "Daily equity curve, daily returns, max drawdown",
+      "result": "PASS",
+      "severity": "none",
+      "evidence": "Hand-built 7-bar curve: 2 dates, 0.005 return, 20/1010 drawdown"
+    },
+    {
+      "id": "3AP-15",
+      "requirement": "Stationary block bootstrap 28d (14/28/56 sensitivity), cluster bootstrap by entry quarter, 10000 resamples, seed 20240101",
+      "result": "PASS",
+      "severity": "none",
+      "evidence": "Independent random.Random reference matches exact CIs; config freezes settings"
+    },
+    {
+      "id": "3AP-16",
+      "requirement": "Fold stability 4 sequential bar-range folds by exit index; positive total, >=2 non-negative, max share <=0.75",
+      "result": "PASS",
+      "severity": "none",
+      "evidence": "Independent boundaries and pass/fail fixtures; out-of-range rejected"
+    },
+    {
+      "id": "3AP-17",
+      "requirement": "Cash and exposure-matched BTC buy-and-hold benchmarks with costs; alias buy_and_hold_exposure_matched",
+      "result": "PASS",
+      "severity": "none",
+      "evidence": "Independent benchmark fill/fee/final-equity match all scenarios and exposure 0.25"
+    },
+    {
+      "id": "3AP-18",
+      "requirement": "G1-G14 machine-readable PASS/FAIL/INCONCLUSIVE with exact thresholds",
+      "result": "PASS",
+      "severity": "none",
+      "evidence": "All gates exercised, thresholds G3 96, G4 >50, G7 <=0.40, G11 <=0.50, G10 agreement, etc."
+    },
+    {
+      "id": "3AP-19",
+      "requirement": "Sample floors admissible 40 total/15 validation; PASS 60 total/20 validation/8 entry quarters; below floor INCONCLUSIVE and no PASS",
+      "result": "CONDITIONAL",
+      "severity": "blocking",
+      "evidence": "G2 matrix exact on hand metrics; Finding B public sample_size override forces PASS with 1 real trade"
+    },
+    {
+      "id": "3AP-20",
+      "requirement": "Decision precedence critical G1/G14 FAIL => FAIL; G2 not PASS => INCONCLUSIVE; non-critical FAIL => FAIL; else INCONCLUSIVE/PASS",
+      "result": "PASS",
+      "severity": "none",
+      "evidence": "Independent decision matrix all branches"
+    },
+    {
+      "id": "3AP-21",
+      "requirement": "Authorized development/validation exact boundaries; reject quarantine/test_untouched/all/full_history before access",
+      "result": "CONDITIONAL",
+      "severity": "blocking",
+      "evidence": "Labels/ranges/exact split checks pass; Finding C whole-file JSON parse materializes forbidden OHLCV before filtering"
+    },
+    {
+      "id": "3AP-22",
+      "requirement": "Synthetic fixtures cannot masquerade as forbidden historical ranges",
+      "result": "PASS",
+      "severity": "none",
+      "evidence": "2024 synthetic candles rejected; valid 2021 synthetic accepted"
+    },
+    {
+      "id": "3AP-23",
+      "requirement": "Malformed inputs rejected: incomplete, missing bar, out of order, bad OHLC, insufficient warm-up",
+      "result": "PASS",
+      "severity": "none",
+      "evidence": "Each malformed synthetic case raises expected ValueError"
+    },
+    {
+      "id": "3AP-24",
+      "requirement": "Single worker, RAM target <4GB/hard cap 6GB, no Docker/DB/dataset/service change; historical access prohibited",
+      "result": "PASS",
+      "severity": "none",
+      "evidence": "Config enforces worker/RAM; tests run -p no:xdist; historical rows=0, eval=0, quarantine=false, untouched=false"
+    },
+    {
+      "id": "3AS-01",
+      "requirement": "Combine development+validation checks labels, hashes, adjacency, pooled reconciliation; no PASS short sample",
+      "result": "CONDITIONAL",
+      "severity": "blocking",
+      "evidence": "Synthetic pair reconciles exactly and stays non-PASS; Finding B can override G2 on direct evaluate_candles"
+    }
+  ],
+  "independent_accounting_verification": {
+    "method": "Independent Decimal replay of raw synthetic candles and hand-built trades; no harness metric helper used for expected values.",
+    "rounding": "6 decimal places ROUND_HALF_UP prices/fees/PnL; ROUND_DOWN quantity",
+    "replay_mismatches": 0,
+    "target_fixture": {
+      "entry_bar_index": 242,
+      "entry_reference_price": "131.800000",
+      "entry_price": "131.958160",
+      "quantity": "3.789079",
+      "entry_notional": "499.999893",
+      "entry_fee": "0.650000",
+      "exit_reason": "target",
+      "exit_fee": "0.679929",
+      "fees": "1.329929",
+      "spread_cost": "0.511527",
+      "slippage_cost": "0.511525",
+      "impact_cost": "0.204610",
+      "total_cost": "2.557591",
+      "gross_pnl": "24.250106",
+      "net_pnl": {
+        "optimistic": "22.528932",
+        "base": "21.692515",
+        "conservative": "17.543701"
+      },
+      "realized_r": "2.169252",
+      "final_equity": {
+        "optimistic": "1022.528932",
+        "base": "1021.692515",
+        "conservative": "1017.543701"
+      }
+    },
+    "gap_stop_fixture": {
+      "exit_reason": "stop_loss",
+      "gap_through_stop_count": 1,
+      "normal_stop_loss_count": 0,
+      "base_gross_pnl": "-42.631758",
+      "base_net_pnl": "-45.022249",
+      "base_realized_r": "-4.502225",
+      "final_equity": {
+        "optimistic": "955.707338",
+        "base": "954.977751",
+        "conservative": "957.327508"
+      },
+      "g13_status_on_gap_fixture": "FAIL",
+      "note": "G13 FAIL is correctly detected: higher cost scenario shrinks fixed-risk position and loses less on gap. Not a replay error."
+    },
+    "metrics_fixture": {
+      "trade_count": 4,
+      "entry_quarter_count": 3,
+      "entry_quarters": [
+        "2021-Q1",
+        "2021-Q2",
+        "2021-Q3"
+      ],
+      "gross_expectancy_bp": 400.0,
+      "net_expectancy_r": 0.15,
+      "total_gross_pnl_before_costs": "150.000000",
+      "total_net_pnl": "50.000000",
+      "total_fees": "45.000000",
+      "total_cost": "100.000000",
+      "total_gross_wins": "170.000000",
+      "top1_gross_win_share": 0.5882352941176471,
+      "top3_gross_win_share": 1.0,
+      "ex_top3_gross_win_share": 0.0,
+      "ex_top3_net_pnl": "-40.000000",
+      "win_rate": 0.5,
+      "planned_risk_sum": "350.000000"
+    },
+    "daily_curve_fixture": {
+      "dates": [
+        "2021-01-01",
+        "2021-01-02"
+      ],
+      "daily_returns": [
+        0.005
+      ],
+      "max_drawdown": 0.019801980198019802
+    },
+    "fold_fixture": {
+      "boundaries": [
+        0,
+        25,
+        50,
+        75,
+        100
+      ],
+      "fold_net_pnl": [
+        "20.000000",
+        "10.000000",
+        "5.000000",
+        "5.000000"
+      ],
+      "shares": [
+        0.5,
+        0.25,
+        0.125,
+        0.125
+      ],
+      "stability_pass": true
+    },
+    "bootstrap": {
+      "reference_implementation_matches": true,
+      "empty_and_single_cluster_null_handled": true,
+      "resamples": 10000,
+      "seed": 20240101,
+      "primary_block_days": 28,
+      "sensitivity_days": [
+        14,
+        28,
+        56
+      ]
+    },
+    "benchmark_full_base_final_equity": "1395.809050",
+    "skipped_entry_visible": true,
+    "final_liquidation_verified": true
+  },
+  "cost_model_verification": {
+    "status": "PASS",
+    "scenarios": {
+      "optimistic": {
+        "fee_bp": 13,
+        "half_spread_bp": 2,
+        "slippage_bp": 2,
+        "impact_bp": 0,
+        "adverse_bp": 4,
+        "round_trip_bp": 34
+      },
+      "base": {
+        "fee_bp": 13,
+        "half_spread_bp": 5,
+        "slippage_bp": 5,
+        "impact_bp": 2,
+        "adverse_bp": 12,
+        "round_trip_bp": 50
+      },
+      "conservative": {
+        "fee_bp": 13,
+        "half_spread_bp": 15,
+        "slippage_bp": 15,
+        "impact_bp": 5,
+        "adverse_bp": 35,
+        "round_trip_bp": 96
+      }
+    },
+    "components_separate_and_non_negative": true,
+    "optimistic_impact_exactly_zero": true,
+    "buy_fill": "q(reference * (1 + adverse_rate))",
+    "sell_fill": "q(reference * (1 - adverse_rate))",
+    "fee_application": "q(executed_notional * fee_rate) once per leg",
+    "all_three_scenarios_reconciled": true,
+    "primary_scenario_binding": "FAIL/CONDITIONAL due Finding A"
+  },
+  "temporal_integrity": {
+    "status": "PASS",
+    "completed_bars_only": true,
+    "incomplete_candles_rejected": true,
+    "no_lookahead_prefix_invariance": true,
+    "future_mutation_invariance": true,
+    "entry_latency_t_to_t_plus_1_open": true,
+    "close_exit_next_open_fill": true,
+    "same_bar_stop_active_and_gap_fill_at_open": true,
+    "end_of_data_liquidation_reconciles": true,
+    "hash_seed_determinism": {
+      "seed_1": "21 passed, 4 xfailed",
+      "seed_999": "21 passed, 4 xfailed"
+    },
+    "stage3ar_accepted_interpretations": [
+      "stop trigger 6dp quantization",
+      "no same-bar re-entry after exit bar"
+    ]
+  },
+  "period_isolation": {
+    "status": "CONDITIONAL",
+    "forbidden_labels_rejected": [
+      "quarantine",
+      "test_untouched",
+      "all",
+      "full_history"
+    ],
+    "range_overlap_quarantine_rejected": true,
+    "naive_and_non_utc_rejected": true,
+    "synthetic_2024_masquerade_rejected": true,
+    "authorized_split_boundaries_checked": true,
+    "combine_requires_adjacent_development_validation": true,
+    "combine_checks_label_prereg_config_hash": true,
+    "forbidden_candles_constructed_or_evaluated": false,
+    "finding_c_whole_file_json_parse": true
+  },
+  "test_quality": {
+    "existing_stage3as_test_count": 68,
+    "independent_stage3at_test_count": 25,
+    "stage3at_passed": 21,
+    "stage3at_strict_xfailed_for_findings": 4,
+    "original_tests_weakened_or_modified": false,
+    "synthetic_only": true,
+    "strict_xfail_regression_tests": [
+      "test_finding_a_primary_cost_configuration_is_frozen",
+      "test_finding_a_initial_equity_is_frozen",
+      "test_finding_b_caller_sample_size_cannot_override_actual_counts",
+      "test_finding_c_loader_does_not_parse_forbidden_ohlcv_values"
+    ]
+  },
+  "verification_commands": [
+    {
+      "command": ".venv/bin/pytest -q -o addopts='' -p no:xdist backend/tests/test_stage3as_harness.py backend/tests/test_stage3at_independent_audit.py backend/tests/test_stage3aq_trend_pullback_continuation.py backend/tests/test_stage3ar_independent_audit.py",
+      "result": "153 passed, 4 xfailed"
+    },
+    {
+      "command": "PYTHONPATH=. .venv/bin/pytest -q -o addopts='' -p no:xdist backend/tests/test_stage3al_btcusdt_4h_donchian_55_20.py backend/tests/test_stage3am_harness_audit.py",
+      "result": "61 passed"
+    },
+    {
+      "command": ".venv/bin/ruff check backend/app/services/backtest/stage3as backend/tests/test_stage3as_harness.py backend/tests/test_stage3at_independent_audit.py",
+      "result": "All checks passed!"
+    },
+    {
+      "command": ".venv/bin/ruff format --check backend/app/services/backtest/stage3as backend/tests/test_stage3as_harness.py backend/tests/test_stage3at_independent_audit.py",
+      "result": "9 files already formatted"
+    },
+    {
+      "command": ".venv/bin/mypy backend/app/services/backtest/stage3as",
+      "result": "Success: no issues found in 7 source files"
+    },
+    {
+      "command": "PYTHONHASHSEED=1/999 Stage 3AT suite",
+      "result": "21 passed, 4 xfailed each"
+    },
+    {
+      "command": "sha256sum -c docs/research/stage3as/SHA256SUMS",
+      "result": "15/15 OK"
+    },
+    {
+      "command": "sha256sum -c docs/research/stage3ap/SHA256SUMS",
+      "result": "OK"
+    }
+  ],
+  "safety_and_non_actions": {
+    "historical_ohlcv_rows_accessed": 0,
+    "historical_candidate_evaluations": 0,
+    "historical_metrics_or_backtests_run": 0,
+    "quarantine_accessed": false,
+    "untouched_test_accessed": false,
+    "demo_live_production_modified": false,
+    "dataset_modified": false,
+    "database_modified": false,
+    "docker_builds_run": false,
+    "services_modified": false,
+    "single_worker": true,
+    "synthetic_only": true,
+    "stage3as_history_preserved": true
+  },
+  "next_gate": "Isolated Stage 3AS correction packet for Findings A, B, C with regression tests and re-freeze/re-audit before any development/validation evaluation authorization."
+}
