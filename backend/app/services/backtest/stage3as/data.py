@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -124,6 +125,196 @@ def _parse_timestamp(value: object) -> datetime:
     return datetime.fromisoformat(str(value).replace("Z", "+00:00")).astimezone(UTC)
 
 
+class _JsonRowScanner:
+    """Incremental scanner that never decodes values it is only skipping.
+
+    The pinned dataset is a JSON array of flat objects.  This scanner walks the
+    byte stream structurally, decodes the top-level ``open_time`` value, and
+    skips every other value without converting it.  Authorized row text is
+    re-read and parsed with ``json.loads`` only after its timestamp has been
+    classified, so forbidden-period OHLCV payloads are never parsed.
+    """
+
+    def __init__(self, handle: Any) -> None:
+        self._handle = handle
+
+    def _peek(self) -> bytes:
+        data = self._handle.peek(1)
+        return data[:1] if data else b""
+
+    def _read(self) -> bytes:
+        data = self._handle.read(1)
+        if not data:
+            raise ValueError("unexpected end of pinned dataset JSON")
+        return data
+
+    def skip_ws(self) -> None:
+        while self._peek() in b" \t\r\n":
+            self._read()
+
+    def expect(self, expected: bytes) -> None:
+        observed = self._read()
+        if observed != expected:
+            raise ValueError(f"malformed pinned dataset JSON: expected {expected!r}")
+
+    def _skip_string(self) -> None:
+        self.expect(b'"')
+        escaped = False
+        while True:
+            char = self._read()
+            if escaped:
+                escaped = False
+            elif char == b"\\":
+                escaped = True
+            elif char == b'"':
+                return
+
+    def _read_string(self) -> str:
+        begin = self._handle.tell()
+        self._skip_string()
+        end = self._handle.tell()
+        self._handle.seek(begin)
+        raw = self._handle.read(end - begin)
+        self._handle.seek(end)
+        value = json.loads(raw.decode("utf-8"))
+        if not isinstance(value, str):
+            raise ValueError("JSON object key is not a string")
+        return value
+
+    def skip_value(self) -> None:
+        self._skip_value(capture=False)
+
+    def _capture_value(self) -> str:
+        return self._skip_value(capture=True)
+
+    def _skip_value(self, *, capture: bool) -> str:
+        self.skip_ws()
+        first = self._peek()
+        if first == b'"':
+            begin = self._handle.tell()
+            self._skip_string()
+            end = self._handle.tell()
+            if capture:
+                self._handle.seek(begin)
+                raw = self._handle.read(end - begin)
+                self._handle.seek(end)
+                return raw.decode("utf-8")
+            return ""
+        if first == b"{":
+            self._skip_container(open_byte=b"{", close_byte=b"}", object_mode=True)
+            return ""
+        if first == b"[":
+            self._skip_container(open_byte=b"[", close_byte=b"]", object_mode=False)
+            return ""
+        begin = self._handle.tell()
+        while self._peek() not in b" \t\r\n,]}":
+            self._read()
+        end = self._handle.tell()
+        if begin == end:
+            raise ValueError("malformed pinned dataset JSON: empty value")
+        if capture:
+            self._handle.seek(begin)
+            raw = self._handle.read(end - begin)
+            self._handle.seek(end)
+            return raw.decode("utf-8")
+        return ""
+
+    def _skip_container(self, *, open_byte: bytes, close_byte: bytes, object_mode: bool) -> None:
+        self.expect(open_byte)
+        self.skip_ws()
+        if self._peek() == close_byte:
+            self._read()
+            return
+        while True:
+            if object_mode:
+                self.skip_ws()
+                if self._peek() != b'"':
+                    raise ValueError("malformed pinned dataset JSON object key")
+                self._read_string()
+                self.skip_ws()
+                self.expect(b":")
+            self.skip_value()
+            self.skip_ws()
+            separator = self._peek()
+            if separator == b",":
+                self._read()
+                continue
+            if separator == close_byte:
+                self._read()
+                return
+            raise ValueError("malformed pinned dataset JSON container")
+
+    def scan_row(self) -> tuple[datetime, int, int]:
+        self.skip_ws()
+        start = self._handle.tell()
+        self.expect(b"{")
+        open_time_raw: str | None = None
+        while True:
+            self.skip_ws()
+            if self._peek() == b"}":
+                self._read()
+                break
+            key = self._read_string()
+            self.skip_ws()
+            self.expect(b":")
+            if key == "open_time":
+                open_time_raw = self._capture_value()
+            else:
+                self.skip_value()
+            self.skip_ws()
+            separator = self._peek()
+            if separator == b",":
+                self._read()
+                continue
+            if separator == b"}":
+                self._read()
+                break
+            raise ValueError("malformed pinned dataset JSON row")
+        end = self._handle.tell()
+        if open_time_raw is None:
+            raise ValueError("pinned dataset row is missing open_time")
+        open_time = _parse_timestamp(json.loads(open_time_raw))
+        return open_time, start, end
+
+
+def _iter_dataset_rows(
+    path: Path, start: datetime, end_exclusive: datetime
+) -> Iterator[tuple[int, datetime, dict[str, Any] | None]]:
+    """Yield dataset rows in order, parsing OHLCV only for authorized timestamps."""
+    with path.open("rb") as handle:
+        scanner = _JsonRowScanner(handle)
+        scanner.skip_ws()
+        scanner.expect(b"[")
+        index = 0
+        while True:
+            scanner.skip_ws()
+            if scanner._peek() == b"]":
+                scanner._read()
+                break
+            if index > 0:
+                scanner.expect(b",")
+                scanner.skip_ws()
+                if scanner._peek() == b"]":
+                    raise ValueError("malformed pinned dataset JSON: trailing comma")
+            open_time, row_start, row_end = scanner.scan_row()
+            row: dict[str, Any] | None = None
+            if start <= open_time < end_exclusive:
+                handle.seek(row_start)
+                raw = handle.read(row_end - row_start)
+                handle.seek(row_end)
+                parsed = json.loads(raw.decode("utf-8"))
+                if not isinstance(parsed, dict):
+                    raise ValueError("dataset rows must be objects")
+                if _parse_timestamp(parsed.get("open_time")) != open_time:
+                    raise ValueError("dataset row open_time changed between scans")
+                row = parsed
+            yield index, open_time, row
+            index += 1
+        trailing = handle.read()
+        if trailing.strip():
+            raise ValueError("malformed pinned dataset JSON: trailing data")
+
+
 def load_authorized_candles(
     *,
     period: str,
@@ -134,10 +325,10 @@ def load_authorized_candles(
 
     Stage 3AS never invokes this function.  Stage 3AT may call it only after
     separate authorization.  Forbidden periods are rejected before any file or
-    hash access.  The pinned file SHA-256 is verified first; rows outside the
-    requested authorized split are skipped after reading only their timestamp
-    metadata (never their OHLCV values), and no forbidden-period candle is
-    constructed.
+    hash access.  The pinned file SHA-256 is verified first.  Rows outside the
+    requested authorized split are skipped by timestamp using an incremental
+    structural scanner; their remaining values (including OHLCV) are never
+    decoded, converted, or constructed into candles.
     """
     cfg = config or EvaluationConfig()
     cfg.validate()
@@ -152,17 +343,11 @@ def load_authorized_candles(
     if actual_sha != DATASET_SHA256:
         raise ValueError(f"dataset sha256 mismatch: {actual_sha}")
 
-    rows: Any = json.loads(actual_path.read_text())
-    if not isinstance(rows, list):
-        raise ValueError("dataset JSON must be a list of rows")
-    if len(rows) != DATASET_TOTAL_BARS:
-        raise ValueError(f"dataset row count mismatch: {len(rows)}")
     selected: list[CandleData] = []
     previous_open: datetime | None = None
-    for row in rows:
-        if not isinstance(row, dict):
-            raise ValueError("dataset rows must be objects")
-        open_time = _parse_timestamp(row["open_time"])
+    row_count = 0
+    for _index, open_time, row in _iter_dataset_rows(actual_path, start, end_exclusive):
+        row_count += 1
         if previous_open is not None:
             delta = (open_time - previous_open).total_seconds()
             if delta == 0:
@@ -172,8 +357,8 @@ def load_authorized_candles(
             if delta != H4_INTERVAL_SECONDS:
                 raise ValueError("dataset 4h continuity broken")
         previous_open = open_time
-        if not (start <= open_time < end_exclusive):
-            # Skip forbidden/out-of-scope rows before touching any OHLCV field.
+        if row is None:
+            # Forbidden/out-of-scope row: no OHLCV field was decoded above.
             continue
         if "close_time" in row and row["close_time"] is not None:
             close_time = _parse_timestamp(row["close_time"])
@@ -193,6 +378,8 @@ def load_authorized_candles(
                 is_closed=bool(row.get("is_closed", True)),
             )
         )
+    if row_count != DATASET_TOTAL_BARS:
+        raise ValueError(f"dataset row count mismatch: {row_count}")
     if len(selected) != EXPECTED_PERIOD_BARS[period]:
         raise ValueError(
             "authorized period bar count mismatch: "
@@ -204,6 +391,7 @@ def load_authorized_candles(
         raise ValueError("authorized period does not end at its boundary")
     validate_evaluation_candles(selected, period_label=period)
     return selected
+
 
 
 def dataset_metadata() -> dict[str, Any]:

@@ -218,12 +218,13 @@ def evaluate_candles(
     period_label: str,
     config: EvaluationConfig | None = None,
     cost_scenario_name: str = "base",
-    sample_size: SampleSize | None = None,
 ) -> dict[str, Any]:
     """Evaluate one synthetic or explicitly authorized candle set deterministically.
 
     Quarantine and untouched-test labels/dates are rejected before candidate
     execution.  There is no fallback that evaluates all available data.
+    Sample-size gate counts are derived exclusively from generated trades; this
+    API accepts no caller-supplied sample-size overrides.
     """
     cfg = config or FROZEN_CONFIG
     cfg.validate()
@@ -282,12 +283,12 @@ def evaluate_candles(
     all_risk_ok = all(risk_limits_ok(result.trades, cfg) for result in scenario_results.values())
     all_ledgers_ok = all(audit["ok"] for audit in scenario_audits.values())
     integrity_ok = bool(all_ledgers_ok)
-    if sample_size is None:
-        sample_size = _default_sample_size(
-            period_label,
-            trade_count=len(base.trades),
-            entry_quarters=stats["entry_quarter_count"],
-        )
+    # Actual trade artifacts are the sole source of sample-size gate truth.
+    sample_size = _default_sample_size(
+        period_label,
+        trade_count=len(base.trades),
+        entry_quarters=stats["entry_quarter_count"],
+    )
 
     candidate_return = summaries["base"]["net_return"]
     cash_return = float(benchmarks["cash"]["total_return"])
@@ -470,6 +471,79 @@ def _max_drawdown_from_curve(initial_equity: Decimal, rows: Sequence[dict[str, s
     return float(worst)
 
 
+def _validated_source_trades(output: dict[str, Any], expected_label: str) -> list[dict[str, Any]]:
+    """Return structurally validated source trade rows, or raise.
+
+    Source-period counts are derived from these rows only.  A mismatched report
+    count, duplicate trade identity, malformed row, period-boundary violation,
+    or inconsistent final-equity identity is rejected rather than silently
+    normalized.
+    """
+    candidate = output.get("candidate")
+    if not isinstance(candidate, dict):
+        raise ValueError(f"{expected_label} artifact is missing candidate data")
+    rows = candidate.get("trades")
+    if not isinstance(rows, list):
+        raise ValueError(f"{expected_label} artifact trades must be a list")
+    if candidate.get("trade_count") != len(rows):
+        raise ValueError(f"{expected_label} artifact trade_count does not match actual trades")
+    period = output.get("period")
+    if not isinstance(period, dict):
+        raise ValueError(f"{expected_label} artifact is missing period data")
+    try:
+        period_start = datetime.fromisoformat(str(period["start"]))
+        period_end = datetime.fromisoformat(str(period["end_exclusive"]))
+        bars_processed = int(period["bars_processed"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValueError(f"{expected_label} artifact has invalid period metadata") from exc
+    if period_end <= period_start or bars_processed <= 0:
+        raise ValueError(f"{expected_label} artifact has invalid period metadata")
+    required = set(Trade.__dataclass_fields__)
+    seen_ids: set[int] = set()
+    seen_signatures: set[tuple[Any, ...]] = set()
+    net_sum = ZERO
+    for index, row in enumerate(rows):
+        if not isinstance(row, dict):
+            raise ValueError(f"{expected_label} trade {index} is not an object")
+        if set(row) != required:
+            raise ValueError(f"{expected_label} trade {index} fields do not match Trade schema")
+        trade_id = row["trade_id"]
+        if not isinstance(trade_id, int) or trade_id in seen_ids:
+            raise ValueError(f"{expected_label} trade {index} has duplicate/invalid trade_id")
+        seen_ids.add(trade_id)
+        signature = (
+            row["signal_timestamp"],
+            row["entry_execution_timestamp"],
+            row["exit_execution_timestamp"],
+            row["entry_price"],
+            row["exit_price"],
+            row["quantity"],
+            row["net_pnl"],
+        )
+        if signature in seen_signatures:
+            raise ValueError(f"{expected_label} trade {index} duplicates an existing trade")
+        seen_signatures.add(signature)
+        try:
+            signal_index = int(row["signal_bar_index"])
+            entry_index = int(row["entry_bar_index"])
+            exit_index = int(row["exit_bar_index"])
+            entry_time = datetime.fromisoformat(str(row["entry_execution_timestamp"]))
+            exit_time = datetime.fromisoformat(str(row["exit_execution_timestamp"]))
+            net = dec(row["net_pnl"])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError(f"{expected_label} trade {index} has invalid fields") from exc
+        if not 0 <= signal_index <= entry_index <= exit_index < bars_processed:
+            raise ValueError(f"{expected_label} trade {index} has invalid bar indices")
+        if not (period_start <= entry_time < period_end and period_start <= exit_time < period_end):
+            raise ValueError(f"{expected_label} trade {index} lies outside its source period")
+        net_sum += net
+    initial = dec(candidate["initial_equity"])
+    final = dec(candidate["final_equity"])
+    if q(initial + net_sum) != final:
+        raise ValueError(f"{expected_label} artifact final equity does not reconcile to trades")
+    return rows
+
+
 def combine_period_results(
     development_output: dict[str, Any],
     validation_output: dict[str, Any],
@@ -494,8 +568,8 @@ def combine_period_results(
 
     if development_output["period"]["end_exclusive"] != validation_output["period"]["start"]:
         raise ValueError("development must end exactly where validation begins; no overlap/gap")
-    dev_rows = list(development_output["candidate"]["trades"])
-    val_rows = list(validation_output["candidate"]["trades"])
+    dev_rows = _validated_source_trades(development_output, "development")
+    val_rows = _validated_source_trades(validation_output, "validation")
     dev_trades = [_trade_from_dict(row) for row in dev_rows]
     dev_bars = int(development_output["period"]["bars_processed"])
     val_bars = int(validation_output["period"]["bars_processed"])

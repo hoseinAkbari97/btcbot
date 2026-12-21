@@ -170,8 +170,12 @@ class EvaluationConfig:
     def validate(self) -> None:
         if not self.initial_equity.is_finite() or self.initial_equity <= 0:
             raise ValueError("initial_equity must be finite and positive")
+        if self.initial_equity != Decimal("1000"):
+            raise ValueError("initial_equity is frozen at 1000 USDT")
         if self.default_cost_scenario not in COST_ORDER:
             raise ValueError("unknown default cost scenario")
+        if self.default_cost_scenario != "base":
+            raise ValueError("Stage 3AP primary cost scenario is frozen at 'base'")
         if self.bootstrap_resamples != 10000:
             raise ValueError("bootstrap resamples are frozen at 10000")
         if self.bootstrap_seed != 20240101:
@@ -216,6 +220,11 @@ class EvaluationConfig:
             raise ValueError("Stage 3AS does not enable historical evaluation")
         if self.test_period_authorization_enabled:
             raise ValueError("test-period authorization is forbidden")
+        if self.canonical_json() != _FROZEN_CANONICAL_JSON:
+            raise ValueError(
+                "evaluation configuration does not match the frozen Stage 3AP "
+                "canonical identity; rebuild the exact frozen configuration"
+            )
 
     def canonical_dict(self) -> dict[str, Any]:
         data = asdict(self)
@@ -229,16 +238,26 @@ class EvaluationConfig:
         data["preregistration_sha256"] = PREREGISTRATION_SHA256
         return data
 
-    def config_hash(self) -> str:
-        payload = json.dumps(
+    def canonical_json(self) -> str:
+        return json.dumps(
             self.canonical_dict(),
             sort_keys=True,
             separators=(",", ":"),
             default=str,
-        ).encode()
-        return hashlib.sha256(payload).hexdigest()
+        )
 
+    def config_hash(self) -> str:
+        return hashlib.sha256(self.canonical_json().encode()).hexdigest()
+
+
+# The canonical identity is generated from fresh class defaults and immutable
+# module constants.  It is deliberately serialized once and compared as JSON so
+# every field, nested tuple/list, and serialized Decimal form participates.
+_FROZEN_CANONICAL_JSON = EvaluationConfig().canonical_json()
+FROZEN_CONFIG_HASH = hashlib.sha256(_FROZEN_CANONICAL_JSON.encode()).hexdigest()
 
 FROZEN_CONFIG = EvaluationConfig()
 FROZEN_CONFIG.validate()
-FROZEN_CONFIG_HASH = FROZEN_CONFIG.config_hash()
+if FROZEN_CONFIG.config_hash() != FROZEN_CONFIG_HASH:
+    raise RuntimeError("frozen evaluation configuration hash mismatch")
+
