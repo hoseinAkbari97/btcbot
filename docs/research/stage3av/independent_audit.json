@@ -1,0 +1,200 @@
+{
+  "stage": "3AV",
+  "status": "INDEPENDENT_REAUDIT_COMPLETE_SPECIFIC_ISSUES_REMAIN",
+  "created_at_utc": "2026-12-21",
+  "decision": "CONDITIONAL PASS — SPECIFIC ISSUES REMAIN",
+  "historical_evaluation_authorized": false,
+  "historical_evaluation_run": false,
+  "stage3aw_started": false,
+  "candidate": {
+    "strategy_id": "btcusdt_4h_trend_pullback_continuation_v1",
+    "version": "1.0.0",
+    "sha256": "6f3635715b4f65362b3019dcd0d22b3d237c121fb8777825eac714b08b40c8a6",
+    "unchanged": true
+  },
+  "audited_harness": {
+    "stage3au_remediation_base_commit": "33b4a841231934c9a9fd8fa355b6867848da6142",
+    "stage3au_final_commit": "9b48df87479eaf1a1c9334dac41ef904409d277b",
+    "stage3au_manifest_sha256": "963b7f9683757a72a270d0124b0a6355cc08addd0aa31e26b5c41ef106a1ae35",
+    "stage3au_sha256sums_verified": "21/21 OK",
+    "evaluation_config_hash": "7da3ab21ddb0454fd601d7af19b987db640fc0746cf33c8e38f7ac732b465510",
+    "evaluation_config_hash_unchanged": true,
+    "strategy_or_economic_assumptions_changed": false
+  },
+  "frozen_specification": {
+    "preregistration_path": "docs/research/stage3ap/preregistration.json",
+    "preregistration_sha256": "a63a17f51c5ddd3c10c4380ba1fd61d13a2e03ba3a3358b5fdfc3922d995c484",
+    "preregistration_hash_verified": true,
+    "initial_equity_usdt": "1000",
+    "primary_cost_scenario": "base",
+    "cost_scenarios_round_trip_bp": {
+      "optimistic": "34",
+      "base": "50",
+      "conservative": "96"
+    },
+    "sample_admissibility_min": {
+      "total_trades": 40,
+      "validation_trades": 15
+    },
+    "sample_pass_min": {
+      "total_trades": 60,
+      "validation_trades": 20,
+      "entry_quarters": 8
+    },
+    "splits": {
+      "development": "2021-01-01T00:00:00+00:00..2023-01-01T00:00:00+00:00",
+      "validation": "2023-01-01T00:00:00+00:00..2024-01-01T00:00:00+00:00",
+      "quarantine": "2024-01-01T00:00:00+00:00..2024-07-01T00:00:00+00:00",
+      "test_untouched": "2024-07-01T00:00:00+00:00..2026-09-01T00:00:00+00:00"
+    },
+    "protected_historical_artifacts_unchanged": true,
+    "stage3at_documentation_and_audit_json_unchanged": true,
+    "stage3at_test_hash_note": "Stage 3AT test hash intentionally differs because Stage 3AU promoted remediation xfails to assertions; all Stage 3AT documents/audit JSON remain unchanged."
+  },
+  "repository_state": {
+    "branch": "main",
+    "pre_audit_head": "9b48df87479eaf1a1c9334dac41ef904409d277b",
+    "origin_main_before_audit": "9b48df87479eaf1a1c9334dac41ef904409d277b",
+    "local_head_matched_origin_main_before_audit": true
+  },
+  "source_hashes": {
+    "backend/app/services/backtest/stage3as/__init__.py": "9b478beea450b445ce0bdb595f11168ae15510407b5057228e3292cfdbafd357",
+    "backend/app/services/backtest/stage3as/config.py": "fe75cdba7568605a9ee213bc1bd8fe76268fae8f5b38603ce9d99109c4a1d58c",
+    "backend/app/services/backtest/stage3as/data.py": "b8ab7cd7f36d97c695b4f3939c14231dcaee1897bb202b35bfe8cb7b3c225678",
+    "backend/app/services/backtest/stage3as/execution.py": "6d7310fab12096f331d3bb341538f0bddd7e3590591855554c01a59c89d72d4a",
+    "backend/app/services/backtest/stage3as/gates.py": "56019e2fcf7713e32d7d1c02523a03e1eb67f76565cd5ee64b3c1275fba9af54",
+    "backend/app/services/backtest/stage3as/harness.py": "50232699fee4b4182a811c272da19127f105662d0c4a081374065dd52b085f32",
+    "backend/app/services/backtest/stage3as/metrics.py": "be7773c63fd57381cf0abe0d2572fccd8716e03b0cc5287bb8bbeb799e6a9468"
+  },
+  "test_hashes": {
+    "backend/tests/test_stage3av_independent_audit.py": "c0a51090e059002042171876e865644572e4a1b70b46d1939dfe7dd297f3e39e"
+  },
+  "findings": [
+    {
+      "id": "STAGE3AT-FINDING-A",
+      "topic": "frozen config enforcement",
+      "original_exploit": "replace(FROZEN_CONFIG, default_cost_scenario='optimistic' or initial_equity=1000000).validate() succeeded and evaluate_candles accepted altered configuration.",
+      "stage3au_correction": "Explicit literal frozen field map, canonical JSON/hash identity, FrozenConfigurationError, validation at public entry points and config-aware lower-level helpers before data access.",
+      "independent_verification": "Canonical identity independently rebuilt and matched frozen hash; 28 field mutation variants, nested mutations, and validation-before-access ordering all rejected; primary base and reporting scenarios preserved.",
+      "status": "PARTIALLY_RESOLVED",
+      "residual_issues": [
+        {
+          "id": "STAGE3AV-A1",
+          "severity": "high",
+          "defect": "Forged EvaluationConfig subclass overriding validate/canonical_dict/canonical_json/config_hash is accepted by evaluate_candles with altered initial_equity=1000000 and relaxed sample floors while output reports copied frozen hash.",
+          "regression_test": "test_residual_finding_a_forged_configuration_object_with_copied_hash",
+          "test_mode": "strict_xfail"
+        },
+        {
+          "id": "STAGE3AV-A2",
+          "severity": "high",
+          "defect": "combine_period_results accepts source artifacts with altered embedded config.initial_equity=1000000 and config.workers=99 when copied config_hash is unchanged; 40/20 artifacts still yield G2 PASS with published frozen hash.",
+          "regression_test": "test_residual_finding_a_serialized_artifact_config_mutation_rejected",
+          "test_mode": "strict_xfail"
+        }
+      ]
+    },
+    {
+      "id": "STAGE3AT-FINDING-B",
+      "topic": "sample-size override and derived counts",
+      "original_exploit": "Supplying fabricated sample_size 60/20/8 against one actual trade caused G2 and decision logic to use supplied counts.",
+      "stage3au_correction": "Removed public sample_size; derived G2 counts from validated candidate trades and entry timestamps; reject inconsistent/incomplete/duplicate artifacts; skipped/empty outputs zero trades.",
+      "independent_verification": "Public sample_size raises TypeError; one trade yields INCONCLUSIVE; exact 60/20/8 yields G2 PASS and below-floor variants INCONCLUSIVE; fake metadata ignored; fabricated counts, incomplete/unreconciled/out-of-period/exact-duplicate artifacts rejected; skipped/empty outputs zero trades.",
+      "status": "PARTIALLY_RESOLVED",
+      "residual_issues": [
+        {
+          "id": "STAGE3AV-B1",
+          "severity": "high",
+          "defect": "Semantically duplicate rows with equivalent decimal text formatting (e.g. quantity 3.789079 vs 3.7890790) bypass raw-string signature check and are counted separately (30 source trades accepted and counted as 31).",
+          "regression_test": "test_residual_finding_b_formatting_variant_duplicate_inflates_count",
+          "test_mode": "strict_xfail"
+        },
+        {
+          "id": "STAGE3AV-B2",
+          "severity": "high",
+          "defect": "combine_period_results accepts arbitrary adjacent development/validation split metadata and a fabricated validation label; constructed 60/20/8 artifacts dated 2021-2022/2022-2023 instead of frozen splits yield G2 PASS.",
+          "regression_test": "test_residual_finding_b_fabricated_split_and_validation_label_rejected",
+          "test_mode": "strict_xfail"
+        },
+        {
+          "id": "STAGE3AV-B3",
+          "severity": "medium",
+          "defect": "combine_period_results does not cross-check candidate.events against candidate.trades; an injected trade contradicting a recorded entry_skipped event is accepted and counted.",
+          "regression_test": "test_residual_finding_b_injected_trade_contradicting_skipped_event_rejected",
+          "test_mode": "strict_xfail"
+        }
+      ]
+    },
+    {
+      "id": "STAGE3AT-FINDING-C",
+      "topic": "forbidden-period OHLCV parsing",
+      "original_exploit": "Whole-file JSON parsing decoded and validated forbidden-period OHLCV before timestamp filtering.",
+      "stage3au_correction": "Incremental structural JSON scanner decodes keys/top-level open_time only, skips forbidden/out-of-range payload values, parses authorized rows with json.loads after classification; rejects forbidden periods before path/hash/loader access.",
+      "independent_verification": "Adversarial temporary synthetic JSON files with nested forbidden payloads, malformed bare forbidden tokens, boundary rows, malformed timestamps/JSON, and malformed authorized OHLCV were tested with json.loads/Decimal spies; forbidden markers never reached parser/converters, authorized rows parsed exactly, malformed authorized data rejected, forbidden periods rejected before file/hash/loader access.",
+      "status": "RESOLVED",
+      "residual_issues": []
+    }
+  ],
+  "full_harness_regression": {
+    "status": "PASS",
+    "synthetic_only": true,
+    "independently_calculated_expected_values": true,
+    "target_trade_base_net_pnl": "21.692515",
+    "target_trade_base_final_equity": "1021.692515",
+    "target_trade_optimistic_net_pnl": "22.528932",
+    "target_trade_conservative_net_pnl": "17.543701",
+    "areas_verified": [
+      "signal definitions and indicator values",
+      "next-open execution and signal timing",
+      "no lookahead and future mutation invariance",
+      "cost scenarios 34/50/96 bp round-trip",
+      "entry/exit fills, fees, gross/net PnL, rounding, sizing and risk caps",
+      "cash/half-exposure constraints and ledger reconciliation",
+      "stop/target same-bar precedence and gap-through stop fills",
+      "time exit and end-of-data liquidation",
+      "daily returns, drawdown, exposure, concentration",
+      "four-fold stability",
+      "stationary-block and cluster bootstrap CIs and 14/28/56-day sensitivity",
+      "buy-and-hold and cash benchmarks",
+      "gate thresholds and decision precedence",
+      "period isolation and deterministic evaluation"
+    ]
+  },
+  "verification_commands": {
+    "combined_suites": "PYTHONPATH=. PYTHONHASHSEED=<0|1|999> .venv/bin/pytest -q -o addopts='' -p no:xdist backend/tests/test_stage3as_harness.py backend/tests/test_stage3at_independent_audit.py backend/tests/test_stage3au_remediation.py backend/tests/test_stage3aq_trend_pullback_continuation.py backend/tests/test_stage3ar_independent_audit.py backend/tests/test_stage3av_independent_audit.py backend/tests/test_stage3al_btcusdt_4h_donchian_55_20.py backend/tests/test_stage3am_harness_audit.py",
+    "combined_result_per_seed": "299 passed, 5 xfailed",
+    "per_suite_results": {
+      "test_stage3as_harness.py": "68 passed",
+      "test_stage3at_independent_audit.py": "25 passed",
+      "test_stage3au_remediation.py": "28 passed",
+      "test_stage3aq_trend_pullback_continuation.py": "41 passed",
+      "test_stage3ar_independent_audit.py": "23 passed",
+      "test_stage3av_independent_audit.py": "53 passed, 5 xfailed (58 collected)",
+      "test_stage3al_btcusdt_4h_donchian_55_20.py": "19 passed",
+      "test_stage3am_harness_audit.py": "42 passed"
+    },
+    "ruff_check": "All checks passed! (Stage 3AS package and Stage 3AS/3AT/3AU/3AV tests)",
+    "ruff_format_check": "11 files already formatted",
+    "mypy": "Success: no issues found in 7 source files (backend/app/services/backtest/stage3as)"
+  },
+  "unresolved_issues": [
+    "STAGE3AV-A1",
+    "STAGE3AV-A2",
+    "STAGE3AV-B1",
+    "STAGE3AV-B2",
+    "STAGE3AV-B3"
+  ],
+  "safety_and_non_actions": {
+    "historical_ohlcv_rows_accessed_for_evaluation": 0,
+    "historical_candidate_evaluations": 0,
+    "historical_trade_counts_or_performance_calculated": false,
+    "quarantine_accessed": false,
+    "untouched_test_accessed": false,
+    "development_or_validation_backtests_run": false,
+    "docker_build": false,
+    "dataset_db_service_demo_live_production_modified": false,
+    "workers": 1,
+    "synthetic_data_only": true
+  },
+  "next_gate": "REQUIRED: correct residual A1/A2/B1/B2/B3 issues in isolated Stage 3AS remediation, promote strict xfail regressions, re-freeze, and perform a fresh independent re-audit. Historical evaluation remains unauthorized."
+}
