@@ -471,7 +471,11 @@ def _max_drawdown_from_curve(initial_equity: Decimal, rows: Sequence[dict[str, s
     return float(worst)
 
 
-def _validated_source_trades(output: dict[str, Any], expected_label: str) -> list[dict[str, Any]]:
+def _validated_source_trades(
+    output: dict[str, Any],
+    expected_label: str,
+    config: EvaluationConfig,
+) -> list[dict[str, Any]]:
     """Return structurally validated source trade rows, or raise.
 
     Source-period counts are derived from these rows only.  A mismatched report
@@ -487,6 +491,16 @@ def _validated_source_trades(output: dict[str, Any], expected_label: str) -> lis
         raise ValueError(f"{expected_label} artifact trades must be a list")
     if candidate.get("trade_count") != len(rows):
         raise ValueError(f"{expected_label} artifact trade_count does not match actual trades")
+    statistics = output.get("statistics")
+    if not isinstance(statistics, dict):
+        raise ValueError(f"{expected_label} artifact is missing statistics")
+    reported_trade_stats = statistics.get("trade")
+    if not isinstance(reported_trade_stats, dict):
+        raise ValueError(f"{expected_label} artifact is missing trade statistics")
+    if reported_trade_stats.get("trade_count") != len(rows):
+        raise ValueError(
+            f"{expected_label} artifact statistics trade_count does not match actual trades"
+        )
     period = output.get("period")
     if not isinstance(period, dict):
         raise ValueError(f"{expected_label} artifact is missing period data")
@@ -537,8 +551,13 @@ def _validated_source_trades(output: dict[str, Any], expected_label: str) -> lis
         if not (period_start <= entry_time < period_end and period_start <= exit_time < period_end):
             raise ValueError(f"{expected_label} trade {index} lies outside its source period")
         net_sum += net
-    initial = dec(candidate["initial_equity"])
-    final = dec(candidate["final_equity"])
+    try:
+        initial = dec(candidate["initial_equity"])
+        final = dec(candidate["final_equity"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValueError(f"{expected_label} artifact has invalid equity data") from exc
+    if initial != config.initial_equity:
+        raise ValueError(f"{expected_label} artifact initial equity does not match frozen config")
     if q(initial + net_sum) != final:
         raise ValueError(f"{expected_label} artifact final equity does not reconcile to trades")
     return rows
@@ -568,8 +587,8 @@ def combine_period_results(
 
     if development_output["period"]["end_exclusive"] != validation_output["period"]["start"]:
         raise ValueError("development must end exactly where validation begins; no overlap/gap")
-    dev_rows = _validated_source_trades(development_output, "development")
-    val_rows = _validated_source_trades(validation_output, "validation")
+    dev_rows = _validated_source_trades(development_output, "development", cfg)
+    val_rows = _validated_source_trades(validation_output, "validation", cfg)
     dev_trades = [_trade_from_dict(row) for row in dev_rows]
     dev_bars = int(development_output["period"]["bars_processed"])
     val_bars = int(validation_output["period"]["bars_processed"])

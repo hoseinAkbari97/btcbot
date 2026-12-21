@@ -1,0 +1,175 @@
+{
+  "stage": "3AU",
+  "status": "HARNESS_CORRECTED_REFROZEN_READY_FOR_INDEPENDENT_REAUDIT",
+  "created_at_utc": "2026-12-21",
+  "decision": "PASS — ALL STAGE 3AT FINDINGS RESOLVED; HARNESS RE-FROZEN FOR INDEPENDENT RE-AUDIT",
+  "historical_evaluation_authorized": false,
+  "historical_evaluation_run": false,
+  "frozen_specification": {
+    "preregistration_path": "docs/research/stage3ap/preregistration.json",
+    "preregistration_sha256": "a63a17f51c5ddd3c10c4380ba1fd61d13a2e03ba3a3358b5fdfc3922d995c484",
+    "stage3ap_sha256sums_verified": true
+  },
+  "original_stage3as_freeze": {
+    "implementation_commit": "7b146bd7bf372db2dcf84ae08aba44cd9238e736",
+    "freeze_commit": "ef9db63516cd96375f5b18ee834101e86b43a728",
+    "harness_manifest_sha256": "be42e50e5277dcc91f56ade330e15361bdb1c5c5e78c5cd10d85e5b7f2a61151",
+    "sha256sums_sha256": "574c10532eb8e697eef84546eb86e7b20134067e74cc6e36583dca3c23e9e29f",
+    "evaluation_config_hash": "7da3ab21ddb0454fd601d7af19b987db640fc0746cf33c8e38f7ac732b465510"
+  },
+  "stage3at_audit": {
+    "commit": "95542c970fd76fecc9c5d7a9cf249af2d1928149",
+    "decision": "CONDITIONAL PASS — SPECIFIC ISSUES REQUIRE RESOLUTION",
+    "independent_audit_sha256": "ad25f2d34b74c8f28f254fa96d319902373953a89668dfdff7077bdba7e19931",
+    "findings": [
+      "STAGE3AT-FINDING-A",
+      "STAGE3AT-FINDING-B",
+      "STAGE3AT-FINDING-C"
+    ],
+    "historical_documents_unchanged": true
+  },
+  "stage3au_remediation": {
+    "base_commit": "33b4a841231934c9a9fd8fa355b6867848da6142",
+    "scope": "isolated Stage 3AS harness corrections, regression tests, documentation, re-freeze",
+    "strategy_or_economic_assumptions_changed": false,
+    "preregistration_sha256": "a63a17f51c5ddd3c10c4380ba1fd61d13a2e03ba3a3358b5fdfc3922d995c484",
+    "corrected_source_sha256": {
+      "backend/app/services/backtest/stage3as/__init__.py": "9b478beea450b445ce0bdb595f11168ae15510407b5057228e3292cfdbafd357",
+      "backend/app/services/backtest/stage3as/config.py": "fe75cdba7568605a9ee213bc1bd8fe76268fae8f5b38603ce9d99109c4a1d58c",
+      "backend/app/services/backtest/stage3as/data.py": "b8ab7cd7f36d97c695b4f3939c14231dcaee1897bb202b35bfe8cb7b3c225678",
+      "backend/app/services/backtest/stage3as/execution.py": "6d7310fab12096f331d3bb341538f0bddd7e3590591855554c01a59c89d72d4a",
+      "backend/app/services/backtest/stage3as/gates.py": "56019e2fcf7713e32d7d1c02523a03e1eb67f76565cd5ee64b3c1275fba9af54",
+      "backend/app/services/backtest/stage3as/harness.py": "50232699fee4b4182a811c272da19127f105662d0c4a081374065dd52b085f32",
+      "backend/app/services/backtest/stage3as/metrics.py": "be7773c63fd57381cf0abe0d2572fccd8716e03b0cc5287bb8bbeb799e6a9468"
+    },
+    "corrected_test_sha256": {
+      "backend/tests/test_stage3as_harness.py": "b7a381b5b1070a02f983c440a0afde7a4d84c2dcb40a57508f853699fe70111e",
+      "backend/tests/test_stage3at_independent_audit.py": "e5a98361554ee440bca8c2e79b8bfcc75f9fb5a8dbf13bf00dbd9b7e3a375b52",
+      "backend/tests/test_stage3au_remediation.py": "ceca61f48be7687ec946b281278e4f434fe78de76961d8253f1ec6a425fe4671"
+    },
+    "documentation_sha256": {
+      "docs/STAGE3AU_REMEDIATION_REPORT.md": "99c43a9f796d1c33176e3385f983a78cf25cfa71d0a9ebc5f9a0ddb7eb3ee8e3",
+      "docs/STAGE3AU_CONFIGURATION_INTEGRITY.md": "b0908b25982100513dae0b731af0c13751cd873dca50e7a1034aa9a936145664",
+      "docs/STAGE3AU_SAMPLE_SIZE_INTEGRITY.md": "a2759a231de8d338b5ce71bfd782c7fb7f7c60cdddefc8004217e5f11c9e8b2c",
+      "docs/STAGE3AU_FORBIDDEN_DATA_PARSING_AUDIT.md": "66c79525fce3962ad62075cec4db8bb5a1beb454bf4dbf234abcb023740f7f4e",
+      "docs/STAGE3AU_REGRESSION_TEST_REPORT.md": "e84319bc5b8f7d7e5c34f2707c66941b06c3f80eb45ac313977bfd38ead58986",
+      "docs/STAGE3AU_REFREEZE_DECISION.md": "ce21ce1bf9525473158a023ff296f5ff03cad0a1d8a9ab53e90d72f74d66c787"
+    }
+  },
+  "evaluation_config_identity": {
+    "config_hash": "7da3ab21ddb0454fd601d7af19b987db640fc0746cf33c8e38f7ac732b465510",
+    "identity_unchanged_from_stage3as": true,
+    "initial_equity": "1000",
+    "primary_cost_scenario": "base",
+    "reporting_cost_scenarios": [
+      "optimistic",
+      "base",
+      "conservative"
+    ],
+    "sample_pass_min_total": 60,
+    "sample_pass_min_validation": 20,
+    "sample_pass_min_entry_quarters": 8,
+    "frozen_fields_source": "explicit_literal_map_not_dataclass_defaults"
+  },
+  "findings_resolution": {
+    "STAGE3AT-FINDING-A": {
+      "status": "RESOLVED",
+      "correction": "Explicit frozen configuration fields and canonical JSON/hash identity; exact field enforcement; FrozenConfigurationError; validation at all public evaluation and config-aware helper entry points before row access.",
+      "regression_tests": [
+        "test_finding_a_modified_initial_equity_is_rejected",
+        "test_finding_a_modified_default_cost_scenario_is_rejected",
+        "test_finding_a_other_frozen_configuration_fields_are_rejected",
+        "test_finding_a_nested_configuration_mutation_is_rejected",
+        "test_finding_a_configuration_identity_hash_is_frozen_and_validated",
+        "test_finding_a_invalid_configuration_rejected_before_row_or_loader_access",
+        "test_finding_a_frozen_configuration_values_and_primary_scenario",
+        "test_finding_a_lower_level_public_helpers_validate_config"
+      ],
+      "verification": "PASS"
+    },
+    "STAGE3AT-FINDING-B": {
+      "status": "RESOLVED",
+      "correction": "Removed public sample_size override; derive G2 counts solely from generated/validated trade artifacts and entry timestamps; reject mismatched/duplicate/incomplete/inconsistent artifacts; ignore metadata counts.",
+      "regression_tests": [
+        "test_finding_b_public_api_exposes_no_sample_size_override",
+        "test_finding_b_one_trade_cannot_pass_g2_or_overall_decision",
+        "test_finding_b_combined_g2_uses_actual_artifact_trades_only",
+        "test_finding_b_fake_summary_and_report_counts_are_ignored_or_rejected",
+        "test_finding_b_duplicate_trades_cannot_inflate_counts",
+        "test_finding_b_incomplete_and_inconsistent_trade_artifacts_cannot_pass",
+        "test_finding_b_quarter_count_is_derived_from_entry_timestamps",
+        "test_finding_b_rejected_orders_and_empty_artifacts_never_count_as_trades"
+      ],
+      "verification": "PASS"
+    },
+    "STAGE3AT-FINDING-C": {
+      "status": "RESOLVED",
+      "correction": "Incremental binary JSON row scanner decodes only object keys and top-level open_time, structurally skips all other forbidden/out-of-range values without json.loads/Decimal, and parses only authorized rows; explicit ValueError for malformed authorized OHLCV.",
+      "regression_tests": [
+        "test_finding_c_scanner_never_parses_forbidden_ohlcv_values",
+        "test_finding_c_scanner_skips_malformed_forbidden_ohlcv_payload",
+        "test_finding_c_loader_boundary_and_mixed_period_safety",
+        "test_finding_c_loader_skips_forbidden_malformed_payload",
+        "test_finding_c_authorized_malformed_ohlcv_fails_validation",
+        "test_finding_c_malformed_timestamps_fail_safely",
+        "test_finding_c_scanner_boundary_classification"
+      ],
+      "verification": "PASS"
+    }
+  },
+  "regression_tests": {
+    "suite_path": "backend/tests/test_stage3au_remediation.py",
+    "suite_sha256": "ceca61f48be7687ec946b281278e4f434fe78de76961d8253f1ec6a425fe4671",
+    "collected_test_cases": 28,
+    "results": {
+      "stage3au_remediation": "28 passed",
+      "stage3at_independent_audit": "25 passed",
+      "stage3as_harness": "68 passed",
+      "core_and_related_total": "185 passed",
+      "stage3al_and_stage3am": "61 passed",
+      "hash_seed_1_stage3as": "68 passed",
+      "hash_seed_999_stage3au": "28 passed",
+      "ruff_check": "All checks passed!",
+      "ruff_format_check": "10 files already formatted",
+      "mypy_stage3as": "Success: no issues found in 7 source files"
+    },
+    "commands": [
+      ".venv/bin/pytest -q -o addopts='' -p no:xdist backend/tests/test_stage3as_harness.py backend/tests/test_stage3at_independent_audit.py backend/tests/test_stage3au_remediation.py backend/tests/test_stage3aq_trend_pullback_continuation.py backend/tests/test_stage3ar_independent_audit.py",
+      "PYTHONPATH=. .venv/bin/pytest -q -o addopts='' -p no:xdist backend/tests/test_stage3al_btcusdt_4h_donchian_55_20.py backend/tests/test_stage3am_harness_audit.py",
+      "PYTHONHASHSEED=1 .venv/bin/pytest -q -o addopts='' -p no:xdist backend/tests/test_stage3as_harness.py",
+      "PYTHONHASHSEED=999 .venv/bin/pytest -q -o addopts='' -p no:xdist backend/tests/test_stage3au_remediation.py",
+      ".venv/bin/ruff check backend/app/services/backtest/stage3as backend/tests/test_stage3as_harness.py backend/tests/test_stage3at_independent_audit.py backend/tests/test_stage3au_remediation.py",
+      ".venv/bin/ruff format --check backend/app/services/backtest/stage3as backend/tests/test_stage3as_harness.py backend/tests/test_stage3at_independent_audit.py backend/tests/test_stage3au_remediation.py",
+      ".venv/bin/mypy backend/app/services/backtest/stage3as"
+    ]
+  },
+  "preserved_artifacts_sha256": {
+    "docs/research/stage3ap/preregistration.json": "a63a17f51c5ddd3c10c4380ba1fd61d13a2e03ba3a3358b5fdfc3922d995c484",
+    "backend/app/services/backtest/stage3aq/btcusdt_4h_trend_pullback_continuation.py": "6f3635715b4f65362b3019dcd0d22b3d237c121fb8777825eac714b08b40c8a6",
+    "docs/research/stage3ar/independent_audit.json": "5b7e4fbeae5ab420dbc5fbb7e9b589c0a30adf1462dd604602e0cea45189343a",
+    "docs/research/stage3at/independent_audit.json": "ad25f2d34b74c8f28f254fa96d319902373953a89668dfdff7077bdba7e19931",
+    "docs/research/stage3as/harness_manifest.json": "be42e50e5277dcc91f56ade330e15361bdb1c5c5e78c5cd10d85e5b7f2a61151",
+    "docs/research/stage3as/SHA256SUMS": "574c10532eb8e697eef84546eb86e7b20134067e74cc6e36583dca3c23e9e29f"
+  },
+  "data_access_statement": {
+    "historical_ohlcv_rows_accessed_for_evaluation": 0,
+    "historical_candidate_evaluations_performed": 0,
+    "historical_backtests_or_performance_metrics_run": 0,
+    "real_historical_dataset_rows_loaded": 0,
+    "quarantine_accessed": false,
+    "untouched_test_accessed": false,
+    "datasets_database_or_services_modified": false,
+    "production_demo_live_modified": false,
+    "workers": 1,
+    "docker_build_performed": false,
+    "synthetic_fixtures_only": true,
+    "statement": "Stage 3AU executed only deterministic synthetic fixtures, temporary synthetic dataset files, and read-only hash/checksum checks. No historical OHLCV row was loaded or evaluated, and no historical performance metric, return, or gate result was produced."
+  },
+  "authorization": {
+    "historical_evaluation_authorized": false,
+    "development_validation_evaluation_authorized": false,
+    "independent_rea_audit_required": true,
+    "stage3av_started": false
+  },
+  "checksum_file": "docs/research/stage3au/SHA256SUMS"
+}

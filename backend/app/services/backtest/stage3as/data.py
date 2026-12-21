@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +22,7 @@ from .config import (
     DATASET_TOTAL_BARS,
     EXPECTED_PERIOD_BARS,
     FORBIDDEN_PERIODS,
+    FROZEN_CONFIG,
     H4_INTERVAL_SECONDS,
     SPLITS,
     SYNTHETIC_PERIOD_LABEL,
@@ -135,7 +137,7 @@ class _JsonRowScanner:
     classified, so forbidden-period OHLCV payloads are never parsed.
     """
 
-    def __init__(self, handle: Any) -> None:
+    def __init__(self, handle: io.BufferedReader) -> None:
         self._handle = handle
 
     def _peek(self) -> bytes:
@@ -330,7 +332,7 @@ def load_authorized_candles(
     structural scanner; their remaining values (including OHLCV) are never
     decoded, converted, or constructed into candles.
     """
-    cfg = config or EvaluationConfig()
+    cfg = config or FROZEN_CONFIG
     cfg.validate()
     start, end_exclusive = assert_period_authorized(period)
     expected_path = (REPO_ROOT / DATASET_PATH).resolve()
@@ -360,12 +362,12 @@ def load_authorized_candles(
         if row is None:
             # Forbidden/out-of-scope row: no OHLCV field was decoded above.
             continue
-        if "close_time" in row and row["close_time"] is not None:
-            close_time = _parse_timestamp(row["close_time"])
-        else:
-            close_time = open_time + timedelta(hours=4)
-        selected.append(
-            CandleData(
+        try:
+            if "close_time" in row and row["close_time"] is not None:
+                close_time = _parse_timestamp(row["close_time"])
+            else:
+                close_time = open_time + timedelta(hours=4)
+            candle = CandleData(
                 symbol=str(row.get("symbol", "BTCUSDT")),
                 timeframe=Timeframe.H4,
                 open_time=open_time,
@@ -377,7 +379,11 @@ def load_authorized_candles(
                 volume=Decimal(str(row.get("volume", "0"))),
                 is_closed=bool(row.get("is_closed", True)),
             )
-        )
+        except (KeyError, TypeError, ValueError, InvalidOperation) as exc:
+            raise ValueError(
+                f"invalid authorized candle OHLCV data at dataset row {row_count - 1}"
+            ) from exc
+        selected.append(candle)
     if row_count != DATASET_TOTAL_BARS:
         raise ValueError(f"dataset row count mismatch: {row_count}")
     if len(selected) != EXPECTED_PERIOD_BARS[period]:
@@ -391,7 +397,6 @@ def load_authorized_candles(
         raise ValueError("authorized period does not end at its boundary")
     validate_evaluation_candles(selected, period_label=period)
     return selected
-
 
 
 def dataset_metadata() -> dict[str, Any]:

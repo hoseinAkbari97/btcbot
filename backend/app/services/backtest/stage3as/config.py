@@ -138,6 +138,74 @@ def _assert_frozen_candidate_contract() -> None:
 _assert_frozen_candidate_contract()
 
 
+class FrozenConfigurationError(ValueError):
+    """Raised when an evaluation configuration differs from the frozen identity."""
+
+
+FROZEN_INITIAL_EQUITY = Decimal("1000")
+FROZEN_PRIMARY_COST_SCENARIO = "base"
+
+# Authoritative Stage 3AS/Stage 3AP frozen configuration values.  The canonical
+# identity is built from these explicit literals, never from dataclass defaults,
+# so mutating class defaults cannot silently move the frozen baseline.
+_FROZEN_CONFIG_FIELDS: dict[str, Any] = {
+    "initial_equity": FROZEN_INITIAL_EQUITY,
+    "default_cost_scenario": FROZEN_PRIMARY_COST_SCENARIO,
+    "bootstrap_resamples": 10000,
+    "bootstrap_seed": 20240101,
+    "confidence_level": Decimal("0.95"),
+    "block_days": 28,
+    "block_sensitivity_days": (14, 28, 56),
+    "sample_admissibility_min_total": 40,
+    "sample_admissibility_min_validation": 15,
+    "sample_pass_min_total": 60,
+    "sample_pass_min_validation": 20,
+    "sample_pass_min_entry_quarters": 8,
+    "gross_edge_floor_bp": Decimal("96"),
+    "gross_ci_floor_bp": Decimal("50"),
+    "max_drawdown": Decimal("0.40"),
+    "max_top1_gross_win_share": Decimal("0.50"),
+    "stability_folds": 4,
+    "min_non_negative_folds": 2,
+    "max_fold_net_pnl_share": Decimal("0.75"),
+    "workers": 1,
+    "ram_target_gb": 4,
+    "ram_hard_limit_gb": 6,
+    "historical_evaluation_enabled": False,
+    "test_period_authorization_enabled": False,
+}
+
+
+def _frozen_splits_dict() -> dict[str, dict[str, str]]:
+    return {
+        name: {"start": start.isoformat(), "end_exclusive": end.isoformat()}
+        for name, (start, end) in SPLITS.items()
+    }
+
+
+def _frozen_canonical_dict() -> dict[str, Any]:
+    data: dict[str, Any] = dict(_FROZEN_CONFIG_FIELDS)
+    data["cost_scenarios_bp_per_side"] = FROZEN_COST_SCENARIOS
+    data["splits"] = _frozen_splits_dict()
+    data["authorized_periods"] = sorted(AUTHORIZED_PERIODS)
+    data["forbidden_periods"] = sorted(FORBIDDEN_PERIODS)
+    data["preregistration_sha256"] = PREREGISTRATION_SHA256
+    return data
+
+
+def _serialize_canonical(data: dict[str, Any]) -> str:
+    return json.dumps(
+        data,
+        sort_keys=True,
+        separators=(",", ":"),
+        default=str,
+    )
+
+
+_FROZEN_CANONICAL_JSON = _serialize_canonical(_frozen_canonical_dict())
+FROZEN_CONFIG_HASH = hashlib.sha256(_FROZEN_CANONICAL_JSON.encode()).hexdigest()
+
+
 @dataclass(frozen=True)
 class EvaluationConfig:
     """All thresholds and deterministic settings for one evaluation."""
@@ -168,96 +236,101 @@ class EvaluationConfig:
     test_period_authorization_enabled: bool = False
 
     def validate(self) -> None:
+        if not isinstance(self.initial_equity, Decimal):
+            raise FrozenConfigurationError("initial_equity must be a Decimal")
         if not self.initial_equity.is_finite() or self.initial_equity <= 0:
-            raise ValueError("initial_equity must be finite and positive")
-        if self.initial_equity != Decimal("1000"):
-            raise ValueError("initial_equity is frozen at 1000 USDT")
+            raise FrozenConfigurationError("initial_equity must be finite and positive")
+        if self.initial_equity != FROZEN_INITIAL_EQUITY:
+            raise FrozenConfigurationError(
+                f"initial_equity is frozen at {FROZEN_INITIAL_EQUITY} USDT; "
+                f"got {self.initial_equity}"
+            )
         if self.default_cost_scenario not in COST_ORDER:
-            raise ValueError("unknown default cost scenario")
-        if self.default_cost_scenario != "base":
-            raise ValueError("Stage 3AP primary cost scenario is frozen at 'base'")
+            raise FrozenConfigurationError(
+                f"unknown default cost scenario: {self.default_cost_scenario!r}"
+            )
+        if self.default_cost_scenario != FROZEN_PRIMARY_COST_SCENARIO:
+            raise FrozenConfigurationError(
+                "Stage 3AP primary cost scenario is frozen at "
+                f"{FROZEN_PRIMARY_COST_SCENARIO!r}; got {self.default_cost_scenario!r}"
+            )
         if self.bootstrap_resamples != 10000:
-            raise ValueError("bootstrap resamples are frozen at 10000")
+            raise FrozenConfigurationError("bootstrap resamples are frozen at 10000")
         if self.bootstrap_seed != 20240101:
-            raise ValueError("bootstrap seed is frozen at 20240101")
+            raise FrozenConfigurationError("bootstrap seed is frozen at 20240101")
         if self.confidence_level != Decimal("0.95"):
-            raise ValueError("confidence level is frozen at 0.95")
+            raise FrozenConfigurationError("confidence level is frozen at 0.95")
         if self.block_days != 28:
-            raise ValueError("primary block length is frozen at 28 days")
+            raise FrozenConfigurationError("primary block length is frozen at 28 days")
         if tuple(self.block_sensitivity_days) != (14, 28, 56):
-            raise ValueError("block sensitivity days are frozen at 14/28/56")
+            raise FrozenConfigurationError("block sensitivity days are frozen at 14/28/56")
         if self.sample_admissibility_min_total != 40:
-            raise ValueError("admissibility total-trade floor cannot change")
+            raise FrozenConfigurationError("admissibility total-trade floor cannot change")
         if self.sample_admissibility_min_validation != 15:
-            raise ValueError("admissibility validation-trade floor cannot change")
+            raise FrozenConfigurationError("admissibility validation-trade floor cannot change")
         if self.sample_pass_min_total != 60:
-            raise ValueError("PASS total-trade floor cannot change")
+            raise FrozenConfigurationError("PASS total-trade floor cannot change")
         if self.sample_pass_min_validation != 20:
-            raise ValueError("PASS validation-trade floor cannot change")
+            raise FrozenConfigurationError("PASS validation-trade floor cannot change")
         if self.sample_pass_min_entry_quarters != 8:
-            raise ValueError("PASS entry-quarter floor cannot change")
+            raise FrozenConfigurationError("PASS entry-quarter floor cannot change")
         if self.gross_edge_floor_bp != Decimal("96"):
-            raise ValueError("gross edge floor is frozen at 96 bp")
+            raise FrozenConfigurationError("gross edge floor is frozen at 96 bp")
         if self.gross_ci_floor_bp != Decimal("50"):
-            raise ValueError("gross CI floor is frozen at 50 bp")
+            raise FrozenConfigurationError("gross CI floor is frozen at 50 bp")
         if self.max_drawdown != Decimal("0.40"):
-            raise ValueError("maximum drawdown threshold is frozen at 40%")
+            raise FrozenConfigurationError("maximum drawdown threshold is frozen at 40%")
         if self.max_top1_gross_win_share != Decimal("0.50"):
-            raise ValueError("top-1 concentration limit is frozen at 50%")
+            raise FrozenConfigurationError("top-1 concentration limit is frozen at 50%")
         if self.stability_folds != 4:
-            raise ValueError("stability folds are frozen at 4")
+            raise FrozenConfigurationError("stability folds are frozen at 4")
         if self.min_non_negative_folds != 2:
-            raise ValueError("minimum non-negative folds is frozen at 2")
+            raise FrozenConfigurationError("minimum non-negative folds is frozen at 2")
         if self.max_fold_net_pnl_share != Decimal("0.75"):
-            raise ValueError("maximum fold net P&L share is frozen at 75%")
+            raise FrozenConfigurationError("maximum fold net P&L share is frozen at 75%")
         if self.workers != 1:
-            raise ValueError("Stage 3AS harness is single-worker only")
+            raise FrozenConfigurationError("Stage 3AS harness is single-worker only")
+        if isinstance(self.ram_target_gb, bool) or isinstance(self.ram_hard_limit_gb, bool):
+            raise FrozenConfigurationError("RAM limits must be integers")
         if self.ram_target_gb > 4 or self.ram_hard_limit_gb > 6:
-            raise ValueError("RAM limits exceed Stage 3AS ceilings")
+            raise FrozenConfigurationError("RAM limits exceed Stage 3AS ceilings")
         if self.ram_target_gb > self.ram_hard_limit_gb:
-            raise ValueError("RAM target exceeds hard limit")
+            raise FrozenConfigurationError("RAM target exceeds hard limit")
         if self.historical_evaluation_enabled:
-            raise ValueError("Stage 3AS does not enable historical evaluation")
+            raise FrozenConfigurationError("Stage 3AS does not enable historical evaluation")
         if self.test_period_authorization_enabled:
-            raise ValueError("test-period authorization is forbidden")
-        if self.canonical_json() != _FROZEN_CANONICAL_JSON:
-            raise ValueError(
+            raise FrozenConfigurationError("test-period authorization is forbidden")
+        observed_json = self.canonical_json()
+        observed_hash = hashlib.sha256(observed_json.encode()).hexdigest()
+        if observed_json != _FROZEN_CANONICAL_JSON or observed_hash != FROZEN_CONFIG_HASH:
+            raise FrozenConfigurationError(
                 "evaluation configuration does not match the frozen Stage 3AP "
-                "canonical identity; rebuild the exact frozen configuration"
+                f"identity: expected config hash {FROZEN_CONFIG_HASH}, got "
+                f"{observed_hash}; rebuild the exact frozen configuration"
             )
 
     def canonical_dict(self) -> dict[str, Any]:
         data = asdict(self)
         data["cost_scenarios_bp_per_side"] = FROZEN_COST_SCENARIOS
-        data["splits"] = {
-            name: {"start": start.isoformat(), "end_exclusive": end.isoformat()}
-            for name, (start, end) in SPLITS.items()
-        }
+        data["splits"] = _frozen_splits_dict()
         data["authorized_periods"] = sorted(AUTHORIZED_PERIODS)
         data["forbidden_periods"] = sorted(FORBIDDEN_PERIODS)
         data["preregistration_sha256"] = PREREGISTRATION_SHA256
         return data
 
     def canonical_json(self) -> str:
-        return json.dumps(
-            self.canonical_dict(),
-            sort_keys=True,
-            separators=(",", ":"),
-            default=str,
-        )
+        return _serialize_canonical(self.canonical_dict())
 
     def config_hash(self) -> str:
         return hashlib.sha256(self.canonical_json().encode()).hexdigest()
 
 
-# The canonical identity is generated from fresh class defaults and immutable
-# module constants.  It is deliberately serialized once and compared as JSON so
-# every field, nested tuple/list, and serialized Decimal form participates.
-_FROZEN_CANONICAL_JSON = EvaluationConfig().canonical_json()
-FROZEN_CONFIG_HASH = hashlib.sha256(_FROZEN_CANONICAL_JSON.encode()).hexdigest()
-
-FROZEN_CONFIG = EvaluationConfig()
+# Build the frozen configuration and its identity from explicit literals.  The
+# defaults are not trusted as the frozen source of truth; if a class default
+# drifts from the frozen field map, FROZEN_CONFIG fails validation at import.
+FROZEN_CONFIG = EvaluationConfig(**_FROZEN_CONFIG_FIELDS)
+if FROZEN_CONFIG.canonical_json() != _FROZEN_CANONICAL_JSON:
+    raise RuntimeError("frozen evaluation configuration canonical mismatch")
 FROZEN_CONFIG.validate()
 if FROZEN_CONFIG.config_hash() != FROZEN_CONFIG_HASH:
     raise RuntimeError("frozen evaluation configuration hash mismatch")
-

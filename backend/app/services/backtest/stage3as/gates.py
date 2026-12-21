@@ -78,6 +78,10 @@ def _format_number(value: float | None) -> str:
 def build_gate_table(
     metrics: GateMetrics, config: EvaluationConfig
 ) -> tuple[list[GateResult], str, str]:
+    # Gate thresholds are part of the frozen configuration identity.  Validate
+    # here as well so direct calls cannot use a modified config to relax G2 or
+    # any economic threshold.
+    config.validate()
     gates: list[GateResult] = []
 
     # G1 — data integrity and no-lookahead audit.

@@ -5,10 +5,11 @@ rows.  No historical OHLCV row is loaded, inspected, or evaluated.  Expected
 values are recomputed here from first principles rather than from harness
 helpers.
 
-The three ``xfail(strict=True)`` tests at the end encode the Stage 3AT findings
-that require resolution before development/validation evaluation is authorized.
-They are expected to fail against the frozen Stage 3AS hardware and will turn
-into XPASS (and therefore a suite failure) once the findings are corrected.
+The three tests at the end originally encoded the Stage 3AT findings as strict
+xfail expectations against the frozen Stage 3AS harness.  Stage 3AU corrected
+those findings and re-froze the harness, so the tests now assert the remediated
+behavior directly.  The Stage 3AT historical audit record under
+``docs/research/stage3at`` is unchanged.
 """
 
 from __future__ import annotations
@@ -517,25 +518,25 @@ def test_authoritative_hashes_and_frozen_artifact_identity() -> None:
     )
     expected_sources = {
         "backend/app/services/backtest/stage3as/__init__.py": (
-            "76ffc55200c760d5575e7044e374afffdb8c72d5c360d8ffd5de62cbb2cb33a6"
+            "9b478beea450b445ce0bdb595f11168ae15510407b5057228e3292cfdbafd357"
         ),
         "backend/app/services/backtest/stage3as/config.py": (
-            "4c4ad53cdd0f8d8130b438c36a7c3f176835259f8c563b4990d434eacaaaf6ba"
+            "fe75cdba7568605a9ee213bc1bd8fe76268fae8f5b38603ce9d99109c4a1d58c"
         ),
         "backend/app/services/backtest/stage3as/data.py": (
-            "4126086534e68e243f39b71ba63ff90d6f410dd3ee46d12d7373abd29e7f9382"
+            "b8ab7cd7f36d97c695b4f3939c14231dcaee1897bb202b35bfe8cb7b3c225678"
         ),
         "backend/app/services/backtest/stage3as/execution.py": (
             "6d7310fab12096f331d3bb341538f0bddd7e3590591855554c01a59c89d72d4a"
         ),
         "backend/app/services/backtest/stage3as/gates.py": (
-            "b8c7b21af36b9f931adb6cdf00369ad16b999280d4575bff9eb484b964de15b6"
+            "56019e2fcf7713e32d7d1c02523a03e1eb67f76565cd5ee64b3c1275fba9af54"
         ),
         "backend/app/services/backtest/stage3as/harness.py": (
-            "db7a7db5042f8a42d5fe3dbf8d4390355e1ecf646138b3fed982ca87c9a6fe63"
+            "50232699fee4b4182a811c272da19127f105662d0c4a081374065dd52b085f32"
         ),
         "backend/app/services/backtest/stage3as/metrics.py": (
-            "1f906839bd3bc2196139423aedf21574fb6fbe448ea61f79bf67679f5e9286a7"
+            "be7773c63fd57381cf0abe0d2572fccd8716e03b0cc5287bb8bbeb799e6a9468"
         ),
         "backend/tests/test_stage3as_harness.py": (
             "b7a381b5b1070a02f983c440a0afde7a4d84c2dcb40a57508f853699fe70111e"
@@ -1000,57 +1001,30 @@ def test_non_base_primary_cost_name_rejected_with_frozen_config() -> None:
             evaluate_candles(candles, period_label="synthetic", cost_scenario_name=name)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "Stage 3AT finding A: frozen configuration is not enforced. "
-        "EvaluationConfig.validate accepts a non-base primary cost scenario."
-    ),
-)
 def test_finding_a_primary_cost_configuration_is_frozen() -> None:
     config = replace(FROZEN_CONFIG, default_cost_scenario="optimistic")
     with pytest.raises(ValueError):
         config.validate()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "Stage 3AT finding A: frozen initial equity 1000 is not enforced by "
-        "EvaluationConfig.validate."
-    ),
-)
 def test_finding_a_initial_equity_is_frozen() -> None:
     config = replace(FROZEN_CONFIG, initial_equity=Decimal("1000000"))
     with pytest.raises(ValueError):
         config.validate()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "Stage 3AT finding B: evaluate_candles accepts a caller-supplied "
-        "SampleSize and can force the G2 sample floor to PASS."
-    ),
-)
 def test_finding_b_caller_sample_size_cannot_override_actual_counts() -> None:
-    output = evaluate_candles(
-        _candles(),
-        period_label="synthetic",
-        sample_size=SampleSize(total_trades=60, validation_trades=20, entry_quarters=8),
-    )
+    with pytest.raises(TypeError):
+        evaluate_candles(
+            _candles(),
+            period_label="synthetic",
+            sample_size=SampleSize(total_trades=60, validation_trades=20, entry_quarters=8),
+        )  # type: ignore[call-arg]
+    output = evaluate_candles(_candles(), period_label="synthetic")
     g2 = next(gate for gate in output["gates"] if gate["gate_id"] == "G2")
     assert g2["status"] != "PASS"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "Stage 3AT finding C: load_authorized_candles calls json.loads on the "
-        "whole file before filtering, so forbidden-period OHLCV values are parsed "
-        "despite the docstring claim that only timestamp metadata is read."
-    ),
-)
 def test_finding_c_loader_does_not_parse_forbidden_ohlcv_values() -> None:
     source = inspect.getsource(stage3as_data.load_authorized_candles)
     assert "json.loads(actual_path.read_text())" not in source
