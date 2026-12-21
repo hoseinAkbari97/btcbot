@@ -364,29 +364,88 @@ def _make_artifact(
             "start": start.isoformat(),
             "end_exclusive": end_exclusive.isoformat(),
             "bars_processed": bars_processed,
+            "authorized_historical_period": label in {"development", "validation"},
         }
     )
     base_row = _trade_template(template)
     rows: list[dict[str, Any]] = []
+    events: list[tuple[int, int, dict[str, Any]]] = []
     for index in range(trade_count):
-        entry = quarters[index % len(quarters)] + timedelta(hours=index + 1)
+        quarter = quarters[index % len(quarters)]
+        occurrence = index // len(quarters)
+        entry_time = quarter + H4 * (4 * occurrence + 1)
+        entry_index = int((entry_time - start).total_seconds() // (4 * 3600))
+        signal_index = entry_index - 1
+        exit_index = entry_index + 2
+        exit_time = start + H4 * exit_index
         row = copy.deepcopy(base_row)
         row.update(
             {
                 "trade_id": trade_id_start + index,
-                "signal_bar_index": index * 3,
-                "entry_bar_index": index * 3 + 1,
-                "exit_bar_index": index * 3 + 2,
-                "signal_timestamp": entry.isoformat(),
-                "entry_execution_timestamp": entry.isoformat(),
-                "exit_signal_timestamp": (entry + H4).isoformat(),
-                "exit_execution_timestamp": (entry + timedelta(hours=2)).isoformat(),
+                "signal_bar_index": signal_index,
+                "entry_bar_index": entry_index,
+                "exit_bar_index": exit_index,
+                "holding_bars": exit_index - entry_index,
+                "signal_timestamp": entry_time.isoformat(),
+                "entry_execution_timestamp": entry_time.isoformat(),
+                "exit_signal_timestamp": exit_time.isoformat(),
+                "exit_execution_timestamp": exit_time.isoformat(),
                 "gross_pnl": "0.000000",
                 "net_pnl": "0.000000",
             }
         )
         rows.append(row)
+        events.extend(
+            [
+                (
+                    signal_index,
+                    0,
+                    {
+                        "event": "entry_signal",
+                        "bar": signal_index,
+                        "close": "131.200000",
+                        "atr": "1.227500",
+                        "target": row["target_price"],
+                    },
+                ),
+                (
+                    entry_index,
+                    1,
+                    {
+                        "event": "entry_filled",
+                        "bar": entry_index,
+                        "entry_price": row["entry_price"],
+                        "quantity": row["quantity"],
+                        "stop": row["initial_stop_trigger"],
+                        "target": row["target_price"],
+                        "cap_binding": row["cap_binding"],
+                    },
+                ),
+                (
+                    exit_index - 1,
+                    2,
+                    {
+                        "event": "exit_scheduled",
+                        "bar": exit_index - 1,
+                        "reason": row["exit_reason"],
+                    },
+                ),
+                (
+                    exit_index,
+                    3,
+                    {
+                        "event": "exit_filled",
+                        "bar": exit_index,
+                        "reason": row["exit_reason"],
+                        "fill": row["exit_price"],
+                        "net_pnl": row["net_pnl"],
+                    },
+                ),
+            ]
+        )
+    events.sort(key=lambda item: (item[0], item[1]))
     artifact["candidate"]["trades"] = rows
+    artifact["candidate"]["events"] = [event for _, _, event in events]
     artifact["candidate"]["trade_count"] = len(rows)
     artifact["candidate"]["initial_equity"] = "1000.000000"
     artifact["candidate"]["final_equity"] = "1000.000000"

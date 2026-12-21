@@ -36,7 +36,6 @@ from .config import (
     DATASET_TOTAL_BARS,
     EXPECTED_PERIOD_BARS,
     FORBIDDEN_PERIODS,
-    FROZEN_CONFIG,
     FROZEN_COST_SCENARIOS,
     HARNESS_VERSION,
     SPLITS,
@@ -47,6 +46,10 @@ from .config import (
     STATISTICS_METHOD_VERSION,
     SYNTHETIC_PERIOD_LABEL,
     EvaluationConfig,
+    artifact_config_dict,
+    canonical_dict_for_config,
+    config_hash_for_config,
+    validate_config,
 )
 from .data import (
     assert_period_authorized,
@@ -58,6 +61,7 @@ from .data import (
 )
 from .execution import FrozenCandidateAdapter, cost_scenario, verify_candidate_contract
 from .gates import GateMetrics, build_gate_table
+from .integrity import validate_source_artifact
 from .metrics import (
     ZERO,
     build_benchmarks,
@@ -90,6 +94,7 @@ SOURCE_PATHS: dict[str, str] = {
     "stage3as_execution": "backend/app/services/backtest/stage3as/execution.py",
     "stage3as_metrics": "backend/app/services/backtest/stage3as/metrics.py",
     "stage3as_gates": "backend/app/services/backtest/stage3as/gates.py",
+    "stage3as_integrity": "backend/app/services/backtest/stage3as/integrity.py",
     "stage3as_package": "backend/app/services/backtest/stage3as/__init__.py",
     "stage3as_tests": "backend/tests/test_stage3as_harness.py",
     "stage3aq_candidate": (
@@ -226,8 +231,7 @@ def evaluate_candles(
     Sample-size gate counts are derived exclusively from generated trades; this
     API accepts no caller-supplied sample-size overrides.
     """
-    cfg = config or FROZEN_CONFIG
-    cfg.validate()
+    cfg = validate_config(config)
     verify_candidate_contract()
     candle_list = list(candles)
     validate_evaluation_candles(candle_list, period_label=period_label)
@@ -319,7 +323,7 @@ def evaluate_candles(
         "strategy_id": STRATEGY_ID,
         "strategy_version": STRATEGY_VERSION,
         "preregistration_sha256": PREREGISTRATION_SHA256,
-        "config_hash": cfg.config_hash(),
+        "config_hash": config_hash_for_config(cfg),
         "repository_commit": current_git_commit(),
         "period": {
             "label": period_label,
@@ -331,25 +335,8 @@ def evaluate_candles(
             "quarantine_touched": False,
         },
         "cost_scenario": cfg.default_cost_scenario,
-        "cost_scenarios_bp_per_side": FROZEN_COST_SCENARIOS,
-        "config": {
-            "initial_equity": fmt(cfg.initial_equity),
-            "bootstrap_resamples": cfg.bootstrap_resamples,
-            "bootstrap_seed": cfg.bootstrap_seed,
-            "block_days": cfg.block_days,
-            "block_sensitivity_days": list(cfg.block_sensitivity_days),
-            "workers": cfg.workers,
-            "ram_target_gb": cfg.ram_target_gb,
-            "ram_hard_limit_gb": cfg.ram_hard_limit_gb,
-            "splits": {
-                name: {
-                    "start": split_start.isoformat(),
-                    "end_exclusive": split_end.isoformat(),
-                    "authorized": name in AUTHORIZED_PERIODS,
-                }
-                for name, (split_start, split_end) in SPLITS.items()
-            },
-        },
+        "cost_scenarios_bp_per_side": copy.deepcopy(FROZEN_COST_SCENARIOS),
+        "config": artifact_config_dict(cfg),
         "candidate": {
             "initial_equity": base.initial_equity,
             "final_equity": base.final_equity,
@@ -471,98 +458,6 @@ def _max_drawdown_from_curve(initial_equity: Decimal, rows: Sequence[dict[str, s
     return float(worst)
 
 
-def _validated_source_trades(
-    output: dict[str, Any],
-    expected_label: str,
-    config: EvaluationConfig,
-) -> list[dict[str, Any]]:
-    """Return structurally validated source trade rows, or raise.
-
-    Source-period counts are derived from these rows only.  A mismatched report
-    count, duplicate trade identity, malformed row, period-boundary violation,
-    or inconsistent final-equity identity is rejected rather than silently
-    normalized.
-    """
-    candidate = output.get("candidate")
-    if not isinstance(candidate, dict):
-        raise ValueError(f"{expected_label} artifact is missing candidate data")
-    rows = candidate.get("trades")
-    if not isinstance(rows, list):
-        raise ValueError(f"{expected_label} artifact trades must be a list")
-    if candidate.get("trade_count") != len(rows):
-        raise ValueError(f"{expected_label} artifact trade_count does not match actual trades")
-    statistics = output.get("statistics")
-    if not isinstance(statistics, dict):
-        raise ValueError(f"{expected_label} artifact is missing statistics")
-    reported_trade_stats = statistics.get("trade")
-    if not isinstance(reported_trade_stats, dict):
-        raise ValueError(f"{expected_label} artifact is missing trade statistics")
-    if reported_trade_stats.get("trade_count") != len(rows):
-        raise ValueError(
-            f"{expected_label} artifact statistics trade_count does not match actual trades"
-        )
-    period = output.get("period")
-    if not isinstance(period, dict):
-        raise ValueError(f"{expected_label} artifact is missing period data")
-    try:
-        period_start = datetime.fromisoformat(str(period["start"]))
-        period_end = datetime.fromisoformat(str(period["end_exclusive"]))
-        bars_processed = int(period["bars_processed"])
-    except (KeyError, TypeError, ValueError) as exc:
-        raise ValueError(f"{expected_label} artifact has invalid period metadata") from exc
-    if period_end <= period_start or bars_processed <= 0:
-        raise ValueError(f"{expected_label} artifact has invalid period metadata")
-    required = set(Trade.__dataclass_fields__)
-    seen_ids: set[int] = set()
-    seen_signatures: set[tuple[Any, ...]] = set()
-    net_sum = ZERO
-    for index, row in enumerate(rows):
-        if not isinstance(row, dict):
-            raise ValueError(f"{expected_label} trade {index} is not an object")
-        if set(row) != required:
-            raise ValueError(f"{expected_label} trade {index} fields do not match Trade schema")
-        trade_id = row["trade_id"]
-        if not isinstance(trade_id, int) or trade_id in seen_ids:
-            raise ValueError(f"{expected_label} trade {index} has duplicate/invalid trade_id")
-        seen_ids.add(trade_id)
-        signature = (
-            row["signal_timestamp"],
-            row["entry_execution_timestamp"],
-            row["exit_execution_timestamp"],
-            row["entry_price"],
-            row["exit_price"],
-            row["quantity"],
-            row["net_pnl"],
-        )
-        if signature in seen_signatures:
-            raise ValueError(f"{expected_label} trade {index} duplicates an existing trade")
-        seen_signatures.add(signature)
-        try:
-            signal_index = int(row["signal_bar_index"])
-            entry_index = int(row["entry_bar_index"])
-            exit_index = int(row["exit_bar_index"])
-            entry_time = datetime.fromisoformat(str(row["entry_execution_timestamp"]))
-            exit_time = datetime.fromisoformat(str(row["exit_execution_timestamp"]))
-            net = dec(row["net_pnl"])
-        except (KeyError, TypeError, ValueError) as exc:
-            raise ValueError(f"{expected_label} trade {index} has invalid fields") from exc
-        if not 0 <= signal_index <= entry_index <= exit_index < bars_processed:
-            raise ValueError(f"{expected_label} trade {index} has invalid bar indices")
-        if not (period_start <= entry_time < period_end and period_start <= exit_time < period_end):
-            raise ValueError(f"{expected_label} trade {index} lies outside its source period")
-        net_sum += net
-    try:
-        initial = dec(candidate["initial_equity"])
-        final = dec(candidate["final_equity"])
-    except (KeyError, TypeError, ValueError) as exc:
-        raise ValueError(f"{expected_label} artifact has invalid equity data") from exc
-    if initial != config.initial_equity:
-        raise ValueError(f"{expected_label} artifact initial equity does not match frozen config")
-    if q(initial + net_sum) != final:
-        raise ValueError(f"{expected_label} artifact final equity does not reconcile to trades")
-    return rows
-
-
 def combine_period_results(
     development_output: dict[str, Any],
     validation_output: dict[str, Any],
@@ -570,30 +465,20 @@ def combine_period_results(
     config: EvaluationConfig | None = None,
 ) -> dict[str, Any]:
     """Combine exact development and validation artifacts into a G2 sample context."""
-    cfg = config or FROZEN_CONFIG
-    cfg.validate()
-    for output, expected_label in (
-        (development_output, "development"),
-        (validation_output, "validation"),
-    ):
-        if output.get("period", {}).get("label") != expected_label:
-            raise ValueError(f"expected {expected_label} artifact")
-        if output.get("preregistration_sha256") != PREREGISTRATION_SHA256:
-            raise ValueError("input artifact preregistration hash mismatch")
-        if output.get("config_hash") != cfg.config_hash():
-            raise ValueError("input artifact config hash mismatch")
-        if output.get("decision") not in {"PASS", "FAIL", "INCONCLUSIVE"}:
-            raise ValueError("invalid input artifact decision")
-
-    if development_output["period"]["end_exclusive"] != validation_output["period"]["start"]:
+    cfg = validate_config(config)
+    # Validate both complete artifacts through the shared trust-boundary
+    # pipeline before deriving any counts, gates, or pooled statistics.
+    dev_artifact = validate_source_artifact(development_output, expected_label="development")
+    val_artifact = validate_source_artifact(validation_output, expected_label="validation")
+    if dev_artifact.window.end_exclusive != val_artifact.window.start:
         raise ValueError("development must end exactly where validation begins; no overlap/gap")
-    dev_rows = _validated_source_trades(development_output, "development", cfg)
-    val_rows = _validated_source_trades(validation_output, "validation", cfg)
+    dev_rows = dev_artifact.trades
+    val_rows = val_artifact.trades
     dev_trades = [_trade_from_dict(row) for row in dev_rows]
-    dev_bars = int(development_output["period"]["bars_processed"])
-    val_bars = int(validation_output["period"]["bars_processed"])
-    dev_final = dec(development_output["candidate"]["final_equity"])
-    val_final = dec(validation_output["candidate"]["final_equity"])
+    dev_bars = dev_artifact.window.bars_processed
+    val_bars = val_artifact.window.bars_processed
+    dev_final = dev_artifact.final_equity
+    val_final = val_artifact.final_equity
     factor = dev_final / cfg.initial_equity
     val_trades = [
         _scale_trade_money(
@@ -713,12 +598,12 @@ def combine_period_results(
         "strategy_id": STRATEGY_ID,
         "strategy_version": STRATEGY_VERSION,
         "preregistration_sha256": PREREGISTRATION_SHA256,
-        "config_hash": cfg.config_hash(),
+        "config_hash": config_hash_for_config(cfg),
         "repository_commit": current_git_commit(),
         "period": {
             "label": "development_validation",
-            "start": development_output["period"]["start"],
-            "end_exclusive": validation_output["period"]["end_exclusive"],
+            "start": dev_artifact.window.start.isoformat(),
+            "end_exclusive": val_artifact.window.end_exclusive.isoformat(),
             "bars_processed": total_bars,
             "authorized_historical_period": True,
             "test_period_touched": False,
@@ -817,8 +702,7 @@ def run_authorized_evaluation(
     cost_scenario_name: str = "base",
 ) -> dict[str, Any]:
     """Future Stage 3AT entry point; explicit period required, forbidden rejected."""
-    cfg = config or FROZEN_CONFIG
-    cfg.validate()
+    cfg = validate_config(config)
     # Reject forbidden periods before any file or hash access.
     start, end_exclusive = assert_period_authorized(period)
     candles = load_authorized_candles(period=period, config=cfg)
@@ -838,8 +722,7 @@ def run_authorized_development_and_validation(
     *, config: EvaluationConfig | None = None
 ) -> dict[str, Any]:
     """Future explicitly named two-period entry point; no default all-period fallback."""
-    cfg = config or FROZEN_CONFIG
-    cfg.validate()
+    cfg = validate_config(config)
     development = run_authorized_evaluation(period="development", config=cfg)
     validation = run_authorized_evaluation(period="validation", config=cfg)
     combined = combine_period_results(development, validation, config=cfg)
@@ -851,8 +734,7 @@ def run_authorized_development_and_validation(
 
 
 def reproducibility_manifest(config: EvaluationConfig | None = None) -> dict[str, Any]:
-    cfg = config or FROZEN_CONFIG
-    cfg.validate()
+    cfg = validate_config(config)
     verify_candidate_contract()
     return {
         "stage": "3AS",
@@ -874,8 +756,8 @@ def reproducibility_manifest(config: EvaluationConfig | None = None) -> dict[str
             "stage3ar_audit_commit": STAGE3AR_AUDIT_COMMIT,
             "implementation_module": SOURCE_PATHS["stage3aq_candidate"],
         },
-        "evaluation_config": cfg.canonical_dict(),
-        "evaluation_config_hash": cfg.config_hash(),
+        "evaluation_config": canonical_dict_for_config(cfg),
+        "evaluation_config_hash": config_hash_for_config(cfg),
         "dataset": {
             "path": DATASET_PATH,
             "expected_sha256": DATASET_SHA256,
@@ -894,7 +776,7 @@ def reproducibility_manifest(config: EvaluationConfig | None = None) -> dict[str
         },
         "authorized_periods": sorted(AUTHORIZED_PERIODS),
         "forbidden_periods": sorted(FORBIDDEN_PERIODS),
-        "cost_scenarios_bp_per_side": FROZEN_COST_SCENARIOS,
+        "cost_scenarios_bp_per_side": copy.deepcopy(FROZEN_COST_SCENARIOS),
         "source_sha256": source_hashes(),
         "runtime": {
             "workers": cfg.workers,

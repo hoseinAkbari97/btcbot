@@ -14,6 +14,7 @@ behavior directly.  The Stage 3AT historical audit record under
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import inspect
 import random
@@ -39,6 +40,7 @@ from app.services.backtest.stage3as import (
     FROZEN_CONFIG,
     FROZEN_CONFIG_HASH,
     FROZEN_COST_SCENARIOS,
+    SPLITS,
     GateMetrics,
     SampleSize,
     assert_candles_authorized,
@@ -521,25 +523,28 @@ def test_authoritative_hashes_and_frozen_artifact_identity() -> None:
             "9b478beea450b445ce0bdb595f11168ae15510407b5057228e3292cfdbafd357"
         ),
         "backend/app/services/backtest/stage3as/config.py": (
-            "fe75cdba7568605a9ee213bc1bd8fe76268fae8f5b38603ce9d99109c4a1d58c"
+            "06941b82cf46056fbb6012e0f801ac41a53ad04812876cd3876580168658e80a"
         ),
         "backend/app/services/backtest/stage3as/data.py": (
-            "b8ab7cd7f36d97c695b4f3939c14231dcaee1897bb202b35bfe8cb7b3c225678"
+            "6e471e621f92b7b9660185053289729c1dcc0ab4eab5199fdffe409c098b77a5"
         ),
         "backend/app/services/backtest/stage3as/execution.py": (
-            "6d7310fab12096f331d3bb341538f0bddd7e3590591855554c01a59c89d72d4a"
+            "e178d7c09f3d4c69407ac994afcf980a17ecfdb06be04cfaecbb7188e80c7de8"
         ),
         "backend/app/services/backtest/stage3as/gates.py": (
-            "56019e2fcf7713e32d7d1c02523a03e1eb67f76565cd5ee64b3c1275fba9af54"
+            "77ae4529a091776cc9dd7a872b46a41062f6c24bc1f59a6677c049cf83d19b76"
         ),
         "backend/app/services/backtest/stage3as/harness.py": (
-            "50232699fee4b4182a811c272da19127f105662d0c4a081374065dd52b085f32"
+            "fd9fbf9fe7a4b5682c8ff8a5b5ac3ce8a8b30cd5886445e44e741e15a90892ab"
+        ),
+        "backend/app/services/backtest/stage3as/integrity.py": (
+            "d47502973b27a9166c736b91c841440383441c3da96136c4b6d43e7d95be46c9"
         ),
         "backend/app/services/backtest/stage3as/metrics.py": (
-            "be7773c63fd57381cf0abe0d2572fccd8716e03b0cc5287bb8bbeb799e6a9468"
+            "df9d06c4d169708a1bb92f27b45d23178c79f88138e1cc47facf6d593a80a095"
         ),
         "backend/tests/test_stage3as_harness.py": (
-            "b7a381b5b1070a02f983c440a0afde7a4d84c2dcb40a57508f853699fe70111e"
+            "933de38caa24eed7e84210a76264e7afab4d83472a7108fbe55c10dce4a45c52"
         ),
     }
     for path, expected in expected_sources.items():
@@ -958,6 +963,51 @@ def test_gap_stop_is_classified_and_reconciled() -> None:
     assert output["ledger_audit"]["base"]["ok"] is True
 
 
+def _freeze_period_artifact(output: dict[str, Any], *, label: str) -> dict[str, Any]:
+    """Rebase a synthetic evaluation artifact onto a frozen authorized split.
+
+    Keeps the evaluated bars/trades/events intact but aligns all timestamps and
+    period metadata with the frozen Stage 3AP split boundaries so the artifact
+    exercises the Stage 3AW artifact trust boundary as a valid fixture.
+    """
+    result = copy.deepcopy(output)
+    start, end_exclusive = SPLITS[label]
+    bars = {"development": 4380, "validation": 2190}[label]
+    result["period"].update(
+        {
+            "label": label,
+            "start": start.isoformat(),
+            "end_exclusive": end_exclusive.isoformat(),
+            "bars_processed": bars,
+            "authorized_historical_period": True,
+            "test_period_touched": False,
+            "quarantine_touched": False,
+        }
+    )
+    for trade in result["candidate"]["trades"]:
+        signal_index = trade["signal_bar_index"]
+        entry_index = trade["entry_bar_index"]
+        exit_index = trade["exit_bar_index"]
+        signal_time = start + H4 * (signal_index + 1)
+        entry_time = start + H4 * entry_index
+        exit_time = start + H4 * exit_index
+        trade["signal_timestamp"] = signal_time.isoformat()
+        trade["entry_execution_timestamp"] = entry_time.isoformat()
+        if trade["exit_reason"] == "stop_loss":
+            trade["exit_signal_timestamp"] = None
+            trade["exit_execution_timestamp"] = exit_time.isoformat()
+        elif trade["exit_reason"] == "end_of_data_liquidation":
+            exit_time = start + H4 * (exit_index + 1)
+            trade["exit_signal_timestamp"] = exit_time.isoformat()
+            trade["exit_execution_timestamp"] = exit_time.isoformat()
+        else:
+            trade["exit_signal_timestamp"] = exit_time.isoformat()
+            trade["exit_execution_timestamp"] = exit_time.isoformat()
+    for index, row in enumerate(result["candidate"]["mark_to_market_curve"]):
+        row["timestamp"] = (start + H4 * (index + 1)).isoformat()
+    return result
+
+
 def test_combined_periods_reconcile_and_never_pass_short_sample() -> None:
     development_candles = _candles()
     validation_start = development_candles[-1].open_time + H4
@@ -973,10 +1023,12 @@ def test_combined_periods_reconcile_and_never_pass_short_sample() -> None:
     ]
     from typing import cast
 
-    development = evaluate_candles(development_candles, period_label="synthetic")
-    validation = evaluate_candles(validation_candles, period_label="synthetic")
-    development["period"]["label"] = "development"
-    validation["period"]["label"] = "validation"
+    development = _freeze_period_artifact(
+        evaluate_candles(development_candles, period_label="synthetic"), label="development"
+    )
+    validation = _freeze_period_artifact(
+        evaluate_candles(validation_candles, period_label="synthetic"), label="validation"
+    )
     combined = combine_period_results(
         cast(dict[str, Any], development), cast(dict[str, Any], validation)
     )

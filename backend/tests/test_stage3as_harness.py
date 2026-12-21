@@ -1328,22 +1328,67 @@ def _artifact_with_period_label(output: dict[str, Any], label: str) -> dict[str,
     return result
 
 
+def _freeze_period_artifact(output: dict[str, Any], *, label: str) -> dict[str, Any]:
+    """Rebase a synthetic evaluation artifact onto a frozen authorized split.
+
+    Keeps the evaluated bars/trades/events intact but aligns all timestamps and
+    period metadata with the frozen Stage 3AP split boundaries so the artifact
+    exercises the Stage 3AW artifact trust boundary as a valid fixture.
+    """
+    result = copy.deepcopy(output)
+    start, end_exclusive = SPLITS[label]
+    bars = {"development": 4380, "validation": 2190}[label]
+    result["period"].update(
+        {
+            "label": label,
+            "start": start.isoformat(),
+            "end_exclusive": end_exclusive.isoformat(),
+            "bars_processed": bars,
+            "authorized_historical_period": True,
+            "test_period_touched": False,
+            "quarantine_touched": False,
+        }
+    )
+    for trade in result["candidate"]["trades"]:
+        signal_index = trade["signal_bar_index"]
+        entry_index = trade["entry_bar_index"]
+        exit_index = trade["exit_bar_index"]
+        signal_time = start + H4 * (signal_index + 1)
+        entry_time = start + H4 * entry_index
+        exit_time = start + H4 * exit_index
+        trade["signal_timestamp"] = signal_time.isoformat()
+        trade["entry_execution_timestamp"] = entry_time.isoformat()
+        if trade["exit_reason"] == "stop_loss":
+            trade["exit_signal_timestamp"] = None
+            trade["exit_execution_timestamp"] = exit_time.isoformat()
+        elif trade["exit_reason"] == "end_of_data_liquidation":
+            exit_time = start + H4 * (exit_index + 1)
+            trade["exit_signal_timestamp"] = exit_time.isoformat()
+            trade["exit_execution_timestamp"] = exit_time.isoformat()
+        else:
+            trade["exit_signal_timestamp"] = exit_time.isoformat()
+            trade["exit_execution_timestamp"] = exit_time.isoformat()
+    for index, row in enumerate(result["candidate"]["mark_to_market_curve"]):
+        row["timestamp"] = (start + H4 * (index + 1)).isoformat()
+    return result
+
+
 def test_combine_period_results_offsets_validation_and_preserves_samples(
     target_candles: list[CandleData],
 ) -> None:
     dev_candles = target_candles
     val_start = dev_candles[-1].open_time + H4
     val_candles = _candles(val_start, gap_after_signal=True)
-    dev_output = _artifact_with_period_label(
-        evaluate_candles(dev_candles, period_label="synthetic"), "development"
+    dev_output = _freeze_period_artifact(
+        evaluate_candles(dev_candles, period_label="synthetic"), label="development"
     )
-    val_output = _artifact_with_period_label(
-        evaluate_candles(val_candles, period_label="synthetic"), "validation"
+    val_output = _freeze_period_artifact(
+        evaluate_candles(val_candles, period_label="synthetic"), label="validation"
     )
     combined = combine_period_results(dev_output, val_output)
     assert combined["period"]["label"] == "development_validation"
     assert combined["period"]["start"] == dev_candles[0].open_time.isoformat()
-    assert combined["period"]["end_exclusive"] == (val_candles[-1].open_time + H4).isoformat()
+    assert combined["period"]["end_exclusive"] == SPLITS["validation"][1].isoformat()
     assert combined["candidate"]["trade_count"] == 2
     assert combined["candidate"]["development_trade_count"] == 1
     assert combined["candidate"]["validation_trade_count"] == 1
@@ -1352,7 +1397,10 @@ def test_combine_period_results_offsets_validation_and_preserves_samples(
     assert [trade["trade_id"] for trade in trades] == [1, 2]
     # The validation trade's bar indices are offset by the development bar count.
     for key in ("signal_bar_index", "entry_bar_index", "exit_bar_index"):
-        assert trades[1][key] == val_output["candidate"]["trades"][0][key] + len(dev_candles)
+        assert (
+            trades[1][key]
+            == val_output["candidate"]["trades"][0][key] + dev_output["period"]["bars_processed"]
+        )
     assert combined["source_period_decisions"] == {
         "development": dev_output["decision"],
         "validation": val_output["decision"],
@@ -1385,12 +1433,12 @@ def test_combine_period_results_offsets_validation_and_preserves_samples(
 def test_combine_period_results_rejects_wrong_labels_and_hashes(
     target_candles: list[CandleData],
 ) -> None:
-    dev = _artifact_with_period_label(
-        evaluate_candles(target_candles, period_label="synthetic"), "development"
+    dev = _freeze_period_artifact(
+        evaluate_candles(target_candles, period_label="synthetic"), label="development"
     )
-    val = _artifact_with_period_label(
+    val = _freeze_period_artifact(
         evaluate_candles(_candles(target_candles[-1].open_time + H4), period_label="synthetic"),
-        "validation",
+        label="validation",
     )
     with pytest.raises(ValueError):
         combine_period_results(_artifact_with_period_label(dev, "validation"), val)

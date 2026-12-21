@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from typing import Any, Literal
 
-from .config import EvaluationConfig
+from .config import EvaluationConfig, validate_config
 
 GateStatus = Literal["PASS", "FAIL", "INCONCLUSIVE"]
 
@@ -81,7 +81,7 @@ def build_gate_table(
     # Gate thresholds are part of the frozen configuration identity.  Validate
     # here as well so direct calls cannot use a modified config to relax G2 or
     # any economic threshold.
-    config.validate()
+    validate_config(config)
     gates: list[GateResult] = []
 
     # G1 — data integrity and no-lookahead audit.

@@ -6,10 +6,11 @@ historical candidate evaluation is accessed.  Expected values below are
 calculated independently from the frozen Stage 3AP/3AS contract and raw
 synthetic inputs rather than copied from harness-produced expectations.
 
-The ``test_residual_*`` tests are strict xfail regressions for specific
-remaining defects found during this adversarial re-audit.  Each asserts the
-safe behavior; strict mode will fail the suite if the behavior is corrected so
-that the regression can be promoted.
+The five ``test_residual_*`` regressions originally recorded as strict xfail
+expectations for defects found during the Stage 3AV re-audit were promoted to
+passing direct assertions by the Stage 3AW trust-boundary remediation.  Their
+assertions remain unchanged in intent: each verifies the safe behavior of the
+remediated harness.
 """
 
 from __future__ import annotations
@@ -203,28 +204,86 @@ def _make_source_artifact(
     )
     base_row = _source_trade_template(template)
     rows: list[dict[str, Any]] = []
+    events: list[tuple[int, int, dict[str, Any]]] = []
     for index in range(trade_count):
-        entry = quarters[index % len(quarters)] + timedelta(hours=index + 1)
+        quarter = quarters[index % len(quarters)]
+        occurrence = index // len(quarters)
+        entry_time = quarter + H4 * (4 * occurrence + 1)
+        entry_index = int((entry_time - start).total_seconds() // (4 * 3600))
+        signal_index = entry_index - 1
+        exit_index = entry_index + 2
+        exit_time = start + H4 * exit_index
         row = copy.deepcopy(base_row)
         row.update(
             {
                 "trade_id": trade_id_start + index,
-                "signal_bar_index": index * 3,
-                "entry_bar_index": index * 3 + 1,
-                "exit_bar_index": index * 3 + 2,
-                "signal_timestamp": entry.isoformat(),
-                "entry_execution_timestamp": entry.isoformat(),
-                "exit_signal_timestamp": (entry + H4).isoformat(),
-                "exit_execution_timestamp": (entry + timedelta(hours=2)).isoformat(),
+                "signal_bar_index": signal_index,
+                "entry_bar_index": entry_index,
+                "exit_bar_index": exit_index,
+                "holding_bars": exit_index - entry_index,
+                "signal_timestamp": entry_time.isoformat(),
+                "entry_execution_timestamp": entry_time.isoformat(),
+                "exit_signal_timestamp": exit_time.isoformat(),
+                "exit_execution_timestamp": exit_time.isoformat(),
                 "gross_pnl": net_pnl,
                 "net_pnl": net_pnl,
             }
         )
         rows.append(row)
+        events.extend(
+            [
+                (
+                    signal_index,
+                    0,
+                    {
+                        "event": "entry_signal",
+                        "bar": signal_index,
+                        "close": "131.200000",
+                        "atr": "1.227500",
+                        "target": row["target_price"],
+                    },
+                ),
+                (
+                    entry_index,
+                    1,
+                    {
+                        "event": "entry_filled",
+                        "bar": entry_index,
+                        "entry_price": row["entry_price"],
+                        "quantity": row["quantity"],
+                        "stop": row["initial_stop_trigger"],
+                        "target": row["target_price"],
+                        "cap_binding": row["cap_binding"],
+                    },
+                ),
+                (
+                    exit_index - 1,
+                    2,
+                    {
+                        "event": "exit_scheduled",
+                        "bar": exit_index - 1,
+                        "reason": row["exit_reason"],
+                    },
+                ),
+                (
+                    exit_index,
+                    3,
+                    {
+                        "event": "exit_filled",
+                        "bar": exit_index,
+                        "reason": row["exit_reason"],
+                        "fill": row["exit_price"],
+                        "net_pnl": row["net_pnl"],
+                    },
+                ),
+            ]
+        )
+    events.sort(key=lambda item: (item[0], item[1]))
     total_net = Decimal(net_pnl) * trade_count
     artifact["candidate"].update(
         {
             "trades": rows,
+            "events": [event for _, _, event in events],
             "trade_count": len(rows),
             "initial_equity": "1000.000000",
             "final_equity": str(_q(Decimal("1000") + total_net)),
@@ -520,7 +579,6 @@ def test_finding_a_primary_and_reporting_cost_scenarios_are_preserved(
             )
 
 
-@pytest.mark.xfail(strict=True, reason="Stage 3AU trusts overridable instance methods")
 def test_residual_finding_a_forged_configuration_object_with_copied_hash(
     target_candles: list[CandleData],
 ) -> None:
@@ -548,7 +606,6 @@ def test_residual_finding_a_forged_configuration_object_with_copied_hash(
         evaluate_candles(target_candles, period_label="synthetic", config=forged)
 
 
-@pytest.mark.xfail(strict=True, reason="combine_period_results ignores embedded config fields")
 def test_residual_finding_a_serialized_artifact_config_mutation_rejected(
     target_output: dict[str, Any],
 ) -> None:
@@ -673,16 +730,16 @@ def test_finding_b_quarter_metadata_and_gate_metrics_are_ignored(
     val2["statistics"]["trade"]["entry_quarters"] = ["ONE"]
     assert combine_period_results(dev2, val2)["gate_metrics"]["entry_quarter_count"] == 8
 
-    # Moving all validation entry timestamps into one quarter reduces the
+    # Moving all valid validation entries into one quarter reduces the
     # derived count even if metadata claims otherwise.
-    val_shift = copy.deepcopy(val)
-    for index, row in enumerate(val_shift["candidate"]["trades"]):
-        entry = VA + timedelta(hours=index + 1)
-        row["signal_timestamp"] = entry.isoformat()
-        row["entry_execution_timestamp"] = entry.isoformat()
-        row["exit_signal_timestamp"] = (entry + H4).isoformat()
-        row["exit_execution_timestamp"] = (entry + timedelta(hours=2)).isoformat()
-    assert combine_period_results(dev, val_shift)["gate_metrics"]["entry_quarter_count"] == 3
+    dev_shift, val_shift = _make_pair(
+        target_output,
+        dev_trades=20,
+        val_trades=10,
+        dev_quarters=[QA, QB],
+        val_quarters=[VA],
+    )
+    assert combine_period_results(dev_shift, val_shift)["gate_metrics"]["entry_quarter_count"] == 3
 
 
 def test_finding_b_inconsistent_fabricated_and_duplicate_artifacts_rejected(
@@ -791,7 +848,6 @@ def test_finding_b_skipped_orders_and_empty_artifacts_never_count(
     assert target_output
 
 
-@pytest.mark.xfail(strict=True, reason="semantic duplicate formatting bypasses signature check")
 def test_residual_finding_b_formatting_variant_duplicate_inflates_count(
     target_output: dict[str, Any],
 ) -> None:
@@ -812,7 +868,6 @@ def test_residual_finding_b_formatting_variant_duplicate_inflates_count(
         combine_period_results(dev, val)
 
 
-@pytest.mark.xfail(strict=True, reason="combine accepts arbitrary adjacent split metadata")
 def test_residual_finding_b_fabricated_split_and_validation_label_rejected(
     target_output: dict[str, Any],
 ) -> None:
@@ -838,7 +893,6 @@ def test_residual_finding_b_fabricated_split_and_validation_label_rejected(
         combine_period_results(dev, val)
 
 
-@pytest.mark.xfail(strict=True, reason="combine does not cross-check skipped events against trades")
 def test_residual_finding_b_injected_trade_contradicting_skipped_event_rejected(
     target_output: dict[str, Any],
 ) -> None:
@@ -869,7 +923,8 @@ def test_residual_finding_b_injected_trade_contradicting_skipped_event_rejected(
             "label": "development",
             "start": "2021-01-01T00:00:00+00:00",
             "end_exclusive": "2023-01-01T00:00:00+00:00",
-            "bars_processed": len(skipped_candles),
+            "bars_processed": 4380,
+            "authorized_historical_period": True,
         }
     )
     trade = _source_trade_template(target_output)

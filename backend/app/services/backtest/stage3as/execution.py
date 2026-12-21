@@ -7,6 +7,7 @@ its economic behavior.
 
 from __future__ import annotations
 
+import copy
 from collections.abc import Sequence
 from decimal import Decimal
 from typing import Protocol, cast
@@ -74,7 +75,7 @@ def verify_candidate_contract() -> dict[str, object]:
         "strategy_id": STRATEGY_ID,
         "strategy_version": STRATEGY_VERSION,
         "preregistration_sha256": PREREGISTRATION_SHA256,
-        "cost_scenarios": FROZEN_COST_SCENARIOS,
+        "cost_scenarios": copy.deepcopy(FROZEN_COST_SCENARIOS),
         "cost_scenarios_verified": True,
     }
 

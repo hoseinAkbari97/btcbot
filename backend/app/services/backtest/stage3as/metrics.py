@@ -18,7 +18,7 @@ from typing import Any
 from app.schemas.market_data import CandleData
 from app.services.backtest.stage3aq import CostScenario, RunResult, Trade, atr, sma
 
-from .config import COST_ORDER, EvaluationConfig
+from .config import COST_ORDER, EvaluationConfig, validate_config
 
 PRICE_QUANTUM = Decimal("0.000001")
 QUANTITY_STEP = Decimal("0.000001")
@@ -452,7 +452,7 @@ def trade_cluster(trade: Trade) -> str:
 
 
 def portfolio_bootstraps(returns: Sequence[float], config: EvaluationConfig) -> dict[str, Any]:
-    config.validate()
+    validate_config(config)
     primary = stationary_block_bootstrap_ci(
         returns,
         block_length=config.block_days,
@@ -477,7 +477,7 @@ def portfolio_bootstraps(returns: Sequence[float], config: EvaluationConfig) -> 
 
 
 def trade_statistics(trades: Sequence[Trade], config: EvaluationConfig) -> dict[str, Any]:
-    config.validate()
+    validate_config(config)
     if not trades:
         return {
             "trade_count": 0,
@@ -604,7 +604,7 @@ def fold_statistics(
     config: EvaluationConfig,
 ) -> dict[str, Any]:
     """Four equal sequential bar folds; trades attributed by exit bar index."""
-    config.validate()
+    validate_config(config)
     count = config.stability_folds
     boundaries = [total_bars * index // count for index in range(count + 1)]
     by_fold = [ZERO for _ in range(count)]
@@ -680,7 +680,7 @@ def exposure_metrics(result: RunResult) -> dict[str, Decimal]:
 
 
 def risk_limits_ok(trades: Sequence[Trade], config: EvaluationConfig) -> bool:
-    config.validate()
+    validate_config(config)
     tolerance = Decimal("0.000001")
     previous_exit = -1
     for trade in trades:

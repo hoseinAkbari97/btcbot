@@ -22,11 +22,11 @@ from .config import (
     DATASET_TOTAL_BARS,
     EXPECTED_PERIOD_BARS,
     FORBIDDEN_PERIODS,
-    FROZEN_CONFIG,
     H4_INTERVAL_SECONDS,
     SPLITS,
     SYNTHETIC_PERIOD_LABEL,
     EvaluationConfig,
+    validate_config,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[5]
@@ -332,8 +332,7 @@ def load_authorized_candles(
     structural scanner; their remaining values (including OHLCV) are never
     decoded, converted, or constructed into candles.
     """
-    cfg = config or FROZEN_CONFIG
-    cfg.validate()
+    validate_config(config)
     start, end_exclusive = assert_period_authorized(period)
     expected_path = (REPO_ROOT / DATASET_PATH).resolve()
     actual_path = resolve_repo_path(dataset_path).resolve()
