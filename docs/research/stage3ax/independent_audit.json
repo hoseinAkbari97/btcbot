@@ -1,0 +1,293 @@
+{
+  "stage": "3AX",
+  "status": "INDEPENDENT_REAUDIT_COMPLETE_SPECIFIC_RESIDUAL_ISSUES_REMAIN",
+  "created_at_utc": "2026-12-26",
+  "decision": "CONDITIONAL PASS — SPECIFIC ISSUES REMAIN",
+  "historical_evaluation_authorized": false,
+  "development_validation_evaluation_authorized": false,
+  "historical_evaluation_run": false,
+  "stage3ay_started": false,
+  "candidate": {
+    "strategy_id": "btcusdt_4h_trend_pullback_continuation_v1",
+    "version": "1.0.0",
+    "sha256": "6f3635715b4f65362b3019dcd0d22b3d237c121fb8777825eac714b08b40c8a6",
+    "unchanged": true
+  },
+  "audited_harness": {
+    "stage3aw_remediation_commit": "b5c9abb69c11469b8cb8cbbb848afb0cd73b9591",
+    "stage3aw_documentation_freeze_commit": "95420608cedf068138d07e5d08ddfb79cd335c7a",
+    "stage3aw_manifest_sha256": "69ecacd230374f6d5f8a1ed1eeaf2a90dd29b13b81ad8957bb3fb245883a0d33",
+    "stage3aw_sha256sums_verified": true,
+    "evaluation_config_hash": "7da3ab21ddb0454fd601d7af19b987db640fc0746cf33c8e38f7ac732b465510",
+    "evaluation_config_hash_unchanged": true,
+    "strategy_or_economic_assumptions_changed": false
+  },
+  "frozen_specification": {
+    "preregistration_path": "docs/research/stage3ap/preregistration.json",
+    "preregistration_sha256": "a63a17f51c5ddd3c10c4380ba1fd61d13a2e03ba3a3358b5fdfc3922d995c484",
+    "preregistration_hash_verified": true,
+    "initial_equity_usdt": "1000",
+    "primary_cost_scenario": "base",
+    "cost_scenarios_round_trip_bp": {
+      "optimistic": "34",
+      "base": "50",
+      "conservative": "96"
+    },
+    "sample_admissibility_min": {
+      "total_trades": 40,
+      "validation_trades": 15
+    },
+    "sample_pass_min": {
+      "total_trades": 60,
+      "validation_trades": 20,
+      "entry_quarters": 8
+    },
+    "splits": {
+      "development": "2021-01-01T00:00:00+00:00..2023-01-01T00:00:00+00:00",
+      "validation": "2023-01-01T00:00:00+00:00..2024-01-01T00:00:00+00:00",
+      "quarantine": "2024-01-01T00:00:00+00:00..2024-07-01T00:00:00+00:00",
+      "test_untouched": "2024-07-01T00:00:00+00:00..2026-09-01T00:00:00+00:00"
+    },
+    "expected_period_bars": {
+      "development": 4380,
+      "validation": 2190
+    }
+  },
+  "repository_state": {
+    "branch": "main",
+    "pre_audit_head": "95420608cedf068138d07e5d08ddfb79cd335c7a",
+    "origin_main_before_audit": "95420608cedf068138d07e5d08ddfb79cd335c7a",
+    "local_head_matched_origin_main_before_audit": true
+  },
+  "protected_hashes_verified_unchanged": {
+    "docs/research/stage3ap/preregistration.json": "a63a17f51c5ddd3c10c4380ba1fd61d13a2e03ba3a3358b5fdfc3922d995c484",
+    "backend/app/services/backtest/stage3aq/btcusdt_4h_trend_pullback_continuation.py": "6f3635715b4f65362b3019dcd0d22b3d237c121fb8777825eac714b08b40c8a6",
+    "docs/research/stage3ar/independent_audit.json": "5b7e4fbeae5ab420dbc5fbb7e9b589c0a30adf1462dd604602e0cea45189343a",
+    "docs/research/stage3at/independent_audit.json": "ad25f2d34b74c8f28f254fa96d319902373953a89668dfdff7077bdba7e19931",
+    "docs/research/stage3av/independent_audit.json": "9cac84f4eff3a5f25d263a76fbf412c98df264d54c71ac8621f797a229ac0d9b",
+    "docs/research/stage3au/remediation_manifest.json": "963b7f9683757a72a270d0124b0a6355cc08addd0aa31e26b5c41ef106a1ae35",
+    "docs/research/stage3as/harness_manifest.json": "be42e50e5277dcc91f56ade330e15361bdb1c5c5e78c5cd10d85e5b7f2a61151",
+    "docs/research/stage3aw/remediation_manifest.json": "69ecacd230374f6d5f8a1ed1eeaf2a90dd29b13b81ad8957bb3fb245883a0d33"
+  },
+  "audited_source_hashes": {
+    "backend/app/services/backtest/stage3as/__init__.py": "9b478beea450b445ce0bdb595f11168ae15510407b5057228e3292cfdbafd357",
+    "backend/app/services/backtest/stage3as/config.py": "06941b82cf46056fbb6012e0f801ac41a53ad04812876cd3876580168658e80a",
+    "backend/app/services/backtest/stage3as/data.py": "6e471e621f92b7b9660185053289729c1dcc0ab4eab5199fdffe409c098b77a5",
+    "backend/app/services/backtest/stage3as/execution.py": "e178d7c09f3d4c69407ac994afcf980a17ecfdb06be04cfaecbb7188e80c7de8",
+    "backend/app/services/backtest/stage3as/gates.py": "77ae4529a091776cc9dd7a872b46a41062f6c24bc1f59a6677c049cf83d19b76",
+    "backend/app/services/backtest/stage3as/harness.py": "fd9fbf9fe7a4b5682c8ff8a5b5ac3ce8a8b30cd5886445e44e741e15a90892ab",
+    "backend/app/services/backtest/stage3as/integrity.py": "d47502973b27a9166c736b91c841440383441c3da96136c4b6d43e7d95be46c9",
+    "backend/app/services/backtest/stage3as/metrics.py": "df9d06c4d169708a1bb92f27b45d23178c79f88138e1cc47facf6d593a80a095"
+  },
+  "test_hashes": {
+    "backend/tests/test_stage3ax_independent_audit.py": "ad6f47c5466ad4f61575c780b0e264fc39591a2950c57015ba1421e16b543715"
+  },
+  "findings": [
+    {
+      "id": "STAGE3AV-A1",
+      "status": "RESOLVED",
+      "original_exploit": "Forged EvaluationConfig subclass overriding validate/canonical_dict/canonical_json/config_hash was accepted with altered initial_equity and sample floors while reporting copied frozen hash.",
+      "independent_reproduction": "New Forged subclass recorded property/method calls, supplied initial_equity=1000000, floors=1, workers=4, historical flag true, and was passed to 17 public/lower-level APIs and fresh synthetic evaluation.",
+      "stage3aw_correction": "Module-level exact-type validate_config requires type(config) is EvaluationConfig, checks every exact frozen field from module literals, reconstructs canonical identity without instance overrides, and validates first in all entry points; nested global mutations detected.",
+      "independent_verification": "All 17 attempts raised FrozenConfigurationError with zero override/property calls; all 24 frozen-field mutation variants including wrong types and nested shared-global mutation were rejected; valid round-trip accepted.",
+      "regression_test_result": "PASS (direct passing tests).",
+      "regression_tests": [
+        "test_a1_forged_subclasses_properties_and_side_effects_never_invoked",
+        "test_a1_modified_exact_config_fields_rejected",
+        "test_a1_nested_global_mutation_is_detected",
+        "test_a1_serialization_roundtrip_tampering_rejected"
+      ],
+      "residual_risk": "Arbitrary in-process Python monkeypatching after validation remains outside threat model."
+    },
+    {
+      "id": "STAGE3AV-A2",
+      "status": "RESOLVED",
+      "original_exploit": "combine_period_results accepted source artifacts with modified embedded config fields when top-level config_hash was unchanged.",
+      "independent_reproduction": "14 embedded config mutations applied to new synthetic development/validation artifact pairs, including equity, workers, floors, flags, cost table, split authorization/end, period list, preregistration hash, missing/extra fields, top-level hash; both sides tested.",
+      "stage3aw_correction": "Complete artifact_config_dict emitted; validate_artifact_config enforces exact fields, exact decimal/type/nested values, frozen cost table/splits/periods, independent canonical JSON/hash reconstruction; both artifacts validated before combination.",
+      "independent_verification": "All 14 mutations rejected with ValueError or FrozenConfigurationError; both sides independently validated; bad config takes precedence over malformed trade fields; valid roundtrip accepted.",
+      "regression_test_result": "PASS (direct passing tests).",
+      "regression_tests": [
+        "test_a2_embedded_config_tampering_rejected_even_with_copied_hash",
+        "test_a2_both_artifacts_validated_before_combination",
+        "test_trust_boundary_rejects_forged_config_before_artifact_trade_fields"
+      ],
+      "residual_risk": "STAGE3AX-R1 (low): top-level config_hash null accepted while embedded config remains frozen."
+    },
+    {
+      "id": "STAGE3AV-B1",
+      "status": "RESOLVED",
+      "original_exploit": "Semantically duplicate trade rows with equivalent decimal formatting bypassed raw-string duplicate detection and inflated counts.",
+      "independent_reproduction": "Fresh artifacts mutated with decimal/timestamp formatting duplicates, conflicting same-execution-identity payloads, duplicate trade IDs, missing/extra/float/NaN/invalid category fields; exact Decimal precision and offset timestamp normalization tested.",
+      "stage3aw_correction": "Exact context-free Decimal canonicalization without rounding/binary float, canonical UTC timestamps, exact typed schema, duplicate/conflict rejection by execution identity before counts.",
+      "independent_verification": "Formatting variants canonicalized identically, precision preserved without rounding, naive timestamps rejected, duplicates/conflicts rejected, genuine distinct trades distinguishable and counted correctly.",
+      "regression_test_result": "PASS (direct passing tests).",
+      "regression_tests": [
+        "test_b1_decimal_canonicalization_exact_and_non_rounding",
+        "test_b1_timestamp_canonicalization_normalizes_offsets_and_rejects_naive",
+        "test_b1_semantic_decimal_and_timestamp_duplicates_rejected",
+        "test_b1_conflicting_same_identity_and_duplicate_ids_rejected",
+        "test_b1_genuinely_distinct_trades_remain_distinguishable",
+        "test_b1_missing_extra_float_and_invalid_category_rejected"
+      ],
+      "residual_risk": "STAGE3AX-R3: economic signs and ledger identities are not validated."
+    },
+    {
+      "id": "STAGE3AV-B2",
+      "status": "RESOLVED",
+      "original_exploit": "combine_period_results accepted arbitrary adjacent split metadata/fabricated validation label so invented 60/20/8 artifacts could yield G2 PASS.",
+      "independent_reproduction": "Fresh synthetic pairs mutated with fabricated split dates, wrong bar counts, forbidden labels, boundary/moved-window trades, forged report/gate counts, and a sample-floor boundary matrix including 0/1/19/20, 39/40/59/60, 14/15/19/20 validation, 7/8 quarters.",
+      "stage3aw_correction": "Exact frozen split/bar metadata validation; entry-timestamp half-open membership [start,end); bar/timestamp/latency rules; sample floors derived solely from canonical trades; reports cannot override counts.",
+      "independent_verification": "Fabricated metadata/labels/trades/counts rejected; all boundary cases matched expected G2/INCONCLUSIVE outcomes; 40/20/8 gave G2 PASS while below floors remained INCONCLUSIVE; report metadata could not override derived counts.",
+      "regression_test_result": "PASS (direct passing tests and boundary matrix).",
+      "regression_tests": [
+        "test_b2_fabricated_splits_labels_and_bar_counts_rejected",
+        "test_b2_membership_derived_from_entry_timestamp_and_half_open_window",
+        "test_b2_sample_floors_derived_from_trades",
+        "test_b2_report_metadata_cannot_override_derived_counts"
+      ],
+      "residual_risk": "No B2-specific residual; R3 still allows economically impossible trades to satisfy sample counts."
+    },
+    {
+      "id": "STAGE3AV-B3",
+      "status": "RESOLVED",
+      "original_exploit": "Trade injected into skipped-output artifact contradicted recorded entry_skipped event yet was accepted and counted.",
+      "independent_reproduction": "Fresh pairs attacked with skipped contradiction, missing/duplicate entry or exit fills, quantity/price/PnL mismatches, reversed order, unknown/extra event fields, open position at end, unfilled pending signal, reused fill, injected trade beside skip, and valid/non-final end-of-data liquidation.",
+      "stage3aw_correction": "Canonical event schemas and full lifecycle state-machine reconciliation: pending/active exclusivity, latency, fill uniqueness, exact field matches, schedule/reason rules, pending/open rejection at end, and final-bar end-of-data liquidation.",
+      "independent_verification": "All 13 lifecycle attacks, reused-fill, and skipped contradiction raised ValueError; valid lifecycle passed; end-of-data accepted only on final bar.",
+      "regression_test_result": "PASS (direct passing tests).",
+      "regression_tests": [
+        "test_b3_event_lifecycle_violations_rejected",
+        "test_b3_reused_fill_cannot_support_two_completed_trades",
+        "test_b3_entry_skipped_artifact_with_injected_trade_rejected",
+        "test_b3_valid_synthetic_event_lifecycle_passes",
+        "test_end_of_data_liquidation_is_accepted_only_on_final_bar"
+      ],
+      "residual_risk": "STAGE3AX-R3: reconciliation validates cross-field lifecycle consistency but not economic signs/ledger identities."
+    }
+  ],
+  "residual_findings": [
+    {
+      "id": "STAGE3AX-R1",
+      "severity": "low",
+      "finding": "Artifact top-level config_hash null is accepted because validate_artifact_config treats declared_config_hash=None as absent; embedded fields still validate against frozen identity.",
+      "independent_reproduction": "test_a2_null_declared_config_hash_must_be_rejected sets config_hash=null on valid artifact; validate_source_artifact accepts.",
+      "strict_xfail_tests": [
+        "test_a2_null_declared_config_hash_must_be_rejected"
+      ],
+      "required_remediation": "Require non-null exact string config_hash equal to independently reconstructed frozen hash."
+    },
+    {
+      "id": "STAGE3AX-R2",
+      "severity": "high",
+      "finding": "combine_period_results consumes unvalidated source report claims (statistics.scenario_summaries, statistics.risk_limits_ok, ledger_audit, benchmarks, candidate.mark_to_market_curve) in combined gates/risk/accounting evidence; tampered claims are accepted and used (e.g. forged scenario net_return published and used in G6/G13). Code inspection also shows source decision/gates/gate_metrics/repository_commit/gap_stop_report/regime_analysis are not cross-validated.",
+      "independent_reproduction": "test_r2_tampered_source_summaries_must_be_rejected mutates scenario summary net_return to 999, risk_limits_ok false, ledger_audit false, benchmark return -999, curve final equity 1; combine accepts and publishes tampered scenario net_return 1020.6925150000001.",
+      "strict_xfail_tests": [
+        "test_r2_tampered_source_summaries_must_be_rejected"
+      ],
+      "required_remediation": "Validate/recompute or integrity-bind all source report claims used in combination/gates; reject inconsistent claims before deriving results."
+    },
+    {
+      "id": "STAGE3AX-R3",
+      "severity": "high",
+      "finding": "Trade/event validation omits economic signs and fee/cost/gross/net/R/risk/ledger identities; negative quantity and zero-cost impossible trades are accepted. With forged report claims, a 40/20 pair produced false all-gates G1-G14 PASS.",
+      "independent_reproduction": "test_r3_economically_impossible_artifacts_must_not_yield_pass yields decision PASS for 40+20 zero-cost gross=net=20 trades plus forged favorable reports; test_r3_negative_quantity_trade_must_be_rejected accepts quantity=-1.000000.",
+      "strict_xfail_tests": [
+        "test_r3_economically_impossible_artifacts_must_not_yield_pass",
+        "test_r3_negative_quantity_trade_must_be_rejected"
+      ],
+      "required_remediation": "Enforce positive prices/quantities/stops/targets and exact fee/cost/PnL/R/risk identities during source artifact validation; recompute/check ledger and risk claims instead of trusting source booleans."
+    }
+  ],
+  "full_harness_regression": {
+    "status": "PASS_WITH_FOUR_STRICT_XFAILED_RESIDUAL_TESTS",
+    "synthetic_only": true,
+    "independently_calculated_expected_values": {
+      "signal_bar_index": 241,
+      "entry_bar_index": 242,
+      "exit_bar_index": 250,
+      "entry_reference_price": "131.800000",
+      "entry_price": "131.958160",
+      "exit_reference_price": "138.200000",
+      "exit_price": "138.034160",
+      "quantity": "3.789079",
+      "entry_notional": "499.999893",
+      "gross_pnl": "24.250106",
+      "entry_fee": "0.650000",
+      "exit_fee": "0.679929",
+      "fees": "1.329929",
+      "total_cost": "2.557591",
+      "net_pnl": "21.692515",
+      "realized_r": "2.169252",
+      "base_final_equity": "1021.692515",
+      "optimistic_final_equity": "1022.528932",
+      "conservative_final_equity": "1017.543701",
+      "cost_monotonic": true,
+      "risk_limits_ok": true
+    },
+    "areas_verified": [
+      "frozen configuration values/hash and all 24 exact field mutations",
+      "forged subclass rejection across 17 APIs without invoking overrides",
+      "embedded artifact config mutations on both periods",
+      "semantic decimal/timestamp duplicate and conflict rejection",
+      "execution event lifecycle 13-variant attack suite and reused fills",
+      "frozen period boundaries, exact bars, half-open membership",
+      "G2 sample floors 40/15 and 60/20/8 with boundary matrix",
+      "G1-G14 threshold boundaries and decision precedence",
+      "independent base/optimistic/conservative economics",
+      "signal no-lookahead and one-bar entry latency",
+      "end-of-data liquidation only on final bar",
+      "determinism on identical synthetic input",
+      "forbidden-period rejection before file/loader access",
+      "incremental scanner skipping forbidden payloads including invalid UTF-8",
+      "synthetic-only gate/pipeline correctness with no historical rows"
+    ]
+  },
+  "verification_commands": {
+    "targeted_suite_command": "PYTHONPATH=. PYTHONHASHSEED=<0|1|999> .venv/bin/pytest backend/tests/test_stage3as_harness.py backend/tests/test_stage3at_independent_audit.py backend/tests/test_stage3au_remediation.py backend/tests/test_stage3av_independent_audit.py backend/tests/test_stage3aw_trust_boundary.py backend/tests/test_stage3aq_trend_pullback_continuation.py backend/tests/test_stage3ar_independent_audit.py backend/tests/test_stage3al_btcusdt_4h_donchian_55_20.py backend/tests/test_stage3am_harness_audit.py backend/tests/test_stage3ax_independent_audit.py -q -o addopts='' -p no:xdist",
+    "targeted_result_per_seed": {
+      "0": "445 passed, 4 xfailed",
+      "1": "445 passed, 4 xfailed",
+      "999": "445 passed, 4 xfailed"
+    },
+    "full_stage3_excluding_unrelated_stage3q_command": "PYTHONPATH=. PYTHONHASHSEED=0 .venv/bin/pytest $(ls backend/tests/test_stage3*.py | grep -v test_stage3q_operational_invariants | tr '\\n' ' ') -q -o addopts='' -p no:xdist",
+    "full_stage3_excluding_unrelated_stage3q_result": "503 passed, 4 xfailed",
+    "per_suite_results": {
+      "test_stage3as_harness.py": "68 passed",
+      "test_stage3at_independent_audit.py": "25 passed",
+      "test_stage3au_remediation.py": "28 passed",
+      "test_stage3av_independent_audit.py": "58 passed",
+      "test_stage3aw_trust_boundary.py": "46 passed",
+      "test_stage3aq_trend_pullback_continuation.py": "41 passed",
+      "test_stage3ar_independent_audit.py": "23 passed",
+      "test_stage3al_btcusdt_4h_donchian_55_20.py": "19 passed",
+      "test_stage3am_harness_audit.py": "42 passed",
+      "test_stage3ax_independent_audit.py": "95 passed, 4 strict xfailed"
+    },
+    "ruff_check": "All checks passed!",
+    "ruff_format_check": "14 files already formatted",
+    "mypy_stage3as": "Success: no issues found in 8 source files",
+    "workers": 1,
+    "ram_target_gb": 4,
+    "ram_hard_limit_gb": 6,
+    "xdist_disabled": true
+  },
+  "safety_and_non_actions": {
+    "historical_ohlcv_rows_accessed_for_evaluation": 0,
+    "historical_candidate_evaluations_performed": 0,
+    "historical_backtests_or_performance_metrics_run": 0,
+    "real_historical_dataset_rows_loaded_or_parsed": 0,
+    "quarantine_accessed": false,
+    "untouched_test_accessed": false,
+    "development_or_validation_backtests_run": false,
+    "demo_live_production_state_modified": false,
+    "dataset_database_volumes_services_modified": false,
+    "docker_build_performed": false,
+    "workers": 1,
+    "ram_target_gb": 4,
+    "ram_hard_limit_gb": 6,
+    "synthetic_fixtures_only": true,
+    "statement": "Stage 3AX executed only deterministic synthetic fixtures and temporary synthetic JSON files plus read-only source/document inspections. No historical OHLCV row was loaded, parsed, or evaluated; historical candidate evaluations and performance metrics are zero; quarantine and untouched test data were never accessed; no Docker build, dataset, database, volume, service, production, DEMO, or LIVE state was modified."
+  },
+  "next_gate": "REQUIRED: remediate STAGE3AX-R1/R2/R3 in an isolated stage, promote the four strict xfail regressions, re-freeze, and obtain a fresh independent re-audit before authorizing historical or development/validation evaluation. Stage 3AY is not started by this audit."
+}
