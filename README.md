@@ -222,11 +222,21 @@ Only closed candles are evaluated by strategies; the still-forming bar is discar
 - Changing a bot's risk configuration requires explicit approval.
 - Results are reported as measured. No profitability is claimed.
 
-The current research milestone is **Stage 2J**: the Candidate B and D feasibility
-census is complete and both are recorded as
-`FEASIBILITY FAIL — INSUFFICIENT OPPORTUNITIES` under the frozen Stage 2E v2 rules.
-See `docs/research/stage2j/` for reports and `FREEZE_MANIFEST.json` for artifact
-hashes. Stage 2K has not started.
+The current research milestone is **Stage 3AW**: the Stage 3AS isolated
+evaluation harness was re-frozen after remediating all five Stage 3AV
+trust-boundary findings (forged configuration identity, embedded artifact
+configuration validation, canonical semantic trade identity, derived period
+membership, and execution-event reconciliation). Historical evaluation remains
+**strictly prohibited** and the independent re-audit of the re-frozen harness
+is required next. No historical OHLCV rows were accessed, no candidate
+evaluation or backtest was run, and quarantine/untouched-test data were not
+accessed. See
+[`docs/STAGE3AW_REFREEZE_DECISION.md`](docs/STAGE3AW_REFREEZE_DECISION.md) and
+[`docs/research/stage3aw/remediation_manifest.json`](docs/research/stage3aw/remediation_manifest.json).
+
+Earlier, the Stage 2J Candidate B and D feasibility census recorded both
+candidates as `FEASIBILITY FAIL — INSUFFICIENT OPPORTUNITIES` under the frozen
+Stage 2E v2 rules; see `docs/research/stage2j/` and `FREEZE_MANIFEST.json`.
 
 For more detail:
 
@@ -235,3 +245,5 @@ For more detail:
 - [`SESSION_NOTES.md`](SESSION_NOTES.md) — chronological implementation record
 - [`btc_quant_trading_project.md`](btc_quant_trading_project.md) — project specification
 - [`docs/STAGE3AF_DEMO_COMPETITION.md`](docs/STAGE3AF_DEMO_COMPETITION.md) — DEMO competition runbook
+- [`docs/STAGE3AW_REFREEZE_DECISION.md`](docs/STAGE3AW_REFREEZE_DECISION.md) — Stage 3AW harness re-freeze decision and provenance
+- [`docs/STAGE3AW_TRUST_BOUNDARY_DESIGN.md`](docs/STAGE3AW_TRUST_BOUNDARY_DESIGN.md) — unified evaluation trust-boundary pipeline

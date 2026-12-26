@@ -3001,6 +3001,62 @@ TypeScript compilation is not browser evidence, and none of the above proves das
   `bot_50c0e742a952`) from interrupted earlier runs. Startup recovery resumes them; they were left
   untouched rather than deleting user data.
 
+## Stage 3AW — adversarial configuration and evaluation artifact integrity (2026-12-26)
+
+Stage 3AW resolved all five residual findings from the Stage 3AV independent
+audit (`398238e45633b672e9a0fb5101f309fd221dec36`) at the trust-boundary layer
+and re-froze the Stage 3AS evaluation harness for a fresh independent re-audit.
+Strategy rules, costs, initial equity, risk limits, sample floors, split
+boundaries, gates, and all Stage 3AP/3AQ/3AR/3AS research assumptions are
+unchanged.
+
+### Findings resolved (remediation commit `b5c9abb`)
+
+- **A1** — Module-level `validate_config` requires exact `EvaluationConfig`
+  type identity and validates actual canonical fields; forged subclasses
+  overriding identity/validation methods are rejected without invoking those
+  methods. All public and lower-level entry points validate first.
+- **A2** — Every embedded artifact configuration is validated in full and
+  reconstructed independently from actual fields; copied frozen hash fields
+  cannot bless tampered configuration, nested cost/split data, or provenance.
+- **B1** — Trades use canonical semantic identity based on exact `Decimal`
+  values, canonical UTC timestamps, exact integer bars, and explicit
+  categorical tokens; semantically duplicate or conflicting rows are rejected
+  before counts. Binary floats, NaN/Infinity, and naive timestamps are rejected.
+- **B2** — Period membership is derived solely from frozen Stage 3AP splits
+  and canonical entry timestamps; arbitrary split metadata, wrong bar counts,
+  forbidden labels, and out-of-period trades are rejected.
+- **B3** — Completed trades are reconciled against the full execution-event
+  lifecycle: skipped/unfilled orders cannot become trades; missing, duplicate,
+  reused, mismatched, unordered, or inconsistent fills are rejected.
+
+The five Stage 3AV strict-xfail regressions were promoted to passing tests and
+46 new adversarial tests were added in
+`backend/tests/test_stage3aw_trust_boundary.py`.
+
+### Verification and artifacts
+
+- Stage 3AS/3AT/3AU/3AV/3AW suites: **225 passed** (`PYTHONHASHSEED=1`)
+- Full Stage 3* suites excluding the unrelated local Stage 3Q Postgres-port
+  test: **408 passed** (`PYTHONHASHSEED=0`)
+- `ruff check`, `ruff format --check`, and strict `mypy` on Stage 3AS: pass
+- Frozen provenance preserved: Stage 3AP preregistration
+  `a63a17f51c5ddd3c10c4380ba1fd61d13a2e03ba3a3358b5fdfc3922d995c484`,
+  frozen configuration hash
+  `7da3ab21ddb0454fd601d7af19b987db640fc0746cf33c8e38f7ac732b465510`,
+  Stage 3AQ candidate
+  `6f3635715b4f65362b3019dcd0d22b3d237c121fb8777825eac714b08b40c8a6`.
+- Decision: **PASS — ALL FIVE STAGE 3AV FINDINGS RESOLVED; HARNESS RE-FROZEN
+  FOR INDEPENDENT RE-AUDIT**
+
+Artifacts are under `docs/STAGE3AW_*.md` and
+`docs/research/stage3aw/remediation_manifest.json` with `SHA256SUMS`.
+
+**Historical evaluation remains strictly prohibited.** Stage 3AW accessed 0
+historical OHLCV rows, performed 0 historical candidate evaluations, did not
+access quarantine or untouched-test data, and did not start Stage 3AX. Only
+deterministic synthetic fixtures were used.
+
 ## Project Philosophy
 
 ### Research-First Approach

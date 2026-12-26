@@ -1,7 +1,7 @@
 # Frontend and Backend URL Catalog
 
-Last reviewed: **December 9, 2026** (Stage 3AF DEMO competition; trading routes, Nobitex outbound
-endpoints, and the current React Router pages catalogued)
+Last reviewed: **December 26, 2026** (Stage 3AW trust-boundary remediation; no new URL
+routes or outbound endpoints added since the Stage 3AF catalog)
 
 This file inventories the URL routes and external service URLs defined in the current source tree.
 Examples are illustrative; database contents, generated IDs, timestamps, and output file names vary at
@@ -1440,6 +1440,14 @@ The printed output includes a `risk_violations` list for every run, empty when n
   - `frontend/src/components/SetupMarkers.tsx`
 
 ## Research-only additions with no URL surface
+
+Stage 3AW (2026-12-26) added no HTTP routes, WebSocket endpoints, external service URLs, or
+frontend pages. It hardened the Stage 3AS evaluation harness trust boundary under
+`backend/app/services/backtest/stage3as/` (`config.py`, `integrity.py`,
+`harness.py`, `data.py`, `execution.py`, `gates.py`, `metrics.py`) and its adversarial
+regression suite is `backend/tests/test_stage3aw_trust_boundary.py`. Records are in
+`docs/STAGE3AW_*.md` and `docs/research/stage3aw/`. Historical evaluation remains
+unauthorized; only synthetic local fixtures are used.
 
 Stage 3AF (2026-12-09) added no new routes; it hardened existing `/api/v1/trading/*` handlers
 (LIVE start gate, filter validation, scoped stop-all, realized P&L for open positions, strategy and
