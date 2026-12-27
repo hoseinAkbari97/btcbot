@@ -18,15 +18,10 @@ from app.services.backtest.stage3aq import COST_SCENARIOS, Trade
 from app.services.backtest.stage3as.config import (
     COST_ORDER,
     EXPECTED_PERIOD_BARS,
-    FROZEN_CONFIG,
-    FROZEN_COST_SCENARIOS,
-    FROZEN_INITIAL_EQUITY,
     SPLITS,
 )
 from app.services.backtest.stage3as.metrics import (
-    _half_year,
     half_year_trade_report,
-    trade_statistics,
 )
 
 H4 = timedelta(hours=4)
@@ -188,7 +183,13 @@ def _build_events(
             "net_pnl": trade["net_pnl"],
         }
     )
-    events.append((trade["exit_bar_index"], 3 if reason in {"target", "trend_break", "time_exit"} else 2, exit_tpl))
+    events.append(
+        (
+            trade["exit_bar_index"],
+            3 if reason in {"target", "trend_break", "time_exit"} else 2,
+            exit_tpl,
+        )
+    )
     return events
 
 
@@ -257,14 +258,16 @@ def _exposure(
     for trade in trades:
         planned = Decimal(trade["planned_risk_amount"])
         if planned > 0:
-            entry_fractions.append(
-                Decimal(trade["entry_notional"]) / (planned / Decimal("0.01"))
-            )
+            entry_fractions.append(Decimal(trade["entry_notional"]) / (planned / Decimal("0.01")))
     deployed = Decimal("0")
     for trade in trades:
         span = max(1, int(trade["exit_bar_index"]) - int(trade["entry_bar_index"]) + 1)
         deployed += Decimal(trade["entry_notional"]) * Decimal(span)
-    utilization = min(Decimal("1"), deployed / (Decimal("1000") * Decimal(bars))) if bars > 0 else Decimal("0")
+    utilization = (
+        min(Decimal("1"), deployed / (Decimal("1000") * Decimal(bars)))
+        if bars > 0
+        else Decimal("0")
+    )
     return {
         "average_exposure_fraction": average,
         "max_equity_exposure_fraction": maximum,
@@ -423,7 +426,6 @@ def _build_gap_report(trades: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-
 def _cheap_trade_stats(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
     """Compute non-bootstrap trade statistics exactly from canonical rows."""
     if not rows:
@@ -484,7 +486,9 @@ def _cheap_trade_stats(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
             wins += 1
         if gross > 0:
             gross_wins.append((gross, int(row["trade_id"])))
-        gross_bp.append(float(gross / notional * Decimal("10000")) if notional > 0 else float("nan"))
+        gross_bp.append(
+            float(gross / notional * Decimal("10000")) if notional > 0 else float("nan")
+        )
         net_r.append(float(net / planned) if planned > 0 else float("nan"))
         stamp = datetime.fromisoformat(row["entry_execution_timestamp"])
         quarters.add(f"{stamp.year:04d}-Q{(stamp.month - 1) // 3 + 1}")
@@ -501,7 +505,10 @@ def _cheap_trade_stats(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
     top3_ids = [tid for _, tid in ranked[:3]]
     top3_set = set(top3_ids)
     ex_top3_net = _q(
-        sum((Decimal(t["net_pnl"]) for t in rows if int(t["trade_id"]) not in top3_set), Decimal("0"))
+        sum(
+            (Decimal(t["net_pnl"]) for t in rows if int(t["trade_id"]) not in top3_set),
+            Decimal("0"),
+        )
     )
     return {
         "trade_count": len(rows),
@@ -531,6 +538,7 @@ def _cheap_trade_stats(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
         "planned_risk_sum": _fmt(total_planned),
     }
 
+
 def _build_regime(trades: list[dict[str, Any]]) -> dict[str, Any]:
     summary = _summary_row(trades)
     groups = {"all": summary} if trades else {}
@@ -543,6 +551,143 @@ def _build_regime(trades: list[dict[str, Any]]) -> dict[str, Any]:
         "by_volatility_context": copy.deepcopy(groups),
         "by_combined_context": copy.deepcopy(groups),
     }
+
+
+def _split_adverse_cost(
+    adverse: Decimal, reference_notional: Decimal, costs: Any
+) -> tuple[Decimal, Decimal, Decimal]:
+    if costs.adverse_rate == 0:
+        if adverse > 0:
+            return _q(adverse), Decimal("0"), Decimal("0")
+        return Decimal("0"), Decimal("0"), Decimal("0")
+    components = {
+        "spread": _q(reference_notional * costs.half_spread_rate),
+        "slippage": _q(reference_notional * costs.slippage_rate),
+        "impact": _q(reference_notional * costs.impact_rate),
+    }
+    residual = _q(adverse - sum(components.values(), Decimal("0")))
+    order = ("spread", "slippage", "impact") if costs.impact_rate > 0 else ("spread", "slippage")
+    for component in order:
+        if residual == 0:
+            break
+        value = components[component]
+        if residual > 0 or value + residual >= 0:
+            components[component] = _q(value + residual)
+            residual = Decimal("0")
+        else:
+            residual = _q(residual + value)
+            components[component] = Decimal("0")
+    if residual != 0:
+        raise AssertionError("unable to split fixture adverse cost")
+    return components["spread"], components["slippage"], components["impact"]
+
+
+def _sized_trade_row(
+    base_trade_tpl: dict[str, Any],
+    *,
+    signal_tpl: dict[str, Any],
+    costs: Any,
+    cash_before_entry: Decimal,
+    start: datetime,
+    trade_id: int,
+    entry_index: int,
+    exit_index: int,
+) -> dict[str, Any]:
+    entry_ref = _q(Decimal(base_trade_tpl["entry_reference_price"]))
+    exit_ref = _q(Decimal(base_trade_tpl["exit_reference_price"]))
+    entry_price = _q(entry_ref * (Decimal("1") + costs.adverse_rate))
+    exit_price = _q(exit_ref * (Decimal("1") - costs.adverse_rate))
+    atr = Decimal(signal_tpl["atr"])
+    stop_trigger = _q(entry_price - Decimal("2.0") * atr)
+    stop_fill = _q(stop_trigger * (Decimal("1") - costs.adverse_rate))
+    target = _q(Decimal(base_trade_tpl["target_price"]))
+    planned_risk = cash_before_entry * Decimal("0.01")
+    risk_per_unit = entry_price - stop_fill
+    candidates = {
+        "risk": planned_risk / risk_per_unit,
+        "exposure": cash_before_entry * Decimal("0.50") / entry_price,
+        "cash": cash_before_entry / (entry_price * (Decimal("1") + costs.fee_rate)),
+    }
+    minimum = min(candidates.values())
+    cap_binding = "+".join(sorted(name for name, value in candidates.items() if value == minimum))
+    quantity = _floor_to_step(minimum, ONE_STEP)
+    entry_notional = _q(quantity * entry_price)
+    entry_fee = _q(entry_notional * costs.fee_rate)
+    exit_notional = _q(quantity * exit_price)
+    exit_fee = _q(exit_notional * costs.fee_rate)
+    fees = _q(entry_fee + exit_fee)
+    gross = _q((exit_ref - entry_ref) * quantity)
+    net = _q((exit_notional - exit_fee) - (entry_notional + entry_fee))
+    entry_spread, entry_slippage, entry_impact = _split_adverse_cost(
+        entry_notional - quantity * entry_ref,
+        quantity * entry_ref,
+        costs,
+    )
+    exit_spread, exit_slippage, exit_impact = _split_adverse_cost(
+        quantity * exit_ref - exit_notional,
+        quantity * exit_ref,
+        costs,
+    )
+    spread = _q(entry_spread + exit_spread)
+    slippage = _q(entry_slippage + exit_slippage)
+    impact = _q(entry_impact + exit_impact)
+    residual = _q(gross - fees - spread - slippage - impact - net)
+    components = {"spread": spread, "slippage": slippage, "impact": impact}
+    for component in ("spread", "slippage", "impact"):
+        if residual == 0:
+            break
+        value = components[component]
+        if residual > 0 or value + residual >= 0:
+            components[component] = _q(value + residual)
+            residual = Decimal("0")
+        else:
+            residual = _q(residual + value)
+            components[component] = Decimal("0")
+    if residual != 0:
+        raise AssertionError("unable to reconcile fixture cost components")
+    spread = components["spread"]
+    slippage = components["slippage"]
+    impact = components["impact"]
+    total_cost = _q(fees + spread + slippage + impact)
+    risk_amount = quantity * risk_per_unit
+    initial_risk = _q(risk_amount)
+    effective_risk = _q(risk_amount / cash_before_entry)
+    realized_r = _q(net / planned_risk)
+    trade = _build_trade(
+        base_trade_tpl,
+        start=start,
+        trade_id=trade_id,
+        entry_index=entry_index,
+        exit_index=exit_index,
+    )
+    trade.update(
+        {
+            "entry_reference_price": str(entry_ref),
+            "entry_price": str(entry_price),
+            "exit_reference_price": str(exit_ref),
+            "exit_price": str(exit_price),
+            "quantity": str(quantity),
+            "entry_notional": str(entry_notional),
+            "initial_stop_trigger": str(stop_trigger),
+            "initial_stop_fill": str(stop_fill),
+            "target_price": str(target),
+            "planned_risk_amount": str(planned_risk),
+            "initial_risk_amount": str(initial_risk),
+            "effective_risk_at_entry_pct": str(effective_risk),
+            "gross_pnl": str(gross),
+            "fees": str(fees),
+            "entry_fee": str(entry_fee),
+            "exit_fee": str(exit_fee),
+            "spread_cost": str(spread),
+            "slippage_cost": str(slippage),
+            "impact_cost": str(impact),
+            "total_cost": str(total_cost),
+            "net_pnl": str(net),
+            "realized_r": str(realized_r),
+            "cap_binding": cap_binding,
+        }
+    )
+    return trade
 
 
 def build_coherent_artifact(
@@ -582,18 +727,31 @@ def build_coherent_artifact(
         base_trade_tpl = scenario_tpl["trades"][0]
         rows: list[dict[str, Any]] = []
         events: list[tuple[int, int, dict[str, Any]]] = []
+        signal_tpl = _event_template(scenario_tpl, "entry_signal")
+        costs = COST_SCENARIOS[name]
+        cash = _q(Decimal("1000"))
         ordered_specs = sorted(
             trade_specs, key=lambda item: (int(item["entry_index"]), int(item["trade_id"]))
         )
         for spec_index, spec in enumerate(ordered_specs):
             entry_index = int(spec["entry_index"])
             exit_index = int(spec.get("exit_index", entry_index + 2))
-            trade = _build_trade(
+            trade = _sized_trade_row(
                 base_trade_tpl,
+                signal_tpl=signal_tpl,
+                costs=costs,
+                cash_before_entry=cash,
                 start=start,
                 trade_id=int(spec["trade_id"]),
                 entry_index=entry_index,
                 exit_index=exit_index,
+            )
+            cash = _q(
+                cash
+                - Decimal(trade["entry_notional"])
+                - Decimal(trade["entry_fee"])
+                + _q(Decimal(trade["quantity"]) * Decimal(trade["exit_price"]))
+                - Decimal(trade["exit_fee"])
             )
             rows.append(trade)
             events.extend(
@@ -639,7 +797,6 @@ def build_coherent_artifact(
     base_rows = scenario_rows["base"]
     base_curve = scenario_curves["base"]
     base_final = Decimal(scenario_evidence["base"]["final_equity"])
-    base_net_sum = Decimal(scenario_evidence["base"]["net_pnl_sum"])
     exposure = _exposure(base_rows, base_curve, bars=bars_processed)
 
     artifact["scenario_evidence"] = {
@@ -702,12 +859,8 @@ def build_coherent_artifact(
             "risk_limits_ok": True,
             "scenario_summaries": scenario_summaries,
             "cost_sensitivity": {
-                "net_returns": {
-                    name: float(scenario_returns_dec[name]) for name in COST_ORDER
-                },
-                "returns": {
-                    name: float(scenario_returns_dec[name]) for name in COST_ORDER
-                },
+                "net_returns": {name: float(scenario_returns_dec[name]) for name in COST_ORDER},
+                "returns": {name: float(scenario_returns_dec[name]) for name in COST_ORDER},
                 "optimistic_ge_base": optimism_ge,
                 "base_ge_conservative": base_ge_cons,
                 "monotonic_non_increasing": optimism_ge and base_ge_cons,

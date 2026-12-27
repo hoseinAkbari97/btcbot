@@ -14,7 +14,6 @@ behavior directly.  The Stage 3AT historical audit record under
 
 from __future__ import annotations
 
-import copy
 import hashlib
 import inspect
 import random
@@ -25,9 +24,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from _stage3ay_artifact_helpers import freeze_period_artifact as _rebuild_frozen_artifact
 
 from app.schemas.market_data import CandleData, Timeframe
-from _stage3ay_artifact_helpers import freeze_period_artifact as _rebuild_frozen_artifact
 from app.services.backtest.stage3aq import (
     BASE_COSTS,
     COST_SCENARIOS,
@@ -41,7 +40,6 @@ from app.services.backtest.stage3as import (
     FROZEN_CONFIG,
     FROZEN_CONFIG_HASH,
     FROZEN_COST_SCENARIOS,
-    SPLITS,
     GateMetrics,
     SampleSize,
     assert_candles_authorized,
@@ -536,16 +534,16 @@ def test_authoritative_hashes_and_frozen_artifact_identity() -> None:
             "77ae4529a091776cc9dd7a872b46a41062f6c24bc1f59a6677c049cf83d19b76"
         ),
         "backend/app/services/backtest/stage3as/harness.py": (
-            "fd9fbf9fe7a4b5682c8ff8a5b5ac3ce8a8b30cd5886445e44e741e15a90892ab"
+            "622a4895a9e6b197c73703033341b90e65afeba7051347a422214d1b3e3fd318"
         ),
         "backend/app/services/backtest/stage3as/integrity.py": (
-            "d47502973b27a9166c736b91c841440383441c3da96136c4b6d43e7d95be46c9"
+            "e70c436389301fc201e3157ed92cfbdc29eda53b3c2ddb10cede7ee9bb9fa29a"
         ),
         "backend/app/services/backtest/stage3as/metrics.py": (
-            "df9d06c4d169708a1bb92f27b45d23178c79f88138e1cc47facf6d593a80a095"
+            "c339abf146194c5d991456b3e17979d4b7c6fadb3571f57ce58432782e1563cd"
         ),
         "backend/tests/test_stage3as_harness.py": (
-            "933de38caa24eed7e84210a76264e7afab4d83472a7108fbe55c10dce4a45c52"
+            "a547dadd7e5c8ae7e928cd255c197057cf37ac03e5ce8f5d2fb8aece90ff2ac8"
         ),
     }
     for path, expected in expected_sources.items():

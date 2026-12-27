@@ -301,9 +301,7 @@ def evaluate_candles(
                 "cost_scenario": name,
                 "initial_equity": str(result.initial_equity),
                 "final_equity": str(result.final_equity),
-                "net_pnl_sum": str(
-                    q(sum((dec(trade.net_pnl) for trade in result.trades), ZERO))
-                ),
+                "net_pnl_sum": str(q(sum((dec(trade.net_pnl) for trade in result.trades), ZERO))),
                 "reconciliation_ok": result.reconciliation_ok,
                 "reconciliation_residual": str(result.reconciliation_residual),
                 "bars_processed": result.bars_processed,
@@ -630,8 +628,8 @@ def combine_period_results(
             "quarantine_touched": False,
         },
         "source_period_decisions": {
-            "development": development_output["decision"],
-            "validation": validation_output["decision"],
+            "development": dev_artifact.decision,
+            "validation": val_artifact.decision,
         },
         "candidate": {
             "initial_equity": fmt(cfg.initial_equity),
