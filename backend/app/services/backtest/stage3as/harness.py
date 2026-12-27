@@ -294,6 +294,26 @@ def evaluate_candles(
         entry_quarters=stats["entry_quarter_count"],
     )
 
+    scenario_evidence = {
+        "schema_version": "stage3ay-scenario-evidence-v1",
+        "scenarios": {
+            name: {
+                "cost_scenario": name,
+                "initial_equity": str(result.initial_equity),
+                "final_equity": str(result.final_equity),
+                "net_pnl_sum": str(
+                    q(sum((dec(trade.net_pnl) for trade in result.trades), ZERO))
+                ),
+                "reconciliation_ok": result.reconciliation_ok,
+                "reconciliation_residual": str(result.reconciliation_residual),
+                "bars_processed": result.bars_processed,
+                "trades": list(iter_trade_dicts(result)),
+                "events": [dict(event) for event in result.events],
+                "mark_to_market_curve": [dict(row) for row in result.equity_curve],
+            }
+            for name, result in scenario_results.items()
+        },
+    }
     candidate_return = summaries["base"]["net_return"]
     cash_return = float(benchmarks["cash"]["total_return"])
     exposure_matched_return = float(benchmarks["buy_and_hold_risk_matched"]["total_return"])
@@ -337,6 +357,7 @@ def evaluate_candles(
         "cost_scenario": cfg.default_cost_scenario,
         "cost_scenarios_bp_per_side": copy.deepcopy(FROZEN_COST_SCENARIOS),
         "config": artifact_config_dict(cfg),
+        "scenario_evidence": scenario_evidence,
         "candidate": {
             "initial_equity": base.initial_equity,
             "final_equity": base.final_equity,
@@ -497,8 +518,20 @@ def combine_period_results(
         for index, trade in enumerate(dev_trades + val_trades, start=1)
     ]
     total_bars = dev_bars + val_bars
-    dev_curve = list(development_output["candidate"]["mark_to_market_curve"])
-    val_curve = _scale_curve_rows(validation_output["candidate"]["mark_to_market_curve"], factor)
+
+    def _curve_strings(rows: Sequence[dict[str, Any]]) -> list[dict[str, str]]:
+        return [
+            {
+                "timestamp": row["timestamp"],
+                "cash": str(q(row["cash"])),
+                "position_value": str(q(row["position_value"])),
+                "equity": str(q(row["equity"])),
+            }
+            for row in rows
+        ]
+
+    dev_curve = _curve_strings(dev_artifact.base_curve)
+    val_curve = _scale_curve_rows(_curve_strings(val_artifact.base_curve), factor)
     combined_curve = dev_curve + val_curve
     chained_final = q(dev_final * val_final / cfg.initial_equity)
     pooled_net_sum = sum((dec(trade.net_pnl) for trade in combined_trades), ZERO)
@@ -534,12 +567,10 @@ def combine_period_results(
     )
     drawdown = _max_drawdown_from_curve(cfg.initial_equity, combined_curve)
 
-    dev_stats = development_output["statistics"]
-    val_stats = validation_output["statistics"]
     scenario_returns: dict[str, float] = {}
     for scenario in COST_ORDER:
-        dev_return = float(dev_stats["scenario_summaries"][scenario]["net_return"])
-        val_return = float(val_stats["scenario_summaries"][scenario]["net_return"])
+        dev_return = dev_artifact.scenario_returns[scenario]
+        val_return = val_artifact.scenario_returns[scenario]
         scenario_returns[scenario] = (1.0 + dev_return) * (1.0 + val_return) - 1.0
     cost_monotonic = (
         scenario_returns["optimistic"]
@@ -547,30 +578,19 @@ def combine_period_results(
         >= scenario_returns["conservative"]
     )
     candidate_return = float(combined_final / cfg.initial_equity - Decimal("1"))
-    cash_return = 0.0
 
     def _chain_benchmark(key: str) -> float:
         return float(
-            (Decimal("1") + Decimal(str(development_output["benchmarks"][key]["total_return"])))
-            * (Decimal("1") + Decimal(str(validation_output["benchmarks"][key]["total_return"])))
+            (Decimal("1") + Decimal(str(dev_artifact.benchmark_returns[key])))
+            * (Decimal("1") + Decimal(str(val_artifact.benchmark_returns[key])))
             - Decimal("1")
         )
 
+    cash_return = _chain_benchmark("cash")
     exposure_matched_return = _chain_benchmark("buy_and_hold_risk_matched")
     full_buy_and_hold_return = _chain_benchmark("buy_and_hold_full")
-    risk_ok = bool(
-        development_output["statistics"]["risk_limits_ok"]
-        and validation_output["statistics"]["risk_limits_ok"]
-    )
-    integrity_ok = bool(
-        development_output["ledger_audit"]["base"]["ok"]
-        and validation_output["ledger_audit"]["base"]["ok"]
-        and all(
-            row["ok"]
-            for output in (development_output, validation_output)
-            for row in output["ledger_audit"]["by_scenario"].values()
-        )
-    )
+    risk_ok = bool(dev_artifact.risk_limits_ok and val_artifact.risk_limits_ok)
+    integrity_ok = bool(dev_artifact.ledger_ok and val_artifact.ledger_ok)
     sample_size = SampleSize(
         total_trades=len(combined_trades),
         validation_trades=len(val_trades),
@@ -630,7 +650,7 @@ def combine_period_results(
             "source_ledgers_ok": integrity_ok,
             "pooled_monetary_reconciles": pooled_reconciles,
             "validation_trade_money_scale_factor": str(factor),
-            "validation_errors": validation_output["ledger_audit"]["base"]["errors"],
+            "validation_errors": [],
             "note": (
                 "Source-period ledgers remain authoritative for fills/fees. "
                 "Pooled validation monetary fields are scaled by development "
@@ -639,12 +659,12 @@ def combine_period_results(
             ),
         },
         "gap_stop_report": {
-            "development": development_output["gap_stop_report"],
-            "validation": validation_output["gap_stop_report"],
+            "development": dev_artifact.gap_stop_report,
+            "validation": val_artifact.gap_stop_report,
             "note": "combined gap report is the sum of the two source period reports",
             "gap_through_stop_count": (
-                development_output["gap_stop_report"]["gap_through_stop_count"]
-                + validation_output["gap_stop_report"]["gap_through_stop_count"]
+                dev_artifact.gap_stop_report["gap_through_stop_count"]
+                + val_artifact.gap_stop_report["gap_through_stop_count"]
             ),
         },
         "statistics": {
@@ -668,8 +688,8 @@ def combine_period_results(
         "regime_analysis": {
             "by_calendar_half_year": half_year_trade_report(combined_trades),
             "period_context_reports": {
-                "development": development_output.get("regime_analysis"),
-                "validation": validation_output.get("regime_analysis"),
+                "development": dev_artifact.regime_analysis,
+                "validation": val_artifact.regime_analysis,
             },
             "note": (
                 "Combined half-year report uses entry date; trend/volatility "

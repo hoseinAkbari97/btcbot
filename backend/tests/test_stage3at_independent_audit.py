@@ -27,6 +27,7 @@ from typing import Any
 import pytest
 
 from app.schemas.market_data import CandleData, Timeframe
+from _stage3ay_artifact_helpers import freeze_period_artifact as _rebuild_frozen_artifact
 from app.services.backtest.stage3aq import (
     BASE_COSTS,
     COST_SCENARIOS,
@@ -964,48 +965,8 @@ def test_gap_stop_is_classified_and_reconciled() -> None:
 
 
 def _freeze_period_artifact(output: dict[str, Any], *, label: str) -> dict[str, Any]:
-    """Rebase a synthetic evaluation artifact onto a frozen authorized split.
-
-    Keeps the evaluated bars/trades/events intact but aligns all timestamps and
-    period metadata with the frozen Stage 3AP split boundaries so the artifact
-    exercises the Stage 3AW artifact trust boundary as a valid fixture.
-    """
-    result = copy.deepcopy(output)
-    start, end_exclusive = SPLITS[label]
-    bars = {"development": 4380, "validation": 2190}[label]
-    result["period"].update(
-        {
-            "label": label,
-            "start": start.isoformat(),
-            "end_exclusive": end_exclusive.isoformat(),
-            "bars_processed": bars,
-            "authorized_historical_period": True,
-            "test_period_touched": False,
-            "quarantine_touched": False,
-        }
-    )
-    for trade in result["candidate"]["trades"]:
-        signal_index = trade["signal_bar_index"]
-        entry_index = trade["entry_bar_index"]
-        exit_index = trade["exit_bar_index"]
-        signal_time = start + H4 * (signal_index + 1)
-        entry_time = start + H4 * entry_index
-        exit_time = start + H4 * exit_index
-        trade["signal_timestamp"] = signal_time.isoformat()
-        trade["entry_execution_timestamp"] = entry_time.isoformat()
-        if trade["exit_reason"] == "stop_loss":
-            trade["exit_signal_timestamp"] = None
-            trade["exit_execution_timestamp"] = exit_time.isoformat()
-        elif trade["exit_reason"] == "end_of_data_liquidation":
-            exit_time = start + H4 * (exit_index + 1)
-            trade["exit_signal_timestamp"] = exit_time.isoformat()
-            trade["exit_execution_timestamp"] = exit_time.isoformat()
-        else:
-            trade["exit_signal_timestamp"] = exit_time.isoformat()
-            trade["exit_execution_timestamp"] = exit_time.isoformat()
-    for index, row in enumerate(result["candidate"]["mark_to_market_curve"]):
-        row["timestamp"] = (start + H4 * (index + 1)).isoformat()
-    return result
+    """Rebase a synthetic artifact onto a frozen authorized split coherently."""
+    return _rebuild_frozen_artifact(output, label=label)
 
 
 def test_combined_periods_reconcile_and_never_pass_short_sample() -> None:

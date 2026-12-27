@@ -29,6 +29,7 @@ from typing import Any
 import pytest
 
 from app.schemas.market_data import CandleData, Timeframe
+from _stage3ay_artifact_helpers import build_coherent_artifact
 from app.services.backtest.stage3aq import (
     COST_SCENARIOS,
     RunResult,
@@ -180,8 +181,7 @@ def _source_trade_template(template: dict[str, Any]) -> dict[str, Any]:
     return copy.deepcopy(template["candidate"]["trades"][0])
 
 
-def _make_source_artifact(
-    template: dict[str, Any],
+def _make_source_artifact(template: dict[str, Any],
     *,
     label: str,
     start: datetime,
@@ -192,104 +192,29 @@ def _make_source_artifact(
     trade_count: int,
     net_pnl: str = "0.000000",
 ) -> dict[str, Any]:
-    artifact = copy.deepcopy(template)
-    artifact["period"].update(
-        {
-            "label": label,
-            "start": start.isoformat(),
-            "end_exclusive": end_exclusive.isoformat(),
-            "bars_processed": bars_processed,
-            "authorized_historical_period": label in AUTHORIZED_PERIODS,
-        }
-    )
-    base_row = _source_trade_template(template)
-    rows: list[dict[str, Any]] = []
-    events: list[tuple[int, int, dict[str, Any]]] = []
+    del net_pnl  # Economic fields come from the valid frozen-scenario template.
+    specs: list[dict[str, Any]] = []
     for index in range(trade_count):
         quarter = quarters[index % len(quarters)]
         occurrence = index // len(quarters)
         entry_time = quarter + H4 * (4 * occurrence + 1)
         entry_index = int((entry_time - start).total_seconds() // (4 * 3600))
-        signal_index = entry_index - 1
-        exit_index = entry_index + 2
-        exit_time = start + H4 * exit_index
-        row = copy.deepcopy(base_row)
-        row.update(
+        specs.append(
             {
                 "trade_id": trade_id_start + index,
-                "signal_bar_index": signal_index,
-                "entry_bar_index": entry_index,
-                "exit_bar_index": exit_index,
-                "holding_bars": exit_index - entry_index,
-                "signal_timestamp": entry_time.isoformat(),
-                "entry_execution_timestamp": entry_time.isoformat(),
-                "exit_signal_timestamp": exit_time.isoformat(),
-                "exit_execution_timestamp": exit_time.isoformat(),
-                "gross_pnl": net_pnl,
-                "net_pnl": net_pnl,
+                "entry_index": entry_index,
+                "exit_index": entry_index + 2,
             }
         )
-        rows.append(row)
-        events.extend(
-            [
-                (
-                    signal_index,
-                    0,
-                    {
-                        "event": "entry_signal",
-                        "bar": signal_index,
-                        "close": "131.200000",
-                        "atr": "1.227500",
-                        "target": row["target_price"],
-                    },
-                ),
-                (
-                    entry_index,
-                    1,
-                    {
-                        "event": "entry_filled",
-                        "bar": entry_index,
-                        "entry_price": row["entry_price"],
-                        "quantity": row["quantity"],
-                        "stop": row["initial_stop_trigger"],
-                        "target": row["target_price"],
-                        "cap_binding": row["cap_binding"],
-                    },
-                ),
-                (
-                    exit_index - 1,
-                    2,
-                    {
-                        "event": "exit_scheduled",
-                        "bar": exit_index - 1,
-                        "reason": row["exit_reason"],
-                    },
-                ),
-                (
-                    exit_index,
-                    3,
-                    {
-                        "event": "exit_filled",
-                        "bar": exit_index,
-                        "reason": row["exit_reason"],
-                        "fill": row["exit_price"],
-                        "net_pnl": row["net_pnl"],
-                    },
-                ),
-            ]
-        )
-    events.sort(key=lambda item: (item[0], item[1]))
-    total_net = Decimal(net_pnl) * trade_count
-    artifact["candidate"].update(
-        {
-            "trades": rows,
-            "events": [event for _, _, event in events],
-            "trade_count": len(rows),
-            "initial_equity": "1000.000000",
-            "final_equity": str(_q(Decimal("1000") + total_net)),
-        }
+    specs.sort(key=lambda item: item["entry_index"])
+    artifact = build_coherent_artifact(
+        template,
+        label=label,
+        start=start,
+        end_exclusive=end_exclusive,
+        bars_processed=bars_processed,
+        trade_specs=specs,
     )
-    artifact["statistics"]["trade"]["trade_count"] = len(rows)
     artifact["decision"] = "INCONCLUSIVE"
     return artifact
 

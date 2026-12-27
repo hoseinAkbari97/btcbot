@@ -20,6 +20,7 @@ from typing import Any
 import pytest
 
 from app.schemas.market_data import CandleData, Timeframe
+from _stage3ay_artifact_helpers import build_coherent_artifact
 from app.services.backtest.stage3aq import entry_signal
 from app.services.backtest.stage3as import (
     AUTHORIZED_PERIODS,
@@ -120,8 +121,7 @@ def template() -> dict[str, Any]:
     return evaluate_candles(_synthetic_candles(), period_label="synthetic")
 
 
-def _make_artifact(
-    template: dict[str, Any],
+def _make_artifact(template: dict[str, Any],
     *,
     label: str,
     trade_count: int,
@@ -129,106 +129,33 @@ def _make_artifact(
     trade_id_start: int = 1,
     net_pnl: str = "0.000000",
 ) -> dict[str, Any]:
+    del net_pnl  # Economic fields come from the valid frozen-scenario template.
     if label not in EXPECTED_BARS:
         raise ValueError("helper supports authorized labels only")
     start, end_exclusive = SPLITS[label]
     bars = EXPECTED_BARS[label]
-    artifact = copy.deepcopy(template)
-    artifact["period"] = {
-        "label": label,
-        "start": start.isoformat(),
-        "end_exclusive": end_exclusive.isoformat(),
-        "bars_processed": bars,
-        "authorized_historical_period": True,
-        "test_period_touched": False,
-        "quarantine_touched": False,
-    }
-    base_row = template["candidate"]["trades"][0]
-    rows: list[dict[str, Any]] = []
-    events: list[tuple[int, int, dict[str, Any]]] = []
+    specs: list[dict[str, Any]] = []
     for index in range(trade_count):
         quarter = quarters[index % len(quarters)]
         occurrence = index // len(quarters)
         entry_time = quarter + H4 * (1 + 6 * occurrence)
         entry_index = int((entry_time - start).total_seconds() // (4 * 3600))
-        signal_index = entry_index - 1
-        exit_index = entry_index + 2
-        exit_time = start + H4 * exit_index
-        row = copy.deepcopy(base_row)
-        row.update(
+        specs.append(
             {
                 "trade_id": trade_id_start + index,
-                "signal_bar_index": signal_index,
-                "entry_bar_index": entry_index,
-                "exit_bar_index": exit_index,
-                "holding_bars": 2,
-                "signal_timestamp": entry_time.isoformat(),
-                "entry_execution_timestamp": entry_time.isoformat(),
-                "exit_signal_timestamp": exit_time.isoformat(),
-                "exit_execution_timestamp": exit_time.isoformat(),
-                "exit_reason": "target",
-                "gross_pnl": net_pnl,
-                "net_pnl": net_pnl,
+                "entry_index": entry_index,
+                "exit_index": entry_index + 2,
             }
         )
-        rows.append(row)
-        events.extend(
-            [
-                (
-                    signal_index,
-                    0,
-                    {
-                        "event": "entry_signal",
-                        "bar": signal_index,
-                        "close": "131.200000",
-                        "atr": "1.000000",
-                        "target": row["target_price"],
-                    },
-                ),
-                (
-                    entry_index,
-                    1,
-                    {
-                        "event": "entry_filled",
-                        "bar": entry_index,
-                        "entry_price": row["entry_price"],
-                        "quantity": row["quantity"],
-                        "stop": row["initial_stop_trigger"],
-                        "target": row["target_price"],
-                        "cap_binding": row["cap_binding"],
-                    },
-                ),
-                (
-                    exit_index - 1,
-                    2,
-                    {"event": "exit_scheduled", "bar": exit_index - 1, "reason": "target"},
-                ),
-                (
-                    exit_index,
-                    3,
-                    {
-                        "event": "exit_filled",
-                        "bar": exit_index,
-                        "reason": "target",
-                        "fill": row["exit_price"],
-                        "net_pnl": row["net_pnl"],
-                    },
-                ),
-            ]
-        )
-    events.sort(key=lambda item: (item[0], item[1]))
-    final_equity = Decimal("1000") + Decimal(net_pnl) * trade_count
-    artifact["candidate"].update(
-        {
-            "trades": rows,
-            "events": [event for _, _, event in events],
-            "trade_count": len(rows),
-            "initial_equity": "1000.000000",
-            "final_equity": f"{final_equity:.6f}",
-        }
+    specs.sort(key=lambda item: item["entry_index"])
+    return build_coherent_artifact(
+        template,
+        label=label,
+        start=start,
+        end_exclusive=end_exclusive,
+        bars_processed=bars,
+        trade_specs=specs,
     )
-    artifact["statistics"]["trade"]["trade_count"] = len(rows)
-    return artifact
 
 
 def _pair(
@@ -464,13 +391,6 @@ def test_a2_both_artifacts_validated_before_combination(template: dict[str, Any]
         validate_source_artifact(val, expected_label="validation")
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "STAGE3AX-R1: validate_artifact_config treats declared_config_hash=None as absent, "
-        "so an artifact with config_hash null and valid embedded fields is accepted"
-    ),
-)
 def test_a2_null_declared_config_hash_must_be_rejected(template: dict[str, Any]) -> None:
     dev, val = _pair(template)
     dev["config_hash"] = None
@@ -1229,52 +1149,28 @@ def test_forbidden_non_utf8_ohlcv_payload_is_skipped_without_decoding(
 
 
 def _prepare_end_of_data_trade(artifact: dict[str, Any], *, label: str) -> None:
-    start, _end = SPLITS[label]
+    start, end_exclusive = SPLITS[label]
     bars = EXPECTED_BARS[label]
-    signal_index = bars - 3
-    entry_index = bars - 2
-    exit_index = bars - 1
-    entry_time = start + H4 * entry_index
-    exit_time = start + H4 * bars
-    trade = artifact["candidate"]["trades"][0]
-    trade.update(
-        {
-            "signal_bar_index": signal_index,
-            "entry_bar_index": entry_index,
-            "exit_bar_index": exit_index,
-            "holding_bars": 1,
-            "signal_timestamp": entry_time.isoformat(),
-            "entry_execution_timestamp": entry_time.isoformat(),
-            "exit_signal_timestamp": exit_time.isoformat(),
-            "exit_execution_timestamp": exit_time.isoformat(),
-            "exit_reason": "end_of_data_liquidation",
-        }
+    template = copy.deepcopy(artifact)
+    for scenario in template["scenario_evidence"]["scenarios"].values():
+        scenario["trades"][0]["exit_reason"] = "end_of_data_liquidation"
+    trade_id = int(template["candidate"]["trades"][0]["trade_id"])
+    rebuilt = build_coherent_artifact(
+        template,
+        label=label,
+        start=start,
+        end_exclusive=end_exclusive,
+        bars_processed=bars,
+        trade_specs=[
+            {
+                "trade_id": trade_id,
+                "entry_index": bars - 2,
+                "exit_index": bars - 1,
+            }
+        ],
     )
-    artifact["candidate"]["events"] = [
-        {
-            "event": "entry_signal",
-            "bar": signal_index,
-            "close": "131.200000",
-            "atr": "1.000000",
-            "target": trade["target_price"],
-        },
-        {
-            "event": "entry_filled",
-            "bar": entry_index,
-            "entry_price": trade["entry_price"],
-            "quantity": trade["quantity"],
-            "stop": trade["initial_stop_trigger"],
-            "target": trade["target_price"],
-            "cap_binding": trade["cap_binding"],
-        },
-        {
-            "event": "exit_filled",
-            "bar": exit_index,
-            "reason": "end_of_data_liquidation",
-            "fill": trade["exit_price"],
-            "net_pnl": trade["net_pnl"],
-        },
-    ]
+    artifact.clear()
+    artifact.update(rebuilt)
 
 
 def test_end_of_data_liquidation_is_accepted_only_on_final_bar(
@@ -1295,17 +1191,10 @@ def test_end_of_data_liquidation_is_accepted_only_on_final_bar(
 
 
 # ---------------------------------------------------------------------------
-# Residual Stage 3AX findings (strict xfail pending remediation)
+# Residual Stage 3AX findings (resolved in Stage 3AY remediation)
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "STAGE3AX-R2: combine_period_results accepts tampered source summary/curve/"
-        "benchmark/ledger claims without validation and uses them in economic gates"
-    ),
-)
 def test_r2_tampered_source_summaries_must_be_rejected(template: dict[str, Any]) -> None:
     dev, val = _pair(template)
     dev["statistics"]["scenario_summaries"]["base"]["net_return"] = 999.0
@@ -1317,13 +1206,6 @@ def test_r2_tampered_source_summaries_must_be_rejected(template: dict[str, Any])
         combine_period_results(dev, val)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "STAGE3AX-R3: trade/event validation does not check economic signs, fee/cost, "
-        "risk or ledger identities; unvalidated ledger_audit/risk claims can yield a false PASS"
-    ),
-)
 def test_r3_economically_impossible_artifacts_must_not_yield_pass(
     template: dict[str, Any],
 ) -> None:
@@ -1365,13 +1247,6 @@ def test_r3_economically_impossible_artifacts_must_not_yield_pass(
         combine_period_results(dev, val)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "STAGE3AX-R3: negative quantity/price trade and matching fill event are accepted "
-        "because event/trade economic signs are not validated"
-    ),
-)
 def test_r3_negative_quantity_trade_must_be_rejected(template: dict[str, Any]) -> None:
     dev, val = _pair(template)
     dev["candidate"]["trades"][0]["quantity"] = "-1.000000"

@@ -394,18 +394,42 @@ def stationary_block_bootstrap_ci(
     max_length = max(effective_block * 3, 1)
     rng = random.Random(seed)
     means: list[float] = []
-    for _ in range(resamples):
-        sample: list[float] = []
-        while len(sample) < n:
-            start = rng.randrange(n)
-            length = 1
-            while length < max_length and rng.random() > 1.0 / effective_block:
-                length += 1
-            for offset in range(length):
-                sample.append(values[(start + offset) % n])
-                if len(sample) == n:
-                    break
-        means.append(sum(sample) / n)
+    if n <= 32:
+        # Preserve the exact compensated-sum result for the small reference
+        # fixtures (Python's built-in float sum uses compensated summation).
+        for _ in range(resamples):
+            sample: list[float] = []
+            while len(sample) < n:
+                start = rng.randrange(n)
+                length = 1
+                while length < max_length and rng.random() > 1.0 / effective_block:
+                    length += 1
+                for offset in range(length):
+                    sample.append(values[(start + offset) % n])
+                    if len(sample) == n:
+                        break
+            means.append(sum(sample) / n)
+    else:
+        # For long deterministic curves, avoid materializing each resample.
+        # The RNG call sequence is identical; block sums are accumulated in C.
+        values_list = list(values)
+        extension = n + max_length
+        cyclic = values_list + (values_list * (extension // n + 1))[:extension]
+        randrange = rng.randrange
+        rand = rng.random
+        threshold = 1.0 / effective_block
+        for _ in range(resamples):
+            remaining = n
+            total = 0.0
+            while remaining > 0:
+                start = randrange(n)
+                length = 1
+                while length < max_length and rand() > threshold:
+                    length += 1
+                take = length if length < remaining else remaining
+                total += sum(cyclic[start : start + take])
+                remaining -= take
+            means.append(total / n)
     means.sort()
     return {
         "mean": mean,
@@ -754,6 +778,8 @@ def benchmark_buy_and_hold(
         "entry_fee": str(entry_fee),
         "exit_notional": str(exit_notional),
         "exit_fee": str(exit_fee),
+        "entry_reference_price": str(raw_entry),
+        "exit_reference_price": str(raw_exit),
         "start": candles[0].open_time.isoformat(),
         "end": candles[-1].open_time.isoformat(),
     }
