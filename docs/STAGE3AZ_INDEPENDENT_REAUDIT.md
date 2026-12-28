@@ -99,9 +99,9 @@ fixtures only, and `PYTHONPATH=.:backend`.
 
 | Verification | Result |
 | --- | --- |
-| New Stage 3AZ suite `test_stage3az_independent_audit.py` (148 collected) seeds `0`, `1`, `999` | **140 passed, 8 strict xfailed** for each seed |
-| Targeted Stage 3AZ/3AY/3AX/3AS/3AT/3AU/3AV/3AW/3AQ/3AR/3AL/3AM suites (713 collected: 148 new + 565 prior) seeds `0`, `1`, `999` | **705 passed, 8 strict xfailed** for each seed (prior 565 all passed; all 8 xfails are the new Stage 3AZ residual tests) |
-| Full relevant Stage 3* excluding unrelated `test_stage3q_operational_invariants.py`, seed `0`, final state | **763 passed, 8 strict xfailed** (771 collected) |
+| New Stage 3AZ suite `test_stage3az_independent_audit.py` (152 collected) seeds `0`, `1`, `999` | **144 passed, 8 strict xfailed** for each seed |
+| Targeted Stage 3AZ/3AY/3AX/3AS/3AT/3AU/3AV/3AW/3AQ/3AR/3AL/3AM suites (717 collected: 152 new + 565 prior), seed `0` final state | **709 passed, 8 strict xfailed** (prior 565 all passed separately; all 8 xfails are the new Stage 3AZ residual tests) |
+| Full relevant Stage 3* excluding unrelated `test_stage3q_operational_invariants.py`, seed `0`, final state | **767 passed, 8 strict xfailed** (775 collected) |
 | Ruff check (`stage3as`, new test/fixture) | `All checks passed!` |
 | Ruff format check | `10 files already formatted` |
 | Strict mypy `backend/app/services/backtest/stage3as` | `Success: no issues found in 8 source files` |

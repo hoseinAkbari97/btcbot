@@ -60,6 +60,13 @@ Exact source tests:
 - `test_stage3av_a2_top_level_cost_table_alternate_serialization_rejected`
 - `test_stage3av_a1_forged_config_subclass_rejected_without_override_calls`
 - `test_stage3av_a1_every_frozen_config_field_mutation_rejected`
+- `test_r1_key_order_and_duplicate_identity_json_effective_value`
+- `test_r1_combined_rejects_config_identity_tamper_on_either_side`
+
+The key-order/duplicate test verifies canonical identity is invariant to mapping
+insertion order and that duplicate JSON identity keys collapse to the last
+effective value at parse time, which is then still validated exactly. A last
+invalid duplicate cannot be hidden behind an earlier valid occurrence.
 
 The independent fixture itself reconstructs artifacts with the frozen config
 serialization; valid round-trip validation succeeds, so rejection is specific

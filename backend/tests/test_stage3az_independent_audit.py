@@ -224,6 +224,92 @@ def test_independent_short_pair_is_inconclusive_not_pass(
     assert combined["statistics"]["trade"]["entry_quarter_count"] == 2
 
 
+def test_independent_losing_stop_and_gap_trade_equations() -> None:
+    """Hand-check losing normal-stop and gap-through-stop trades in base costs."""
+    entry_ref = Decimal("250.000000")
+    atr = Decimal("2.500000")
+    fee_rate = Decimal("0.0013")
+    adverse_rate = Decimal("0.0012")
+    planned = Decimal("10.000000")
+    entry_price = q6(entry_ref * (ONE + adverse_rate))
+    stop_trigger = q6(entry_price - Decimal("2") * atr)
+    stop_fill = q6(stop_trigger * (ONE - adverse_rate))
+    risk_unit = entry_price - stop_fill
+    candidates = {
+        "risk": planned / risk_unit,
+        "exposure": Decimal("500") / entry_price,
+        "cash": Decimal("1000") / (entry_price * (ONE + fee_rate)),
+    }
+    quantity = (min(candidates.values()) / Q).to_integral_value(rounding="ROUND_DOWN") * Q
+    entry_notional = q6(quantity * entry_price)
+    entry_fee = q6(entry_notional * fee_rate)
+    initial_risk = q6(quantity * (entry_price - stop_fill))
+
+    # A stop reference at or below every scenario's stop trigger is required by
+    # the frozen cross-scenario validator; base-cost classification is therefore
+    # gap-through for both a near-trigger gap and a severe adverse gap.
+    cases = (
+        ("near-gap-stop", Decimal("245.000000"), 1, 0),
+        ("severe-gap-stop", Decimal("230.000000"), 1, 0),
+    )
+    for name, exit_ref, expected_gaps, expected_normal in cases:
+        artifact = make_artifact(
+            label="development",
+            specs=[
+                TradeSpec(
+                    entry_index=2,
+                    exit_index=3,
+                    entry_ref=str(entry_ref),
+                    exit_ref=str(exit_ref),
+                    atr=str(atr),
+                    exit_reason="stop_loss",
+                )
+            ],
+        )
+        trade = artifact["scenario_evidence"]["scenarios"]["base"]["trades"][0]
+        exit_price = q6(exit_ref * (ONE - adverse_rate))
+        exit_notional = q6(quantity * exit_price)
+        exit_fee = q6(exit_notional * fee_rate)
+        gross = q6((exit_ref - entry_ref) * quantity)
+        fees = q6(entry_fee + exit_fee)
+        net = q6((exit_notional - exit_fee) - (entry_notional + entry_fee))
+        total_cost = q6(gross - net)
+        assert trade["entry_price"] == str(entry_price), name
+        assert trade["exit_price"] == str(exit_price), name
+        assert trade["quantity"] == str(quantity), name
+        assert trade["entry_notional"] == str(entry_notional), name
+        assert trade["exit_price"] == str(exit_price), name
+        assert trade["gross_pnl"] == str(gross), name
+        assert trade["fees"] == str(fees), name
+        assert trade["net_pnl"] == str(net), name
+        assert Decimal(trade["total_cost"]) == total_cost, name
+        assert Decimal(trade["net_pnl"]) == q6(gross - Decimal(trade["total_cost"])), name
+        assert Decimal(trade["gross_pnl"]) < ZERO, name
+        assert trade["initial_risk_amount"] == str(initial_risk), name
+        assert Decimal(trade["realized_r"]) == q6(net / planned), name
+        assert Decimal(trade["realized_r"]) < ZERO, name
+        assert artifact["candidate"]["final_equity"] == str(q6(Decimal("1000") + net))
+        assert artifact["scenario_evidence"]["scenarios"]["base"]["mark_to_market_curve"][-1][
+            "equity"
+        ] == str(q6(Decimal("1000") + net))
+        assert artifact["gap_stop_report"]["gap_through_stop_count"] == expected_gaps
+        assert artifact["gap_stop_report"]["normal_stop_loss_count"] == expected_normal
+        if expected_gaps:
+            assert Decimal(
+                artifact["gap_stop_report"]["gap_through_stop_loss_beyond_initial_risk"]
+            ) == q6(-net - initial_risk)
+        validated = validate_source_artifact(artifact, expected_label="development")
+        assert validated.final_equity == q6(Decimal("1000") + net)
+        # The explicit frozen optimistic zero-impact assumption is permitted and
+        # enforced, while base/conservative impact remains positive.
+        optimistic = artifact["scenario_evidence"]["scenarios"]["optimistic"]["trades"][0]
+        assert optimistic["impact_cost"] == "0.000000"
+        base = artifact["scenario_evidence"]["scenarios"]["base"]["trades"][0]
+        assert Decimal(base["impact_cost"]) > ZERO
+        conservative = artifact["scenario_evidence"]["scenarios"]["conservative"]["trades"][0]
+        assert Decimal(conservative["impact_cost"]) > ZERO
+
+
 def test_sample_exposure_binding_fixture_is_economically_valid() -> None:
     """Independent tight-stop fixture exercises the 50% exposure sizing cap."""
     specs = [
@@ -472,6 +558,54 @@ def test_stage3av_a1_every_frozen_config_field_mutation_rejected(
         validate_config(mutated)
     with pytest.raises(FrozenConfigurationError):
         config_hash_for_config(mutated)
+
+
+def test_r1_key_order_and_duplicate_identity_json_effective_value(
+    small_pair: tuple[dict[str, Any], dict[str, Any]],
+) -> None:
+    """Canonical reconstruction is independent of mapping insertion order."""
+    dev = copy.deepcopy(small_pair[0])
+    dev["config"] = dict(reversed(list(dev["config"].items())))
+    validated = validate_source_artifact(dev, expected_label="development")
+    assert validated.label == "development"
+    # JSON duplicate keys collapse to the last occurrence at parse time; the
+    # effective mapping must still pass exact validation. A last invalid
+    # duplicate cannot be hidden behind an earlier valid occurrence.
+    duplicate_valid = '{"config_hash": "bad", "config_hash": "' + FROZEN_CONFIG_HASH + '"}'
+    parsed_valid = json.loads(duplicate_valid)
+    dev_valid = copy.deepcopy(small_pair[0])
+    dev_valid["config_hash"] = parsed_valid["config_hash"]
+    validate_source_artifact(dev_valid, expected_label="development")
+    duplicate_bad = '{"config_hash": "' + FROZEN_CONFIG_HASH + '", "config_hash": "bad"}'
+    parsed_bad = json.loads(duplicate_bad)
+    dev_bad = copy.deepcopy(small_pair[0])
+    dev_bad["config_hash"] = parsed_bad["config_hash"]
+    with pytest.raises(FrozenConfigurationError):
+        validate_source_artifact(dev_bad, expected_label="development")
+    # Canonical JSON is invariant under dict insertion order for exact config.
+    canonical = canonical_dict_for_config(FROZEN_CONFIG)
+    reordered = dict(reversed(list(canonical.items())))
+    canonical_text = json.dumps(canonical, sort_keys=True, separators=(",", ":"), default=str)
+    reordered_text = json.dumps(reordered, sort_keys=True, separators=(",", ":"), default=str)
+    assert canonical_text == reordered_text
+    assert canonical_text == canonical_json_for_config(FROZEN_CONFIG)
+    assert hashlib.sha256(canonical_text.encode()).hexdigest() == FROZEN_CONFIG_HASH
+
+
+@pytest.mark.parametrize("side", [0, 1])
+def test_r1_combined_rejects_config_identity_tamper_on_either_side(
+    small_pair: tuple[dict[str, Any], dict[str, Any]], side: int
+) -> None:
+    dev, val = copy.deepcopy(small_pair)
+    artifact = dev if side == 0 else val
+    artifact["config"]["max_drawdown"] = "0.50"
+    with pytest.raises((ValueError, FrozenConfigurationError)):
+        combine_period_results(dev, val)
+    dev2, val2 = copy.deepcopy(small_pair)
+    artifact2 = dev2 if side == 0 else val2
+    artifact2["config_hash"] = "0" * 64
+    with pytest.raises((ValueError, FrozenConfigurationError)):
+        combine_period_results(dev2, val2)
 
 
 # ---------------------------------------------------------------------------
