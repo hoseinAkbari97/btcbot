@@ -8,8 +8,11 @@ gate is derived.
 
 from __future__ import annotations
 
+import copy
 import hashlib
+import math
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal, InvalidOperation
@@ -227,6 +230,21 @@ def _decimal_value(value: object, *, field_name: str) -> Decimal:
     return Decimal(canonical)
 
 
+def market_data_closes_digest(closes: Sequence[str]) -> str:
+    """Canonical SHA-256 commitment to the per-bar close evidence."""
+
+    digest = hashlib.sha256()
+    digest.update(b"stage3ba-candle-closes-v1\n")
+    for index, close in enumerate(closes):
+        if type(close) is not str or canonical_decimal_string(
+            close, field_name=f"candle_closes[{index}]"
+        ) != close:
+            raise ValueError("candle close evidence must use canonical exact decimal strings")
+        digest.update(close.encode("ascii"))
+        digest.update(b"\n")
+    return digest.hexdigest()
+
+
 def parse_timestamp(value: object, *, field_name: str) -> datetime:
     """Parse an unambiguous UTC-aware ISO timestamp and normalize to UTC."""
 
@@ -362,7 +380,9 @@ def extract_period_metadata(output: dict[str, Any], *, expected_label: str) -> P
     period = output.get("period")
     if type(period) is not dict:
         raise ValueError(f"{expected_label} artifact is missing period data")
-    if period.get("label") != expected_label:
+    if set(period) != _PERIOD_KEYS:
+        raise ValueError(f"{expected_label} period schema mismatch")
+    if type(period.get("label")) is not str or period.get("label") != expected_label:
         raise ValueError(f"expected {expected_label} artifact")
     try:
         actual_start = parse_timestamp(period["start"], field_name=f"{expected_label} period start")
@@ -938,6 +958,8 @@ _COST_ORDER = ("optimistic", "base", "conservative")
 _SCENARIO_EVIDENCE_KEYS = frozenset(
     {
         "schema_version",
+        "candle_closes",
+        "market_data_sha256",
         "scenarios",
     }
 )
@@ -956,7 +978,143 @@ _SCENARIO_RESULT_KEYS = frozenset(
     }
 )
 _CURVE_ROW_KEYS = frozenset({"timestamp", "cash", "position_value", "equity"})
-_SCENARIO_EVIDENCE_SCHEMA = "stage3ay-scenario-evidence-v1"
+_SCENARIO_EVIDENCE_SCHEMA = "stage3ba-scenario-evidence-v2"
+_PERIOD_KEYS = frozenset(
+    {
+        "label",
+        "start",
+        "end_exclusive",
+        "bars_processed",
+        "authorized_historical_period",
+        "test_period_touched",
+        "quarantine_touched",
+    }
+)
+_CANDIDATE_KEYS = frozenset(
+    {
+        "initial_equity",
+        "final_equity",
+        "net_return",
+        "bars_processed",
+        "trade_count",
+        "reconciliation_ok",
+        "reconciliation_residual",
+        "trades",
+        "events",
+        "mark_to_market_curve",
+    }
+)
+_STATISTICS_KEYS = frozenset(
+    {
+        "trade",
+        "portfolio_bootstraps",
+        "daily_return_count",
+        "max_drawdown",
+        "folds",
+        "exposure",
+        "risk_limits_ok",
+        "scenario_summaries",
+        "cost_sensitivity",
+    }
+)
+_TRADE_REPORT_KEYS = frozenset(
+    {
+        "trade_count",
+        "entry_quarter_count",
+        "entry_quarters",
+        "gross_expectancy_bp",
+        "gross_expectancy_ci_low_bp",
+        "gross_expectancy_ci_high_bp",
+        "net_expectancy_r",
+        "net_expectancy_ci_low_r",
+        "net_expectancy_ci_high_r",
+        "top1_gross_win_share",
+        "top3_gross_win_share",
+        "ex_top3_gross_win_share",
+        "top1_gross_win_trade_id",
+        "top3_gross_win_trade_ids",
+        "total_gross_wins",
+        "ex_top3_net_pnl",
+        "win_rate",
+        "total_net_pnl",
+        "total_gross_pnl_before_costs",
+        "total_fees",
+        "total_spread_cost",
+        "total_slippage_cost",
+        "total_impact_cost",
+        "total_cost",
+        "planned_risk_sum",
+    }
+)
+_EXPOSURE_KEYS = frozenset(
+    {
+        "average_exposure_fraction",
+        "max_equity_exposure_fraction",
+        "max_entry_notional_fraction",
+        "bar_weighted_capital_utilization",
+    }
+)
+_COST_SENSITIVITY_KEYS = frozenset(
+    {
+        "net_returns",
+        "returns",
+        "optimistic_ge_base",
+        "base_ge_conservative",
+        "monotonic_non_increasing",
+    }
+)
+_LEDGER_AUDIT_KEYS = frozenset({"base", "by_scenario"})
+_REGIME_ANALYSIS_KEYS = frozenset(
+    {
+        "note",
+        "trend_context_definition",
+        "volatility_context_definition",
+        "by_calendar_half_year",
+        "by_trend_context",
+        "by_volatility_context",
+        "by_combined_context",
+    }
+)
+_TREND_CONTEXTS = frozenset({"strong_uptrend", "mild_uptrend", "unavailable"})
+_VOLATILITY_CONTEXTS = frozenset({"high_volatility", "lower_volatility", "unavailable"})
+_SUMMARY_ROW_KEYS = frozenset(
+    {
+        "trade_count",
+        "gross_pnl_before_costs",
+        "net_pnl",
+        "total_cost",
+        "gross_expectancy_bp",
+        "net_expectancy_r",
+        "win_rate",
+        "entry_notional_sum",
+        "planned_risk_sum",
+        "win_count",
+    }
+)
+_PORTFOLIO_KEYS = frozenset(
+    {
+        "primary_block_days",
+        "sensitivity_days",
+        "primary",
+        "by_days",
+        "daily_return_count",
+    }
+)
+_BOOTSTRAP_ROW_KEYS = frozenset({"mean", "low", "high"})
+_FOLD_KEYS = frozenset(
+    {
+        "fold_count",
+        "fold_boundaries",
+        "fold_net_pnl",
+        "total_net_pnl",
+        "fold_net_pnl_shares",
+        "non_negative_fold_count",
+        "max_fold_net_pnl_share",
+        "stability_pass",
+    }
+)
+_DAILY_CURVE_ROW_KEYS = frozenset({"date", "cash", "position_value", "equity"})
+_HALF_YEAR_RE = re.compile(r"^\d{4}-H[12]$")
 
 
 def _q(value: Decimal) -> Decimal:
@@ -971,11 +1129,387 @@ def _dec(value: object, *, field_name: str) -> Decimal:
     return Decimal(canonical_decimal_string(value, field_name=field_name))
 
 
+def _assert_finite_json(value: object, *, path: str, depth: int = 0) -> None:
+    if depth > 128:
+        raise ValueError(f"{path} exceeds supported JSON nesting depth")
+    value_type = type(value)
+    if value_type is float:
+        if not math.isfinite(value):
+            raise ValueError(f"{path} must be a finite number")
+    elif value_type is int or value_type is str or value_type is bool or value is None:
+        return
+    elif value_type is list:
+        for index, item in enumerate(value):
+            _assert_finite_json(item, path=f"{path}[{index}]", depth=depth + 1)
+    elif value_type is dict:
+        for key, item in value.items():
+            if type(key) is not str:
+                raise ValueError(f"{path} contains a non-string object key")
+            _assert_finite_json(item, path=f"{path}.{key}", depth=depth + 1)
+    else:
+        raise ValueError(f"{path} must contain only exact JSON values")
+
+
+def _assert_finite_float_or_none(
+    value: object, *, field_name: str, allow_none: bool = True
+) -> None:
+    if value is None:
+        if allow_none:
+            return
+        raise ValueError(f"{field_name} must be a finite numeric value")
+    if type(value) not in (int, float) or not math.isfinite(float(value)):
+        raise ValueError(f"{field_name} must be a finite numeric value")
+
+
 def _close_float(observed: object, expected: float, *, field_name: str) -> None:
-    if type(observed) is bool or not isinstance(observed, int | float):
+    if type(observed) not in (int, float):
         raise ValueError(f"{field_name} must be a numeric value")
-    if abs(float(observed) - expected) > _FLOAT_TOLERANCE:
+    if type(expected) not in (int, float) or not math.isfinite(float(expected)):
+        raise ValueError(f"{field_name} expected value must be a finite number")
+    observed_float = float(observed)
+    if not math.isfinite(observed_float):
+        raise ValueError(f"{field_name} must be a finite number")
+    if abs(observed_float - float(expected)) > _FLOAT_TOLERANCE:
         raise ValueError(f"{field_name} does not match canonical derived evidence")
+
+
+def _require_str(value: object, *, field_name: str, allow_empty: bool = False) -> str:
+    if type(value) is not str:
+        raise ValueError(f"{field_name} must be a string")
+    if not allow_empty and not value:
+        raise ValueError(f"{field_name} must be a non-empty string")
+    return value
+
+
+def _require_int(
+    value: object, *, field_name: str, nonnegative: bool = False
+) -> int:
+    if type(value) is not int:
+        raise ValueError(f"{field_name} must be an integer")
+    if nonnegative and value < 0:
+        raise ValueError(f"{field_name} must be non-negative")
+    return value
+
+
+def _require_bool(value: object, *, field_name: str) -> bool:
+    if type(value) is not bool:
+        raise ValueError(f"{field_name} must be a boolean")
+    return value
+
+
+def _require_float_or_none(
+    value: object, *, field_name: str, allow_none: bool = True
+) -> float | None:
+    if value is None:
+        if allow_none:
+            return None
+        raise ValueError(f"{field_name} must be a finite number")
+    if type(value) not in (int, float):
+        raise ValueError(f"{field_name} must be a numeric value")
+    observed = float(value)
+    if not math.isfinite(observed):
+        raise ValueError(f"{field_name} must be a finite number")
+    return observed
+
+
+def _report_decimal(value: object, *, field_name: str) -> Decimal:
+    if type(value) is not str:
+        raise ValueError(f"{field_name} must be an exact decimal string")
+    return Decimal(canonical_decimal_string(value, field_name=field_name))
+
+
+def _close_float_or_none(observed: object, expected: float | None, *, field_name: str) -> None:
+    if expected is None:
+        if observed is not None:
+            raise ValueError(f"{field_name} must be null")
+        return
+    _close_float(observed, expected, field_name=field_name)
+
+
+def _validate_bootstrap_row(row: object, *, field_name: str) -> None:
+    if type(row) is not dict or set(row) != _BOOTSTRAP_ROW_KEYS:
+        raise ValueError(f"{field_name} schema mismatch")
+    for key in ("mean", "low", "high"):
+        _require_float_or_none(row[key], field_name=f"{field_name}.{key}")
+
+
+def _validate_portfolio_section(portfolio: object, *, artifact_label: str) -> None:
+    if type(portfolio) is not dict or set(portfolio) != _PORTFOLIO_KEYS:
+        raise ValueError(f"{artifact_label} portfolio_bootstraps schema mismatch")
+    block_days = _require_int(
+        portfolio["primary_block_days"],
+        field_name=f"{artifact_label} portfolio primary_block_days",
+        nonnegative=True,
+    )
+    if block_days != FROZEN_CONFIG.block_days:
+        raise ValueError(f"{artifact_label} portfolio primary_block_days mismatch")
+    sensitivity = portfolio["sensitivity_days"]
+    if type(sensitivity) is not list or any(type(day) is not int for day in sensitivity):
+        raise ValueError(f"{artifact_label} portfolio sensitivity_days schema mismatch")
+    if sensitivity != list(FROZEN_CONFIG.block_sensitivity_days):
+        raise ValueError(f"{artifact_label} portfolio sensitivity_days mismatch")
+    _validate_bootstrap_row(
+        portfolio["primary"], field_name=f"{artifact_label} portfolio primary"
+    )
+    by_days = portfolio["by_days"]
+    if type(by_days) is not dict or set(by_days) != {str(day) for day in sensitivity}:
+        raise ValueError(f"{artifact_label} portfolio by_days schema mismatch")
+    for day in sensitivity:
+        _validate_bootstrap_row(
+            by_days[str(day)], field_name=f"{artifact_label} portfolio by_days.{day}"
+        )
+    _require_int(
+        portfolio["daily_return_count"],
+        field_name=f"{artifact_label} portfolio daily_return_count",
+        nonnegative=True,
+    )
+
+
+def _validate_folds_section(folds: object, *, artifact_label: str) -> None:
+    if type(folds) is not dict or set(folds) != _FOLD_KEYS:
+        raise ValueError(f"{artifact_label} folds schema mismatch")
+    count = _require_int(
+        folds["fold_count"], field_name=f"{artifact_label} folds fold_count", nonnegative=True
+    )
+    if count <= 0 or count != FROZEN_CONFIG.stability_folds:
+        raise ValueError(f"{artifact_label} folds fold_count mismatch")
+    boundaries = folds["fold_boundaries"]
+    if type(boundaries) is not list or len(boundaries) != count + 1:
+        raise ValueError(f"{artifact_label} folds fold_boundaries schema mismatch")
+    if any(type(point) is not int for point in boundaries):
+        raise ValueError(f"{artifact_label} folds fold_boundaries schema mismatch")
+    if any(boundaries[index] > boundaries[index + 1] for index in range(count)):
+        raise ValueError(f"{artifact_label} folds fold_boundaries must be ordered")
+    fold_pnl = folds["fold_net_pnl"]
+    if type(fold_pnl) is not list or len(fold_pnl) != count:
+        raise ValueError(f"{artifact_label} folds fold_net_pnl schema mismatch")
+    pnl_values = [
+        _report_decimal(value, field_name=f"{artifact_label} folds fold_net_pnl[{index}]")
+        for index, value in enumerate(fold_pnl)
+    ]
+    total_net = _report_decimal(
+        folds["total_net_pnl"], field_name=f"{artifact_label} folds total_net_pnl"
+    )
+    if _q(sum(pnl_values, _ZERO)) != total_net:
+        raise ValueError(f"{artifact_label} folds total_net_pnl mismatch")
+    shares = folds["fold_net_pnl_shares"]
+    if shares is not None:
+        if type(shares) is not list or len(shares) != count:
+            raise ValueError(f"{artifact_label} folds fold_net_pnl_shares schema mismatch")
+        for index, value in enumerate(shares):
+            _require_float_or_none(
+                value,
+                field_name=f"{artifact_label} folds fold_net_pnl_shares[{index}]",
+                allow_none=False,
+            )
+    non_negative = _require_int(
+        folds["non_negative_fold_count"],
+        field_name=f"{artifact_label} folds non_negative_fold_count",
+        nonnegative=True,
+    )
+    if non_negative > count:
+        raise ValueError(f"{artifact_label} folds non_negative_fold_count mismatch")
+    _require_float_or_none(
+        folds["max_fold_net_pnl_share"],
+        field_name=f"{artifact_label} folds max_fold_net_pnl_share",
+    )
+    _require_bool(folds["stability_pass"], field_name=f"{artifact_label} folds stability_pass")
+
+
+def _validate_daily_curve(
+    raw_curve: object, *, artifact_label: str, final_equity: Decimal
+) -> None:
+    if type(raw_curve) is not list or not raw_curve:
+        raise ValueError(f"{artifact_label} daily_equity_curve must be a non-empty list")
+    previous_date: str | None = None
+    last_equity: Decimal | None = None
+    for index, row in enumerate(raw_curve):
+        if type(row) is not dict or set(row) != _DAILY_CURVE_ROW_KEYS:
+            raise ValueError(f"{artifact_label} daily_equity_curve row {index} schema mismatch")
+        day = _require_str(
+            row["date"], field_name=f"{artifact_label} daily_equity_curve row {index} date"
+        )
+        try:
+            parsed = datetime.strptime(day, "%Y-%m-%d").date()
+        except ValueError as exc:
+            raise ValueError(
+                f"{artifact_label} daily_equity_curve row {index} invalid date"
+            ) from exc
+        if parsed.isoformat() != day:
+            raise ValueError(f"{artifact_label} daily_equity_curve row {index} invalid date")
+        if previous_date is not None and day <= previous_date:
+            raise ValueError(f"{artifact_label} daily_equity_curve dates must be increasing")
+        previous_date = day
+        cash = _report_decimal(
+            row["cash"], field_name=f"{artifact_label} daily_equity_curve row {index} cash"
+        )
+        position = _report_decimal(
+            row["position_value"],
+            field_name=f"{artifact_label} daily_equity_curve row {index} position_value",
+        )
+        equity = _report_decimal(
+            row["equity"], field_name=f"{artifact_label} daily_equity_curve row {index} equity"
+        )
+        if cash < _ZERO or position < _ZERO or equity < _ZERO:
+            raise ValueError(
+                f"{artifact_label} daily_equity_curve row {index} has negative balances"
+            )
+        if _q(cash + position) != equity:
+            raise ValueError(f"{artifact_label} daily_equity_curve row {index} equity identity")
+        last_equity = equity
+    if last_equity != final_equity:
+        raise ValueError(f"{artifact_label} daily_equity_curve final equity mismatch")
+
+
+def _trade_quarter(trade: dict[str, Any]) -> str:
+    stamp = datetime.fromisoformat(trade["entry_execution_timestamp"])
+    return f"{stamp.year:04d}-Q{(stamp.month - 1) // 3 + 1}"
+
+
+def _validate_trade_report(
+    report: object, trades: list[dict[str, Any]], *, artifact_label: str
+) -> None:
+    if type(report) is not dict or set(report) != _TRADE_REPORT_KEYS:
+        raise ValueError(f"{artifact_label} trade report schema mismatch")
+    count = _require_int(
+        report["trade_count"], field_name=f"{artifact_label} trade report trade_count"
+    )
+    if count != len(trades):
+        raise ValueError(f"{artifact_label} trade report trade_count mismatch")
+    quarters = sorted({_trade_quarter(trade) for trade in trades})
+    if report["entry_quarters"] != quarters:
+        raise ValueError(f"{artifact_label} trade report entry_quarters mismatch")
+    if any(type(item) is not str for item in report["entry_quarters"]):
+        raise ValueError(f"{artifact_label} trade report entry_quarters schema mismatch")
+    _require_int(
+        report["entry_quarter_count"],
+        field_name=f"{artifact_label} trade report entry_quarter_count",
+    )
+    if report["entry_quarter_count"] != len(quarters):
+        raise ValueError(f"{artifact_label} trade report entry_quarter_count mismatch")
+
+    total_gross = sum((Decimal(t["gross_pnl"]) for t in trades), _ZERO)
+    total_net = sum((Decimal(t["net_pnl"]) for t in trades), _ZERO)
+    total_fees = sum((Decimal(t["fees"]) for t in trades), _ZERO)
+    total_spread = sum((Decimal(t["spread_cost"]) for t in trades), _ZERO)
+    total_slippage = sum((Decimal(t["slippage_cost"]) for t in trades), _ZERO)
+    total_impact = sum((Decimal(t["impact_cost"]) for t in trades), _ZERO)
+    total_cost = sum((Decimal(t["total_cost"]) for t in trades), _ZERO)
+    total_planned = sum((Decimal(t["planned_risk_amount"]) for t in trades), _ZERO)
+    gross_wins = [(Decimal(t["gross_pnl"]), int(t["trade_id"])) for t in trades if Decimal(t["gross_pnl"]) > _ZERO]
+    total_wins = sum((value for value, _ in gross_wins), _ZERO)
+    wins = sum((1 for t in trades if Decimal(t["net_pnl"]) > _ZERO), 0)
+    ranked = sorted(gross_wins, key=lambda item: (-item[0], item[1]))
+    top3_ids = [trade_id for _, trade_id in ranked[:3]]
+    top3_set = set(top3_ids)
+    ex_top3_net = _q(
+        sum((Decimal(t["net_pnl"]) for t in trades if int(t["trade_id"]) not in top3_set), _ZERO)
+    )
+    expected_decimals = {
+        "total_gross_wins": _q(total_wins),
+        "ex_top3_net_pnl": ex_top3_net,
+        "total_net_pnl": _q(total_net),
+        "total_gross_pnl_before_costs": _q(total_gross),
+        "total_fees": _q(total_fees),
+        "total_spread_cost": _q(total_spread),
+        "total_slippage_cost": _q(total_slippage),
+        "total_impact_cost": _q(total_impact),
+        "total_cost": _q(total_cost),
+        "planned_risk_sum": _q(total_planned),
+    }
+    for key, expected in expected_decimals.items():
+        observed = _report_decimal(report[key], field_name=f"{artifact_label} trade report {key}")
+        if observed != expected:
+            raise ValueError(f"{artifact_label} trade report {key} mismatch")
+    if report["top3_gross_win_trade_ids"] != top3_ids:
+        raise ValueError(f"{artifact_label} trade report top3_gross_win_trade_ids mismatch")
+    expected_top1_id = ranked[0][1] if ranked else None
+    if report["top1_gross_win_trade_id"] != expected_top1_id:
+        raise ValueError(f"{artifact_label} trade report top1_gross_win_trade_id mismatch")
+    if type(report["top1_gross_win_trade_id"]) not in (int, type(None)):
+        raise ValueError(f"{artifact_label} trade report top1_gross_win_trade_id schema mismatch")
+
+    if trades:
+        gross_bp = [float(Decimal(t["gross_pnl"]) / Decimal(t["entry_notional"]) * Decimal("10000")) for t in trades]
+        net_r = [float(Decimal(t["net_pnl"]) / Decimal(t["planned_risk_amount"])) for t in trades]
+        expected_gross_mean: float | None = sum(gross_bp) / len(gross_bp)
+        expected_net_mean: float | None = sum(net_r) / len(net_r)
+        expected_win_rate: float | None = wins / len(trades)
+    else:
+        expected_gross_mean = None
+        expected_net_mean = None
+        expected_win_rate = None
+    _close_float_or_none(
+        report["gross_expectancy_bp"],
+        expected_gross_mean,
+        field_name=f"{artifact_label} trade report gross_expectancy_bp",
+    )
+    _close_float_or_none(
+        report["net_expectancy_r"],
+        expected_net_mean,
+        field_name=f"{artifact_label} trade report net_expectancy_r",
+    )
+    _close_float_or_none(
+        report["win_rate"],
+        expected_win_rate,
+        field_name=f"{artifact_label} trade report win_rate",
+    )
+    expected_top1 = expected_top3 = expected_ex_top3 = None
+    if total_wins > _ZERO:
+        expected_top1 = float(ranked[0][0] / total_wins)
+        top3_total = sum((value for value, _ in ranked[:3]), _ZERO)
+        expected_top3 = float(top3_total / total_wins)
+        expected_ex_top3 = float((total_wins - top3_total) / total_wins)
+    _close_float_or_none(
+        report["top1_gross_win_share"],
+        expected_top1,
+        field_name=f"{artifact_label} trade report top1_gross_win_share",
+    )
+    _close_float_or_none(
+        report["top3_gross_win_share"],
+        expected_top3,
+        field_name=f"{artifact_label} trade report top3_gross_win_share",
+    )
+    _close_float_or_none(
+        report["ex_top3_gross_win_share"],
+        expected_ex_top3,
+        field_name=f"{artifact_label} trade report ex_top3_gross_win_share",
+    )
+    for key in (
+        "gross_expectancy_ci_low_bp",
+        "gross_expectancy_ci_high_bp",
+        "net_expectancy_ci_low_r",
+        "net_expectancy_ci_high_r",
+    ):
+        _require_float_or_none(report[key], field_name=f"{artifact_label} trade report {key}")
+
+
+def _validate_exposure_section(
+    raw_exposure: object,
+    expected_exposure: dict[str, Decimal],
+    *,
+    artifact_label: str,
+) -> None:
+    if type(raw_exposure) is not dict or set(raw_exposure) != _EXPOSURE_KEYS:
+        raise ValueError(f"{artifact_label} statistics exposure schema mismatch")
+    for key in _EXPOSURE_KEYS:
+        _close_float(
+            raw_exposure[key],
+            float(expected_exposure[key]),
+            field_name=f"{artifact_label} statistics exposure.{key}",
+        )
+
+
+def _curve_drawdown(initial_equity: Decimal, rows: list[dict[str, Any]]) -> float:
+    peak = initial_equity
+    worst = _ZERO
+    for row in rows:
+        equity = row["equity"]
+        if equity > peak:
+            peak = equity
+        if peak > _ZERO:
+            worst = max(worst, (peak - equity) / peak)
+    return float(worst)
 
 
 def _validate_event_economics(events: list[dict[str, Any]], *, label: str) -> None:
@@ -1276,6 +1810,7 @@ def _validate_curve_ledger(
     window: PeriodWindow,
     label: str,
     final_equity: Decimal,
+    candle_closes: Sequence[Decimal],
 ) -> dict[str, Decimal | float]:
     entries = {trade["entry_bar_index"]: (index, trade) for index, trade in enumerate(trades)}
     exits = {trade["exit_bar_index"]: (index, trade) for index, trade in enumerate(trades)}
@@ -1320,13 +1855,14 @@ def _validate_curve_ledger(
         else:
             if position_value <= _ZERO:
                 raise ValueError(f"{label} curve row {bar} missing positive mark-to-market")
-            implied_mark = position_value / Decimal(active_trade["quantity"])
-            if implied_mark <= _ZERO or not implied_mark.is_finite():
-                raise ValueError(f"{label} curve row {bar} implied mark is invalid")
-            if abs(_q(Decimal(active_trade["quantity"]) * implied_mark) - position_value) > (
-                _PRICE_QUANTUM
-            ):
-                raise ValueError(f"{label} curve row {bar} MTM conversion inconsistent")
+            expected_position = _q(
+                Decimal(active_trade["quantity"]) * candle_closes[bar]
+            )
+            if position_value != expected_position:
+                raise ValueError(
+                    f"{label} curve row {bar} mark-to-market does not match "
+                    "q(quantity * candle.close)"
+                )
         if _q(row["cash"] + position_value) != equity:
             raise ValueError(f"{label} curve row {bar} equity identity failed")
     if active_trade is not None:
@@ -1369,6 +1905,7 @@ def _validate_scenario_result(
     name: str,
     window: PeriodWindow,
     artifact_label: str,
+    candle_closes: Sequence[Decimal],
 ) -> dict[str, Any]:
     label = f"{artifact_label} scenario {name}"
     if type(raw_result) is not dict or set(raw_result) != _SCENARIO_RESULT_KEYS:
@@ -1416,6 +1953,7 @@ def _validate_scenario_result(
         window=window,
         label=label,
         final_equity=final_equity,
+        candle_closes=candle_closes,
     )
     return {
         "name": name,
@@ -1430,28 +1968,93 @@ def _validate_scenario_result(
     }
 
 
+def _validate_candle_closes(
+    raw_evidence: dict[str, Any],
+    *,
+    window: PeriodWindow,
+    artifact_label: str,
+) -> list[Decimal]:
+    raw_closes = raw_evidence["candle_closes"]
+    if type(raw_closes) is not list or len(raw_closes) != window.bars_processed:
+        raise ValueError(f"{artifact_label} candle_closes schema mismatch")
+    canonical: list[str] = []
+    for index, value in enumerate(raw_closes):
+        if type(value) is not str:
+            raise ValueError(f"{artifact_label} candle_closes[{index}] must be a string")
+        normalized = canonical_decimal_string(
+            value, field_name=f"{artifact_label} candle_closes[{index}]"
+        )
+        if normalized != value:
+            raise ValueError(
+                f"{artifact_label} candle_closes[{index}] must use canonical exact decimal form"
+            )
+        close = Decimal(normalized)
+        if close <= _ZERO:
+            raise ValueError(f"{artifact_label} candle_closes[{index}] must be positive")
+        canonical.append(value)
+    declared_digest = raw_evidence["market_data_sha256"]
+    if type(declared_digest) is not str or len(declared_digest) != 64:
+        raise ValueError(f"{artifact_label} market_data_sha256 schema mismatch")
+    if declared_digest != market_data_closes_digest(canonical):
+        raise ValueError(f"{artifact_label} market_data_sha256 does not match candle_closes")
+    return [Decimal(value) for value in canonical]
+
+
+def _validate_authoritative_candles(
+    candles: Sequence[Any],
+    *,
+    canonical_closes: Sequence[Decimal],
+    window: PeriodWindow,
+    artifact_label: str,
+) -> None:
+    if len(candles) != window.bars_processed:
+        raise ValueError(f"{artifact_label} authoritative candles length mismatch")
+    for index, candle in enumerate(candles):
+        open_time = getattr(candle, "open_time", None)
+        if open_time != window.start + _H4 * index:
+            raise ValueError(f"{artifact_label} authoritative candle {index} timestamp mismatch")
+        close = getattr(candle, "close", None)
+        if type(close) is Decimal:
+            observed = close
+        else:
+            observed = Decimal(
+                canonical_decimal_string(close, field_name=f"{artifact_label} candle {index} close")
+            )
+        if observed != canonical_closes[index]:
+            raise ValueError(
+                f"{artifact_label} authoritative candle {index} close contradicts evidence"
+            )
+
+
 def _validate_scenario_evidence(
     raw_evidence: object,
     *,
     window: PeriodWindow,
     artifact_label: str,
-) -> dict[str, dict[str, Any]]:
+) -> tuple[dict[str, dict[str, Any]], list[Decimal]]:
     if type(raw_evidence) is not dict or set(raw_evidence) != _SCENARIO_EVIDENCE_KEYS:
         raise ValueError(f"{artifact_label} scenario_evidence schema mismatch")
+    if type(raw_evidence["schema_version"]) is not str:
+        raise ValueError(f"{artifact_label} scenario_evidence schema_version mismatch")
     if raw_evidence["schema_version"] != _SCENARIO_EVIDENCE_SCHEMA:
         raise ValueError(f"{artifact_label} scenario_evidence schema_version mismatch")
+    candle_closes = _validate_candle_closes(
+        raw_evidence, window=window, artifact_label=artifact_label
+    )
     raw_scenarios = raw_evidence["scenarios"]
     if type(raw_scenarios) is not dict or set(raw_scenarios) != set(_COST_ORDER):
         raise ValueError(f"{artifact_label} scenario_evidence scenario keys mismatch")
-    return {
+    scenarios = {
         name: _validate_scenario_result(
             raw_scenarios[name],
             name=name,
             window=window,
             artifact_label=artifact_label,
+            candle_closes=candle_closes,
         )
         for name in _COST_ORDER
     }
+    return scenarios, candle_closes
 
 
 def _validate_scenario_summaries(
@@ -1521,31 +2124,25 @@ def _validate_cost_sensitivity(
 ) -> None:
     if type(raw_sensitivity) is not dict:
         raise ValueError(f"{artifact_label} cost_sensitivity must be an object")
-    if not {
-        "net_returns",
-        "optimistic_ge_base",
-        "base_ge_conservative",
-        "monotonic_non_increasing",
-    } <= set(raw_sensitivity):
-        raise ValueError(f"{artifact_label} cost_sensitivity is incomplete")
+    if set(raw_sensitivity) != _COST_SENSITIVITY_KEYS:
+        raise ValueError(f"{artifact_label} cost_sensitivity schema mismatch")
     net_returns = raw_sensitivity["net_returns"]
     if type(net_returns) is not dict or set(net_returns) != set(_COST_ORDER):
         raise ValueError(f"{artifact_label} cost_sensitivity net_returns keys mismatch")
-    returns_obj = raw_sensitivity.get("returns")
+    returns_obj = raw_sensitivity["returns"]
+    if type(returns_obj) is not dict or set(returns_obj) != set(_COST_ORDER):
+        raise ValueError(f"{artifact_label} cost_sensitivity returns keys mismatch")
     for name in _COST_ORDER:
         _close_float(
             net_returns[name],
             scenario_returns[name],
             field_name=f"{artifact_label} cost_sensitivity net_returns.{name}",
         )
-        if returns_obj is not None:
-            if type(returns_obj) is not dict or set(returns_obj) != set(_COST_ORDER):
-                raise ValueError(f"{artifact_label} cost_sensitivity returns keys mismatch")
-            _close_float(
-                returns_obj[name],
-                scenario_returns[name],
-                field_name=f"{artifact_label} cost_sensitivity returns.{name}",
-            )
+        _close_float(
+            returns_obj[name],
+            scenario_returns[name],
+            field_name=f"{artifact_label} cost_sensitivity returns.{name}",
+        )
     optimistic_ge_base = scenario_returns["optimistic"] >= scenario_returns["base"]
     base_ge_conservative = scenario_returns["base"] >= scenario_returns["conservative"]
     for key, expected in (
@@ -1565,8 +2162,10 @@ def _validate_ledger_audit(
 ) -> None:
     if type(raw_audit) is not dict:
         raise ValueError(f"{artifact_label} ledger_audit must be an object")
-    base = raw_audit.get("base")
-    by_scenario = raw_audit.get("by_scenario")
+    if set(raw_audit) != _LEDGER_AUDIT_KEYS:
+        raise ValueError(f"{artifact_label} ledger_audit schema mismatch")
+    base = raw_audit["base"]
+    by_scenario = raw_audit["by_scenario"]
     if type(base) is not dict or type(by_scenario) is not dict:
         raise ValueError(f"{artifact_label} ledger_audit schema mismatch")
     expected_base_keys = {
@@ -1900,6 +2499,9 @@ def _summary_row(trades: list[dict[str, Any]]) -> dict[str, Any]:
         "gross_expectancy_bp": gross_bp,
         "net_expectancy_r": net_r,
         "win_rate": wins / count if count else None,
+        "entry_notional_sum": str(_q(notional)),
+        "planned_risk_sum": str(_q(planned)),
+        "win_count": wins,
     }
 
 
@@ -1916,18 +2518,152 @@ def _derive_half_year_report(trades: list[dict[str, Any]]) -> dict[str, Any]:
     return {key: _summary_row(groups[key]) for key in sorted(groups)}
 
 
-def _assert_summary_row_equal(observed: object, expected: dict[str, Any], *, label: str) -> None:
-    if type(observed) is not dict or set(observed) != set(expected):
+def _validate_summary_row(
+    observed: object,
+    *,
+    label: str,
+    allow_zero: bool,
+) -> tuple[int, Decimal, Decimal, Decimal, Decimal, Decimal, int]:
+    if type(observed) is not dict or set(observed) != _SUMMARY_ROW_KEYS:
         raise ValueError(f"{label} summary row schema mismatch")
-    for key, expected_value in expected.items():
-        observed_value = observed[key]
-        if key in {"gross_pnl_before_costs", "net_pnl", "total_cost"}:
-            if _dec(observed_value, field_name=f"{label}.{key}") != Decimal(str(expected_value)):
-                raise ValueError(f"{label}.{key} mismatch")
-        elif isinstance(expected_value, float):
-            _close_float(observed_value, expected_value, field_name=f"{label}.{key}")
-        elif observed_value != expected_value:
-            raise ValueError(f"{label}.{key} mismatch")
+    count = _require_int(
+        observed["trade_count"], field_name=f"{label}.trade_count", nonnegative=True
+    )
+    if not allow_zero and count <= 0:
+        raise ValueError(f"{label}.trade_count must be positive")
+    gross = _report_decimal(
+        observed["gross_pnl_before_costs"], field_name=f"{label}.gross_pnl_before_costs"
+    )
+    net = _report_decimal(observed["net_pnl"], field_name=f"{label}.net_pnl")
+    cost = _report_decimal(observed["total_cost"], field_name=f"{label}.total_cost")
+    notional = _report_decimal(
+        observed["entry_notional_sum"], field_name=f"{label}.entry_notional_sum"
+    )
+    planned = _report_decimal(
+        observed["planned_risk_sum"], field_name=f"{label}.planned_risk_sum"
+    )
+    if notional < _ZERO or planned < _ZERO:
+        raise ValueError(f"{label} denominators must be non-negative")
+    wins = _require_int(observed["win_count"], field_name=f"{label}.win_count", nonnegative=True)
+    if wins > count:
+        raise ValueError(f"{label}.win_count exceeds trade_count")
+    if net != gross - cost:
+        raise ValueError(f"{label} net/gross/cost mismatch")
+    expected_bp = float(gross / notional * Decimal("10000")) if notional > _ZERO else None
+    expected_r = float(net / planned) if planned > _ZERO else None
+    expected_win_rate = wins / count if count else None
+    _close_float_or_none(
+        observed["gross_expectancy_bp"],
+        expected_bp,
+        field_name=f"{label}.gross_expectancy_bp",
+    )
+    _close_float_or_none(
+        observed["net_expectancy_r"],
+        expected_r,
+        field_name=f"{label}.net_expectancy_r",
+    )
+    _close_float_or_none(
+        observed["win_rate"],
+        expected_win_rate,
+        field_name=f"{label}.win_rate",
+    )
+    return count, gross, net, cost, notional, planned, wins
+
+
+def _assert_summary_row_equal(observed: object, expected: dict[str, Any], *, label: str) -> None:
+    count, gross, net, cost, notional, planned, wins = _validate_summary_row(
+        observed, label=label, allow_zero=True
+    )
+    assert type(observed) is dict
+    expected_count = expected["trade_count"]
+    if count != expected_count:
+        raise ValueError(f"{label}.trade_count mismatch")
+    expected_gross = _report_decimal(
+        expected["gross_pnl_before_costs"], field_name=f"{label} expected gross"
+    )
+    expected_net = _report_decimal(expected["net_pnl"], field_name=f"{label} expected net")
+    expected_cost = _report_decimal(
+        expected["total_cost"], field_name=f"{label} expected cost"
+    )
+    expected_notional = _report_decimal(
+        expected["entry_notional_sum"], field_name=f"{label} expected notional"
+    )
+    expected_planned = _report_decimal(
+        expected["planned_risk_sum"], field_name=f"{label} expected planned"
+    )
+    if (
+        gross != expected_gross
+        or net != expected_net
+        or cost != expected_cost
+        or notional != expected_notional
+        or planned != expected_planned
+        or wins != expected["win_count"]
+    ):
+        raise ValueError(f"{label} summary row values mismatch")
+
+
+def _validate_regime_context_section(
+    groups: object,
+    *,
+    section: str,
+    trades: list[dict[str, Any]],
+    artifact_label: str,
+) -> None:
+    if type(groups) is not dict:
+        raise ValueError(f"{artifact_label} regime_analysis missing {section}")
+    prefix = f"{artifact_label} regime {section}"
+    row_count = 0
+    row_gross = _ZERO
+    row_net = _ZERO
+    row_cost = _ZERO
+    row_notional = _ZERO
+    row_planned = _ZERO
+    row_wins = 0
+    for group_name, row in groups.items():
+        if type(group_name) is not str or not group_name:
+            raise ValueError(f"{prefix} group name must be a non-empty string")
+        if section == "by_trend_context":
+            if group_name not in _TREND_CONTEXTS:
+                raise ValueError(f"{prefix} invalid group name {group_name!r}")
+        elif section == "by_volatility_context":
+            if group_name not in _VOLATILITY_CONTEXTS:
+                raise ValueError(f"{prefix} invalid group name {group_name!r}")
+        else:
+            if group_name.count("|") != 1:
+                raise ValueError(f"{prefix} invalid group name {group_name!r}")
+            trend_name, volatility_name = group_name.split("|")
+            if (
+                trend_name not in _TREND_CONTEXTS
+                or volatility_name not in _VOLATILITY_CONTEXTS
+            ):
+                raise ValueError(f"{prefix} invalid group name {group_name!r}")
+        count, gross, net, cost, notional, planned, wins = _validate_summary_row(
+            row, label=f"{prefix}.{group_name}", allow_zero=False
+        )
+        row_count += count
+        row_gross += gross
+        row_net += net
+        row_cost += cost
+        row_notional += notional
+        row_planned += planned
+        row_wins += wins
+    total_count = len(trades)
+    total_gross = sum((Decimal(t["gross_pnl"]) for t in trades), _ZERO)
+    total_net = sum((Decimal(t["net_pnl"]) for t in trades), _ZERO)
+    total_cost = sum((Decimal(t["total_cost"]) for t in trades), _ZERO)
+    total_notional = sum((Decimal(t["entry_notional"]) for t in trades), _ZERO)
+    total_planned = sum((Decimal(t["planned_risk_amount"]) for t in trades), _ZERO)
+    total_wins = sum((1 for t in trades if Decimal(t["net_pnl"]) > _ZERO), 0)
+    if (
+        row_count != total_count
+        or _q(row_gross) != _q(total_gross)
+        or _q(row_net) != _q(total_net)
+        or _q(row_cost) != _q(total_cost)
+        or _q(row_notional) != _q(total_notional)
+        or _q(row_planned) != _q(total_planned)
+        or row_wins != total_wins
+    ):
+        raise ValueError(f"{artifact_label} regime {section} contradicts trade totals")
 
 
 def _validate_regime_analysis(
@@ -1935,74 +2671,41 @@ def _validate_regime_analysis(
     trades: list[dict[str, Any]],
     *,
     artifact_label: str,
-) -> None:
+) -> dict[str, Any]:
     if type(raw_regime) is not dict:
         raise ValueError(f"{artifact_label} regime_analysis must be an object")
-    if "by_calendar_half_year" not in raw_regime:
-        raise ValueError(f"{artifact_label} regime_analysis missing by_calendar_half_year")
+    if set(raw_regime) != _REGIME_ANALYSIS_KEYS:
+        raise ValueError(f"{artifact_label} regime_analysis schema mismatch")
+    for field_name in (
+        "note",
+        "trend_context_definition",
+        "volatility_context_definition",
+    ):
+        _require_str(raw_regime[field_name], field_name=f"{artifact_label} regime {field_name}")
     expected_half = _derive_half_year_report(trades)
     observed_half = raw_regime["by_calendar_half_year"]
     if type(observed_half) is not dict or set(observed_half) != set(expected_half):
         raise ValueError(f"{artifact_label} regime half-year keys mismatch")
     for key, row in expected_half.items():
+        if type(key) is not str or _HALF_YEAR_RE.fullmatch(key) is None:
+            raise ValueError(f"{artifact_label} regime half-year key mismatch")
         _assert_summary_row_equal(
             observed_half[key],
             row,
             label=f"{artifact_label} regime half-year {key}",
         )
-    total_count = len(trades)
-    total_gross = sum((Decimal(t["gross_pnl"]) for t in trades), _ZERO)
-    total_net = sum((Decimal(t["net_pnl"]) for t in trades), _ZERO)
-    total_cost = sum((Decimal(t["total_cost"]) for t in trades), _ZERO)
     for section in (
         "by_trend_context",
         "by_volatility_context",
         "by_combined_context",
     ):
-        groups = raw_regime.get(section)
-        if type(groups) is not dict:
-            raise ValueError(f"{artifact_label} regime_analysis missing {section}")
-        row_count = 0
-        row_gross = _ZERO
-        row_net = _ZERO
-        row_cost = _ZERO
-        for group_name, row in groups.items():
-            if type(row) is not dict:
-                raise ValueError(
-                    f"{artifact_label} regime {section}.{group_name} must be an object"
-                )
-            expected_row = _summary_row([])
-            if set(row) != set(expected_row):
-                raise ValueError(f"{artifact_label} regime {section}.{group_name} schema mismatch")
-            count = row["trade_count"]
-            if type(count) is not int or count <= 0:
-                raise ValueError(f"{artifact_label} regime {section}.{group_name} count invalid")
-            row_count += count
-            gross = Decimal(
-                canonical_decimal_string(row["gross_pnl_before_costs"], field_name="regime gross")
-            )
-            net = Decimal(canonical_decimal_string(row["net_pnl"], field_name="regime net"))
-            cost = Decimal(canonical_decimal_string(row["total_cost"], field_name="regime cost"))
-            row_gross += gross
-            row_net += net
-            row_cost += cost
-            if net != gross - cost:
-                raise ValueError(
-                    f"{artifact_label} regime {section}.{group_name} net/gross/cost mismatch"
-                )
-            if row["win_rate"] is not None and (
-                type(row["win_rate"]) is bool
-                or not isinstance(row["win_rate"], int | float)
-                or not 0.0 <= float(row["win_rate"]) <= 1.0
-            ):
-                raise ValueError(f"{artifact_label} regime win_rate invalid")
-        if (
-            row_count != total_count
-            or row_gross != total_gross
-            or row_net != total_net
-            or row_cost != total_cost
-        ):
-            raise ValueError(f"{artifact_label} regime {section} contradicts trade totals")
+        _validate_regime_context_section(
+            raw_regime[section],
+            section=section,
+            trades=trades,
+            artifact_label=artifact_label,
+        )
+    return copy.deepcopy(raw_regime)
 
 
 @dataclass(frozen=True)
@@ -2036,15 +2739,18 @@ _REQUIRED_ARTIFACT_KEYS = frozenset(
         "strategy_version",
         "preregistration_sha256",
         "config_hash",
+        "repository_commit",
         "period",
         "config",
         "cost_scenario",
         "cost_scenarios_bp_per_side",
         "candidate",
         "scenario_evidence",
+        "daily_equity_curve",
         "statistics",
         "ledger_audit",
         "decision",
+        "decision_reason",
         "gates",
         "gate_metrics",
         "benchmarks",
@@ -2061,10 +2767,18 @@ def _validate_artifact_provenance(
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     if type(output) is not dict:
         raise ValueError(f"{expected_label} artifact must be a JSON object")
+    _assert_finite_json(output, path=f"{expected_label} artifact")
     output_dict: dict[str, Any] = output
-    missing = _REQUIRED_ARTIFACT_KEYS - set(output_dict)
-    if missing:
-        raise ValueError(f"{expected_label} artifact is missing required fields: {sorted(missing)}")
+    if set(output_dict) != _REQUIRED_ARTIFACT_KEYS:
+        missing = _REQUIRED_ARTIFACT_KEYS - set(output_dict)
+        extra = set(output_dict) - _REQUIRED_ARTIFACT_KEYS
+        if missing:
+            raise ValueError(
+                f"{expected_label} artifact is missing required fields: {sorted(missing)}"
+            )
+        raise ValueError(
+            f"{expected_label} artifact has unexpected top-level fields: {sorted(extra)}"
+        )
     for field, expected in (
         ("schema_version", HARNESS_VERSION),
         ("harness_version", HARNESS_VERSION),
@@ -2078,13 +2792,19 @@ def _validate_artifact_provenance(
         value = output_dict[field]
         if type(value) is not str or value != expected:
             raise ValueError(f"{expected_label} artifact {field} mismatch")
+    repository_commit = output_dict["repository_commit"]
+    if repository_commit is not None and type(repository_commit) is not str:
+        raise ValueError(f"{expected_label} artifact repository_commit schema mismatch")
+    if type(output_dict["decision_reason"]) is not str:
+        raise ValueError(f"{expected_label} artifact decision_reason must be a string")
     declared_hash = output_dict["config_hash"]
     if type(declared_hash) is not str or not declared_hash:
         raise FrozenConfigurationError(
             f"{expected_label} artifact config_hash must be a non-empty string"
         )
     validate_artifact_cost_table(output_dict["cost_scenarios_bp_per_side"])
-    if output_dict["decision"] not in {"PASS", "FAIL", "INCONCLUSIVE"}:
+    decision = output_dict["decision"]
+    if type(decision) is not str or decision not in {"PASS", "FAIL", "INCONCLUSIVE"}:
         raise ValueError("invalid input artifact decision")
     if type(output_dict["config"]) is not dict:
         raise FrozenConfigurationError("artifact embedded config must be an object")
@@ -2092,12 +2812,69 @@ def _validate_artifact_provenance(
         output_dict["config"],
         declared_config_hash=declared_hash,
     )
-    if type(output_dict["candidate"]) is not dict:
-        raise ValueError(f"{expected_label} artifact is missing candidate data")
-    if type(output_dict["statistics"]) is not dict:
-        raise ValueError(f"{expected_label} artifact is missing statistics")
+    candidate = output_dict["candidate"]
+    if type(candidate) is not dict or set(candidate) != _CANDIDATE_KEYS:
+        raise ValueError(f"{expected_label} artifact candidate schema mismatch")
+    for field in ("initial_equity", "final_equity", "reconciliation_residual"):
+        if type(candidate[field]) is not str:
+            raise ValueError(f"{expected_label} artifact candidate {field} must be a string")
+    for field in ("bars_processed", "trade_count"):
+        _require_int(
+            candidate[field],
+            field_name=f"{expected_label} artifact candidate {field}",
+            nonnegative=True,
+        )
+    _require_bool(
+        candidate["reconciliation_ok"],
+        field_name=f"{expected_label} artifact candidate reconciliation_ok",
+    )
+    _require_float_or_none(
+        candidate["net_return"],
+        field_name=f"{expected_label} artifact candidate net_return",
+        allow_none=False,
+    )
+    for field in ("trades", "events", "mark_to_market_curve"):
+        if type(candidate[field]) is not list:
+            raise ValueError(f"{expected_label} artifact candidate {field} must be a list")
+    statistics = output_dict["statistics"]
+    if type(statistics) is not dict or set(statistics) != _STATISTICS_KEYS:
+        raise ValueError(f"{expected_label} artifact statistics schema mismatch")
+    if type(statistics["trade"]) is not dict:
+        raise ValueError(f"{expected_label} artifact is missing trade statistics")
+    if type(statistics["portfolio_bootstraps"]) is not dict:
+        raise ValueError(f"{expected_label} artifact portfolio_bootstraps schema mismatch")
+    if type(statistics["folds"]) is not dict:
+        raise ValueError(f"{expected_label} artifact folds schema mismatch")
+    if type(statistics["exposure"]) is not dict:
+        raise ValueError(f"{expected_label} artifact exposure schema mismatch")
+    if type(statistics["scenario_summaries"]) is not dict:
+        raise ValueError(f"{expected_label} artifact scenario_summaries schema mismatch")
+    if type(statistics["cost_sensitivity"]) is not dict:
+        raise ValueError(f"{expected_label} artifact cost_sensitivity schema mismatch")
+    _require_bool(
+        statistics["risk_limits_ok"],
+        field_name=f"{expected_label} artifact statistics risk_limits_ok",
+    )
+    _require_int(
+        statistics["daily_return_count"],
+        field_name=f"{expected_label} artifact statistics daily_return_count",
+        nonnegative=True,
+    )
+    _require_float_or_none(
+        statistics["max_drawdown"],
+        field_name=f"{expected_label} artifact statistics max_drawdown",
+        allow_none=False,
+    )
     if type(output_dict["ledger_audit"]) is not dict:
         raise ValueError(f"{expected_label} artifact is missing ledger audit")
+    if type(output_dict["benchmarks"]) is not dict:
+        raise ValueError(f"{expected_label} artifact benchmarks schema mismatch")
+    if type(output_dict["gap_stop_report"]) is not dict:
+        raise ValueError(f"{expected_label} artifact gap_stop_report schema mismatch")
+    if type(output_dict["regime_analysis"]) is not dict:
+        raise ValueError(f"{expected_label} artifact regime_analysis schema mismatch")
+    if type(output_dict["daily_equity_curve"]) is not list:
+        raise ValueError(f"{expected_label} artifact daily_equity_curve schema mismatch")
     return output_dict, output_dict["config"]
 
 
@@ -2117,16 +2894,17 @@ def validate_source_artifact(
     output: object,
     *,
     expected_label: str,
+    candles: Sequence[Any] | None = None,
 ) -> ValidatedSourceArtifact:
-    """Apply the complete Stage 3AY artifact trust-boundary pipeline.
+    """Apply the complete Stage 3BA artifact trust-boundary pipeline.
 
-    Order is fixed: frozen configuration/provenance identity -> artifact schema
-    and period boundary -> canonical trade/event parsing -> duplicate/conflict
-    rejection -> lifecycle reconciliation -> full economic/accounting/risk
-    validation under all frozen cost scenarios -> canonical report/benchmark/
-    curve/scenario evidence verification -> derived counts and returns.  No
-    gate or report value is consumed from caller claims without independently
-    matching canonical evidence.
+    Order is fixed: JSON finiteness/exact-type checks -> frozen configuration
+    and provenance identity -> exact artifact/period schema and boundary ->
+    canonical trade/event parsing -> duplicate/conflict rejection -> lifecycle
+    reconciliation -> full economic/accounting/risk validation under all
+    frozen cost scenarios -> exact report/benchmark/curve/scenario evidence
+    verification -> derived counts and returns.  When authoritative candles
+    are supplied they must match the embedded canonical close evidence exactly.
     """
 
     validate_config(FROZEN_CONFIG)
@@ -2134,20 +2912,18 @@ def validate_source_artifact(
         output, expected_label=expected_label
     )
     period_schema = extract_period_metadata(artifact, expected_label=expected_label)
-    if artifact["decision"] != "INCONCLUSIVE":
+    if type(artifact["decision"]) is not str or artifact["decision"] != "INCONCLUSIVE":
         raise ValueError(
             f"{expected_label} source-period artifact decision must be INCONCLUSIVE "
             "because single-period G2 sample context is incomplete"
         )
     candidate = artifact["candidate"]
-    raw_trades = candidate.get("trades")
-    raw_events = candidate.get("events")
-    if raw_trades is None or not isinstance(raw_trades, list):
+    raw_trades = candidate["trades"]
+    raw_events = candidate["events"]
+    if type(raw_trades) is not list:
         raise ValueError(f"{expected_label} artifact trades must be a list")
-    if raw_events is None or not isinstance(raw_events, list):
+    if type(raw_events) is not list:
         raise ValueError(f"{expected_label} artifact events must be a list")
-    if type(candidate.get("trade_count")) is not int:
-        raise ValueError(f"{expected_label} artifact trade_count does not match actual trades")
     trades = canonicalize_trades(raw_trades, label=expected_label)
     events = canonicalize_events(
         raw_events, label=expected_label, bars=period_schema.bars_processed
@@ -2159,37 +2935,41 @@ def validate_source_artifact(
     if candidate["trade_count"] != len(trades):
         raise ValueError(f"{expected_label} artifact trade_count does not match actual trades")
     statistics = artifact["statistics"]
-    reported_trade_stats = statistics.get("trade")
-    if type(reported_trade_stats) is not dict:
-        raise ValueError(f"{expected_label} artifact is missing trade statistics")
-    if reported_trade_stats.get("trade_count") != len(trades):
+    if statistics["trade"].get("trade_count") != len(trades):
         raise ValueError(
             f"{expected_label} artifact statistics trade_count does not match actual trades"
         )
 
     # Validate the base candidate through the same complete economic pipeline
     # represented by its integrity-bound scenario evidence.
-    scenarios = _validate_scenario_evidence(
+    scenarios, candle_closes = _validate_scenario_evidence(
         artifact["scenario_evidence"],
         window=window,
         artifact_label=expected_label,
     )
+    if candles is not None:
+        _validate_authoritative_candles(
+            candles,
+            canonical_closes=candle_closes,
+            window=window,
+            artifact_label=expected_label,
+        )
     base_scenario = scenarios["base"]
-    if candidate.get("bars_processed") != window.bars_processed:
+    if candidate["bars_processed"] != window.bars_processed:
         raise ValueError(f"{expected_label} artifact bars_processed mismatch")
     if (
-        _dec(candidate.get("initial_equity"), field_name=f"{expected_label} initial_equity")
+        _dec(candidate["initial_equity"], field_name=f"{expected_label} initial_equity")
         != base_scenario["initial_equity"]
     ):
         raise ValueError(f"{expected_label} artifact initial equity does not match frozen config")
-    final_equity = _dec(candidate.get("final_equity"), field_name=f"{expected_label} final_equity")
+    final_equity = _dec(candidate["final_equity"], field_name=f"{expected_label} final_equity")
     if final_equity != base_scenario["final_equity"]:
         raise ValueError(f"{expected_label} artifact final equity does not reconcile to evidence")
-    if candidate.get("reconciliation_ok") is not True:
+    if candidate["reconciliation_ok"] is not True:
         raise ValueError(f"{expected_label} artifact reconciliation_ok must be true")
     if (
         _dec(
-            candidate.get("reconciliation_residual"),
+            candidate["reconciliation_residual"],
             field_name=f"{expected_label} reconciliation_residual",
         )
         != _ZERO
@@ -2199,31 +2979,63 @@ def validate_source_artifact(
         raise ValueError(f"{expected_label} candidate trades contradict scenario evidence")
     if events != base_scenario["events"]:
         raise ValueError(f"{expected_label} candidate events contradict scenario evidence")
-    raw_base_curve = candidate.get("mark_to_market_curve")
     base_curve = _canonical_curve_rows(
-        raw_base_curve, window=window, label=f"{expected_label} candidate"
+        candidate["mark_to_market_curve"], window=window, label=f"{expected_label} candidate"
     )
     if _curve_tokens(base_curve) != _curve_tokens(base_scenario["curve"]):
         raise ValueError(f"{expected_label} candidate curve contradicts scenario evidence")
 
     scenario_returns = _validate_scenario_summaries(
-        statistics.get("scenario_summaries"),
+        statistics["scenario_summaries"],
         scenarios,
         artifact_label=expected_label,
     )
     _validate_cost_sensitivity(
-        statistics.get("cost_sensitivity"),
+        statistics["cost_sensitivity"],
         scenario_returns,
         artifact_label=expected_label,
     )
+    _validate_trade_report(
+        statistics["trade"],
+        trades,
+        artifact_label=expected_label,
+    )
+    _validate_portfolio_section(
+        statistics["portfolio_bootstraps"],
+        artifact_label=expected_label,
+    )
+    _validate_folds_section(
+        statistics["folds"],
+        artifact_label=expected_label,
+    )
+    _validate_exposure_section(
+        statistics["exposure"],
+        base_scenario["exposure"],
+        artifact_label=expected_label,
+    )
+    _validate_daily_curve(
+        artifact["daily_equity_curve"],
+        artifact_label=expected_label,
+        final_equity=final_equity,
+    )
+    daily_count = len(artifact["daily_equity_curve"]) - 1
+    if statistics["daily_return_count"] != daily_count:
+        raise ValueError(f"{expected_label} statistics daily_return_count mismatch")
+    if statistics["portfolio_bootstraps"]["daily_return_count"] != daily_count:
+        raise ValueError(f"{expected_label} portfolio daily_return_count mismatch")
+    _close_float(
+        statistics["max_drawdown"],
+        _curve_drawdown(Decimal("1000"), base_curve),
+        field_name=f"{expected_label} statistics max_drawdown",
+    )
     risk_ok = all(scenario["risk_limits_ok"] for scenario in scenarios.values())
-    if statistics.get("risk_limits_ok") is not risk_ok:
+    if statistics["risk_limits_ok"] is not risk_ok:
         raise ValueError(f"{expected_label} statistics risk_limits_ok contradicts evidence")
     expected_base_return = float(
         base_scenario["final_equity"] / base_scenario["initial_equity"] - _ONE
     )
     _close_float(
-        candidate.get("net_return"),
+        candidate["net_return"],
         expected_base_return,
         field_name=f"{expected_label} candidate net_return",
     )
@@ -2244,7 +3056,7 @@ def validate_source_artifact(
         derived_gap,
         label=expected_label,
     )
-    _validate_regime_analysis(
+    validated_regime = _validate_regime_analysis(
         artifact["regime_analysis"],
         trades,
         artifact_label=expected_label,
@@ -2266,5 +3078,5 @@ def validate_source_artifact(
         base_curve=base_curve,
         base_exposure=base_scenario["exposure"],
         gap_stop_report=derived_gap,
-        regime_analysis=artifact["regime_analysis"],
+        regime_analysis=validated_regime,
     )
