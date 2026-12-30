@@ -1,0 +1,302 @@
+{
+  "stage": "3BB",
+  "title": "Independent adversarial re-audit of Stage 3BA remediation",
+  "status": "INDEPENDENT_REAUDIT_COMPLETE_FAIL_TRUST_BOUNDARY_UNSAFE",
+  "created_at_utc": "2026-12-30",
+  "decision": "FAIL — TRUST BOUNDARY OR MARKET-PRICE PROVENANCE UNSAFE",
+  "historical_evaluation_authorized": false,
+  "development_validation_evaluation_authorized": false,
+  "historical_evaluation_run": false,
+  "stage3bc_started": false,
+  "audit_only_stage": true,
+  "implementation_modified": false,
+  "frozen_specification_modified": false,
+  "repository_provenance": {
+    "branch": "main",
+    "pre_audit_head": "b89c16625d49ac13e135b4258444cb9eede3fd35",
+    "pre_audit_head_equals_origin_main": true,
+    "pre_audit_working_tree_clean": true,
+    "stage3ba_final_commit": "f47477a79fd91f7b4d41483bc35256d550f88597",
+    "stage3ba_final_commit_short": "f47477a",
+    "stage3bb_test_commits_before_docs": [
+      "75eee4b",
+      "206ad36",
+      "a8067d0",
+      "126cc4d",
+      "cdc4fcc",
+      "909f867",
+      "a9a34d8",
+      "6853a93",
+      "b89c166"
+    ]
+  },
+  "frozen_specification": {
+    "preregistration_path": "docs/research/stage3ap/preregistration.json",
+    "preregistration_sha256": "a63a17f51c5ddd3c10c4380ba1fd61d13a2e03ba3a3358b5fdfc3922d995c484",
+    "preregistration_hash_verified": true,
+    "evaluation_config_sha256": "7da3ab21ddb0454fd601d7af19b987db640fc0746cf33c8e38f7ac732b465510",
+    "evaluation_config_hash_verified": true,
+    "stage3aq_candidate_path": "backend/app/services/backtest/stage3aq/btcusdt_4h_trend_pullback_continuation.py",
+    "stage3aq_candidate_sha256": "6f3635715b4f65362b3019dcd0d22b3d237c121fb8777825eac714b08b40c8a6",
+    "stage3aq_candidate_unchanged": true,
+    "strategy_or_economic_assumptions_changed": false
+  },
+  "audited_source_sha256": {
+    "backend/app/services/backtest/stage3as/__init__.py": "9b478beea450b445ce0bdb595f11168ae15510407b5057228e3292cfdbafd357",
+    "backend/app/services/backtest/stage3as/config.py": "06941b82cf46056fbb6012e0f801ac41a53ad04812876cd3876580168658e80a",
+    "backend/app/services/backtest/stage3as/data.py": "6e471e621f92b7b9660185053289729c1dcc0ab4eab5199fdffe409c098b77a5",
+    "backend/app/services/backtest/stage3as/execution.py": "e178d7c09f3d4c69407ac994afcf980a17ecfdb06be04cfaecbb7188e80c7de8",
+    "backend/app/services/backtest/stage3as/gates.py": "77ae4529a091776cc9dd7a872b46a41062f6c24bc1f59a6677c049cf83d19b76",
+    "backend/app/services/backtest/stage3as/harness.py": "3e151222aff275205406b50a4392df3ad8830f362e6a24508d33b0e7c6be5888",
+    "backend/app/services/backtest/stage3as/integrity.py": "561e4548efc7db14eacea8fd0667e2c261c09e4759dcfc5977a338352c1be01d",
+    "backend/app/services/backtest/stage3as/metrics.py": "ab72d206e1d2f8acb7323c73deb6012fb53f3aa27cdac28dd40ea28d48846b57"
+  },
+  "audit_test_sha256": {
+    "backend/tests/test_stage3bb_independent_audit.py": "144239a4ef4ed0048767f2a07166dc5fa55a695ada19531359fd6abc09c465a1",
+    "backend/tests/_stage3bb_independent_fixtures.py": "e30b9280aade3dd9267266e48efb221bd94f7988b2890f1eb50191776c91f39c"
+  },
+  "finding_status": {
+    "STAGE3AZ-F1": {
+      "severity": "medium",
+      "independent_status": "RESOLVED",
+      "evidence_report": "docs/STAGE3BB_NONFINITE_NUMERIC_AUDIT.md",
+      "summary": "NaN, +/-Infinity, booleans, numeric subclasses, Decimal, non-finite nested values, overflow arithmetic, and JSON roundtrip NaN all rejected; finite positive controls accepted.",
+      "tests": [
+        "test_stage3bb_f1_close_float_rejects_nonfinite_booleans_and_subclasses",
+        "test_stage3bb_f1_exact_json_finiteness_walker_rejects_coercions",
+        "test_stage3bb_f1_decimal_and_optional_float_helpers_reject_nonfinite",
+        "test_stage3bb_f1_nested_artifact_nonfinite_rejected",
+        "test_stage3bb_f1_nonfinite_survives_json_roundtrip_but_is_rejected",
+        "test_stage3bb_f1_bools_and_numeric_subclasses_rejected_in_reports"
+      ]
+    },
+    "STAGE3AZ-F2": {
+      "severity": "high",
+      "independent_status": "NOT_RESOLVED_PROVENANCE_GAP",
+      "evidence_reports": [
+        "docs/STAGE3BB_AUTHORITATIVE_CANDLE_PROVENANCE_AUDIT.md",
+        "docs/STAGE3BB_MARK_TO_MARKET_AND_DRAWDOWN_AUDIT.md",
+        "docs/STAGE3BB_COMBINED_PERIOD_TRUST_AUDIT.md"
+      ],
+      "resolved_portion": "Curve open marks are bound to q6(quantity * candle.close); mandatory candle sequences; digest/closes/schema/mark/combined tamper rejection; G7 and combined reconstruction verified.",
+      "unresolved_portion": "Candle authenticity is not independently established. Validation checks consistency between caller-supplied artifact and caller-supplied candles only. No dataset fingerprint, dataset SHA-256, file identity, or trusted fixture identity exists. Forged artifact/candle pair is accepted and flips G7/decision. Only close is bound by embedded evidence; interior OHLC/volume and entry/exit bar opens are not bound.",
+      "failing_expectation_tests": [
+        "test_stage3bb_f2_expected_full_ohlcv_identity_rejection",
+        "test_stage3bb_f2_expected_trust_anchor_rejects_untrusted_forged_candles",
+        "test_stage3bb_f2_expected_combined_trust_anchor_rejects_forged_source_pair"
+      ],
+      "documenting_tests": [
+        "test_stage3bb_f2_caller_candle_pair_is_not_anchored_to_trusted_identity",
+        "test_stage3bb_f2_interior_ohlc_and_volume_not_bound_by_embedded_closes",
+        "test_stage3bb_f2_ohlc_at_trade_entry_exit_bars_not_bound",
+        "test_stage3bb_f2_combined_accepts_forged_source_and_changes_g7_and_decision"
+      ]
+    },
+    "STAGE3AZ-F3": {
+      "severity": "medium",
+      "independent_status": "RESOLVED",
+      "evidence_report": "docs/STAGE3BB_REGIME_CONTEXT_AUDIT.md",
+      "summary": "Exact regime schema, group vocabulary, derived metrics, note/definitions, candle recomputation, detachment, and combined half-year re-derivation verified; forged values rejected."
+    },
+    "STAGE3AZ-F4": {
+      "severity": "low",
+      "independent_status": "PARTIALLY_RESOLVED",
+      "evidence_report": "docs/STAGE3BB_SCHEMA_AND_IMMUTABILITY_AUDIT.md",
+      "resolved_portion": "Exact top-level/nested key sets, exact JSON types, exact str decision, duplicate trade rejection, frozen validated result, detachment, post-validation mutation isolation verified.",
+      "unresolved_portion": "gates, gate_metrics, and decision_reason are accepted without schema/derivation revalidation (gates=None and gate_metrics forged accepted).",
+      "failing_expectation_tests": [
+        "test_stage3bb_f4_expected_gate_metrics_schema_enforced"
+      ],
+      "documenting_tests": [
+        "test_stage3bb_f4_gate_report_fields_currently_not_revalidated"
+      ]
+    }
+  },
+  "new_findings": [
+    {
+      "id": "STAGE3BB-F1",
+      "severity": "High",
+      "title": "Authoritative candle provenance is caller self-consistency only; no independent trust anchor",
+      "source_locations": [
+        "backend/app/services/backtest/stage3as/integrity.py:3108-3134",
+        "backend/app/services/backtest/stage3as/integrity.py:2123-2177",
+        "backend/app/services/backtest/stage3as/integrity.py:2065-2104",
+        "backend/app/services/backtest/stage3as/harness.py:490-516"
+      ],
+      "independent_reproduction": "test_stage3bb_f2_expected_trust_anchor_rejects_untrusted_forged_candles; test_stage3bb_f2_expected_combined_trust_anchor_rejects_forged_source_pair; test_stage3bb_f2_combined_accepts_forged_source_and_changes_g7_and_decision",
+      "effect": "A forged artifact/candle pair with matching schema and close evidence is accepted; crash-bar pair gives max_drawdown > 0.40, G7 FAIL instead of PASS, and changes combined decision.",
+      "required_correction": "Bind validation to an independently trusted identity (pinned dataset SHA-256/fingerprint or trusted fixture identity, or reconstruction from frozen dataset within the permitted boundary)."
+    },
+    {
+      "id": "STAGE3BB-F2",
+      "severity": "Medium",
+      "title": "Only candle close is bound by artifact evidence; full OHLCV identity not established",
+      "source_locations": [
+        "backend/app/services/backtest/stage3as/integrity.py:2123-2177"
+      ],
+      "independent_reproduction": "test_stage3bb_f2_interior_ohlc_and_volume_not_bound_by_embedded_closes; test_stage3bb_f2_ohlc_at_trade_entry_exit_bars_not_bound; test_stage3bb_f2_expected_full_ohlcv_identity_rejection",
+      "effect": "Mutating interior open/high/low/volume or entry/exit bar open with unchanged close and valid OHLC ordering is accepted; marks use close only so these mutations do not change G7, but candle identity is incomplete.",
+      "required_correction": "Bind full OHLCV identity or enforce/document the exact price fields in the trust boundary, including execution bar opens."
+    },
+    {
+      "id": "STAGE3BB-F3",
+      "severity": "Low",
+      "title": "gates, gate_metrics, and decision_reason not revalidated",
+      "source_locations": [
+        "backend/app/services/backtest/stage3as/integrity.py:2947-2972",
+        "backend/app/services/backtest/stage3as/integrity.py:3013"
+      ],
+      "independent_reproduction": "test_stage3bb_f4_gate_report_fields_currently_not_revalidated; test_stage3bb_f4_expected_gate_metrics_schema_enforced",
+      "effect": "gates=None and gate_metrics={\"forged\": true} are accepted and ignored by derived result; no gate bypass observed, but strict-schema validation is incomplete.",
+      "required_correction": "Validate or reject these report fields against a recomputed gate table."
+    }
+  ],
+  "verification": {
+    "commands_use_single_worker": true,
+    "xdist_disabled": true,
+    "new_stage3bb_suite": {
+      "path": "backend/tests/test_stage3bb_independent_audit.py",
+      "collected": 41,
+      "passed": 37,
+      "failed": 4,
+      "seeds": {
+        "0": "37 passed, 4 failed",
+        "1": "37 passed, 4 failed",
+        "999": "37 passed, 4 failed (full targeted run)"
+      },
+      "failed_tests": [
+        "test_stage3bb_f2_expected_full_ohlcv_identity_rejection",
+        "test_stage3bb_f2_expected_trust_anchor_rejects_untrusted_forged_candles",
+        "test_stage3bb_f2_expected_combined_trust_anchor_rejects_forged_source_pair",
+        "test_stage3bb_f4_expected_gate_metrics_schema_enforced"
+      ]
+    },
+    "stage3ba_suite": {
+      "path": "backend/tests/test_stage3ba_remediation.py",
+      "passed_per_seed": {
+        "0": 54,
+        "1": 54,
+        "999": 54
+      }
+    },
+    "targeted_required_suites": {
+      "suites": [
+        "test_stage3bb_independent_audit.py",
+        "test_stage3ba_remediation.py",
+        "test_stage3az_independent_audit.py",
+        "test_stage3ay_remediation.py",
+        "test_stage3ax_independent_audit.py",
+        "test_stage3as_harness.py",
+        "test_stage3at_independent_audit.py",
+        "test_stage3au_remediation.py",
+        "test_stage3av_independent_audit.py",
+        "test_stage3aw_trust_boundary.py",
+        "test_stage3aq_trend_pullback_continuation.py",
+        "test_stage3ar_independent_audit.py",
+        "test_stage3al_btcusdt_4h_donchian_55_20.py",
+        "test_stage3am_harness_audit.py"
+      ],
+      "collected": 812,
+      "passed": 808,
+      "failed": 4,
+      "seeds": {
+        "0": "808 passed, 4 failed",
+        "1": "808 passed, 4 failed",
+        "999": "808 passed, 4 failed"
+      }
+    },
+    "full_relevant_stage3_suites": {
+      "excluded": [
+        "backend/tests/test_stage3q_operational_invariants.py (unrelated Docker/PostgreSQL operational environment test; excluded as in prior stages)"
+      ],
+      "seed": "0",
+      "collected": 870,
+      "passed": 866,
+      "failed": 4
+    },
+    "static_checks": {
+      "ruff_check": "All checks passed!",
+      "ruff_format_check": "10 files already formatted",
+      "mypy_strict_stage3as": "Success: no issues found in 8 source files"
+    },
+    "frozen_hashes_verified": true,
+    "hash_seed_determinism": "identical results for seeds 0, 1, 999"
+  },
+  "independent_synthetic_verification": {
+    "fixture_module": "backend/tests/_stage3bb_independent_fixtures.py",
+    "independent_helpers": [
+      "make_synthetic_candles",
+      "synthetic_period",
+      "independent_curve_and_drawdown",
+      "independent_trade_identities",
+      "independent_sma",
+      "independent_atr",
+      "independent_regime_label",
+      "independent_half_year",
+      "q6"
+    ],
+    "cases": [
+      "profitable synthetic long trade",
+      "losing gap-stop trade",
+      "open-position mark-to-market sequence with q6(quantity * close)",
+      "drawdown sequence and G7 reconstruction",
+      "combined-period boundary and scaled curve/trades",
+      "regime-context derivation from candles",
+      "forged candle example",
+      "forged mark example",
+      "post-validation mutation example"
+    ],
+    "positive_controls_accepted": true,
+    "independent_values_verified": [
+      "cash",
+      "holdings",
+      "position quantity",
+      "gross PnL",
+      "fees and execution costs",
+      "net PnL",
+      "equity",
+      "mark-to-market values",
+      "drawdown",
+      "gate inputs"
+    ]
+  },
+  "previous_protections": {
+    "stage3av_A1_forged_config_subclass": "BLOCKED",
+    "stage3av_A2_altered_embedded_config_copied_hash": "BLOCKED",
+    "stage3av_B1_semantic_duplicate_trades": "BLOCKED",
+    "stage3av_B2_forged_period_metadata_sample_counts": "BLOCKED",
+    "stage3av_B3_contradictory_events_trades": "BLOCKED",
+    "stage3ax_R1_config_provenance": "PRESERVED",
+    "stage3ax_R2_source_report_trust": "PRESERVED",
+    "stage3ax_R3_economic_accounting_invariants": "PRESERVED",
+    "stage3az_F1_F2_F3_F4_originals": "PASSING REGRESSION TESTS RETAINED",
+    "stage3at_stage3au_frozen_config_sample_floor_forbidden_ohlcv": "PRESERVED",
+    "prior_suites_passing": true,
+    "no_strict_xfail_for_prior_security_regression": true
+  },
+  "forbidden_data_boundary": {
+    "historical_ohlcv_rows_accessed_for_evaluation": 0,
+    "historical_candidate_evaluations_performed": 0,
+    "historical_backtests_or_performance_metrics_run": 0,
+    "development_validation_evaluation_run": false,
+    "quarantine_accessed": false,
+    "untouched_test_accessed": false,
+    "historical_evaluation_commands_invoked": false,
+    "frozen_spec_or_candidate_modified": false,
+    "docker_database_production_modified": false,
+    "synthetic_fixtures_only": true,
+    "evidence": [
+      "test_stage3bb_forbidden_boundary_synthetic_paths_never_read_dataset",
+      "test_stage3bb_previous_forbidden_periods_rejected_before_file_access",
+      "test_stage3bb_previous_unauthorized_ranges_and_synthetic_overlap_rejected"
+    ],
+    "statement": "Stage 3BB performed read-only source/document inspection and deterministic synthetic fixture execution only. No historical OHLCV row was loaded, parsed, or evaluated; no historical backtest or candidate evaluation was run; quarantine and untouched-test data were never accessed."
+  },
+  "remaining_risks": [
+    "No independent trust anchor for authoritative candles; forged artifact/candle pairs are accepted and can change G7/decision.",
+    "Only candle close is bound to artifact evidence; full OHLCV identity and execution bar opens are not bound.",
+    "gates/gate_metrics/decision_reason are not schema-revalidated.",
+    "Evaluation remains unauthorized; a separate remediation and fresh independent audit are required."
+  ],
+  "next_gate": "REQUIRED: separate implementation remediation addressing STAGE3BB-F1/F2/F3, promotion of the four failing expectation tests to direct passing tests, then a fresh independent audit. This audit does not authorize historical evaluation, development/validation evaluation, quarantine/untouched-test access, or Stage 3BC."
+}
