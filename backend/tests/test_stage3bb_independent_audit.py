@@ -633,3 +633,250 @@ def test_stage3bb_f2_expected_trust_anchor_rejects_untrusted_forged_candles(
         validate_source_artifact(
             artifact, expected_label="development", candles=candles
         )
+
+
+# ---------------------------------------------------------------------------
+# F2 - combined-period processing and trust boundary
+# ---------------------------------------------------------------------------
+
+
+def test_stage3bb_f2_combined_period_independent_reconstruction(
+    base_dev: tuple[list[CandleData], dict[str, Any]],
+    base_val: tuple[list[CandleData], dict[str, Any]],
+) -> None:
+    dev_candles, dev_artifact = base_dev
+    val_candles, val_artifact = base_val
+    combined = combine_period_results(
+        dev_artifact,
+        val_artifact,
+        development_candles=dev_candles,
+        validation_candles=val_candles,
+    )
+    assert combined["period"]["bars_processed"] == len(dev_candles) + len(val_candles)
+    assert combined["candidate"]["trade_count"] == (
+        dev_artifact["candidate"]["trade_count"]
+        + val_artifact["candidate"]["trade_count"]
+    )
+    assert combined["candidate"]["development_trade_count"] == (
+        dev_artifact["candidate"]["trade_count"]
+    )
+    assert combined["candidate"]["validation_trade_count"] == (
+        val_artifact["candidate"]["trade_count"]
+    )
+
+    dev_curve = independent_curve_and_drawdown(
+        dev_candles, dev_artifact["candidate"]["trades"]
+    )
+    val_curve = independent_curve_and_drawdown(
+        val_candles, val_artifact["candidate"]["trades"]
+    )
+    dev_final = Decimal(dev_artifact["candidate"]["final_equity"])
+    factor = dev_final / Decimal("1000")
+    expected_rows: list[dict[str, Any]] = list(dev_curve["rows"])
+    for row in val_curve["rows"]:
+        expected_rows.append(
+            {
+                "timestamp": row["timestamp"],
+                "cash": q6(row["cash"] * factor),
+                "position_value": q6(row["position_value"] * factor),
+                "equity": q6(row["equity"] * factor),
+            }
+        )
+    observed_rows = combined["candidate"]["mark_to_market_curve"]
+    assert len(observed_rows) == len(expected_rows)
+    for expected, observed in zip(expected_rows, observed_rows, strict=True):
+        assert observed["timestamp"] == expected["timestamp"]
+        assert Decimal(observed["cash"]) == expected["cash"]
+        assert Decimal(observed["position_value"]) == expected["position_value"]
+        assert Decimal(observed["equity"]) == expected["equity"]
+
+    peak = Decimal("1000")
+    worst = ZERO
+    for row in expected_rows:
+        equity = Decimal(row["equity"])
+        peak = max(peak, equity)
+        worst = max(worst, (peak - equity) / peak)
+    assert combined["statistics"]["max_drawdown"] == pytest.approx(
+        float(worst), rel=0.0, abs=1e-15
+    )
+
+    pooled_dev = sum(
+        (Decimal(t["net_pnl"]) for t in dev_artifact["candidate"]["trades"]), ZERO
+    )
+    pooled_val = sum(
+        (
+            Decimal(t["net_pnl"]) * factor
+            for t in val_artifact["candidate"]["trades"]
+        ),
+        ZERO,
+    )
+    expected_final = q6(Decimal("1000") + pooled_dev + pooled_val)
+    chained_final = q6(dev_final * Decimal(val_artifact["candidate"]["final_equity"]) / Decimal("1000"))
+    assert Decimal(combined["candidate"]["final_equity"]) == expected_final == chained_final
+
+
+def test_stage3bb_f2_combined_rejects_tampering_missing_and_wrong_period_candles(
+    base_dev: tuple[list[CandleData], dict[str, Any]],
+    base_val: tuple[list[CandleData], dict[str, Any]],
+) -> None:
+    dev_candles, dev_artifact = clean_dev(base_dev)
+    val_candles, val_artifact = synthetic_period("validation")
+
+    with pytest.raises(ValueError):
+        combine_period_results(dev_artifact, val_artifact)
+    with pytest.raises(ValueError):
+        combine_period_results(
+            dev_artifact, val_artifact, development_candles=dev_candles
+        )
+    with pytest.raises(ValueError):
+        combine_period_results(
+            dev_artifact, val_artifact, validation_candles=val_candles
+        )
+
+    # Forged validation artifact with untouched trusted validation candles.
+    forged_val = copy.deepcopy(val_artifact)
+    evidence = forged_val["scenario_evidence"]
+    evidence["candle_closes"][0] = canonical_decimal_string(
+        Decimal(evidence["candle_closes"][0]) + Decimal("1"),
+        field_name="forged validation close",
+    )
+    evidence["market_data_sha256"] = independent_closes_digest(
+        evidence["candle_closes"]
+    )
+    with pytest.raises(ValueError):
+        combine_period_results(
+            dev_artifact,
+            forged_val,
+            development_candles=dev_candles,
+            validation_candles=val_candles,
+        )
+
+    # Forged development artifact with untouched trusted development candles.
+    forged_dev = copy.deepcopy(dev_artifact)
+    forged_dev["candidate"]["mark_to_market_curve"][260]["position_value"] = (
+        "1.000000"
+    )
+    with pytest.raises(ValueError):
+        combine_period_results(
+            forged_dev,
+            val_artifact,
+            development_candles=dev_candles,
+            validation_candles=val_candles,
+        )
+
+    # Any further mark tampering on either side must reject.
+    for side in ("development", "validation"):
+        d_candles, d_artifact = clean_dev(base_dev)
+        v_candles, v_artifact = synthetic_period("validation")
+        target = d_artifact if side == "development" else v_artifact
+        target["candidate"]["mark_to_market_curve"][260]["cash"] = "1.000000"
+        with pytest.raises(ValueError):
+            combine_period_results(
+                d_artifact,
+                v_artifact,
+                development_candles=d_candles,
+                validation_candles=v_candles,
+            )
+
+    # Wrong-period candles and swapped periods.
+    with pytest.raises(ValueError):
+        combine_period_results(
+            dev_artifact,
+            val_artifact,
+            development_candles=val_candles,
+            validation_candles=val_candles,
+        )
+    with pytest.raises(ValueError):
+        combine_period_results(
+            dev_artifact,
+            val_artifact,
+            development_candles=dev_candles,
+            validation_candles=dev_candles,
+        )
+
+    # Duplicate boundary candle / chronology corruption.
+    dup_dev = list(dev_candles)
+    dup_dev[-1] = val_candles[0]
+    with pytest.raises(ValueError):
+        combine_period_results(
+            dev_artifact,
+            val_artifact,
+            development_candles=dup_dev,
+            validation_candles=val_candles,
+        )
+
+
+def test_stage3bb_f2_combined_accepts_forged_source_and_changes_g7_and_decision(
+    base_dev: tuple[list[CandleData], dict[str, Any]],
+    base_val: tuple[list[CandleData], dict[str, Any]],
+    crash_dev: tuple[list[CandleData], dict[str, Any]],
+    flat_val: tuple[list[CandleData], dict[str, Any]],
+) -> None:
+    dev_candles, dev_artifact = base_dev
+    val_candles, val_artifact = base_val
+    crash_candles, crash_artifact = crash_dev
+    flat_candles, flat_artifact = flat_val
+
+    baseline = combine_period_results(
+        dev_artifact,
+        val_artifact,
+        development_candles=dev_candles,
+        validation_candles=val_candles,
+    )
+    forged_g7 = combine_period_results(
+        crash_artifact,
+        val_artifact,
+        development_candles=crash_candles,
+        validation_candles=val_candles,
+    )
+    forged_sample = combine_period_results(
+        dev_artifact,
+        flat_artifact,
+        development_candles=dev_candles,
+        validation_candles=flat_candles,
+    )
+
+    baseline_g7 = next(g for g in baseline["gates"] if g["gate_id"] == "G7")
+    forged_g7_gate = next(g for g in forged_g7["gates"] if g["gate_id"] == "G7")
+    assert baseline_g7["status"] == "PASS"
+    assert forged_g7_gate["status"] == "FAIL"
+    assert forged_g7["statistics"]["max_drawdown"] > Decimal("0.40")
+    assert baseline["decision"] == "FAIL"
+    assert forged_sample["decision"] == "INCONCLUSIVE"
+    assert forged_sample["decision"] != baseline["decision"]
+
+
+def test_stage3bb_f2_combined_result_is_detached_from_source_objects(
+    base_dev: tuple[list[CandleData], dict[str, Any]],
+    base_val: tuple[list[CandleData], dict[str, Any]],
+) -> None:
+    dev_candles, dev_artifact = clean_dev(base_dev)
+    val_candles, val_artifact = synthetic_period("validation")
+    combined = combine_period_results(
+        dev_artifact,
+        val_artifact,
+        development_candles=dev_candles,
+        validation_candles=val_candles,
+    )
+    combined_snapshot = copy.deepcopy(combined)
+    dev_artifact["candidate"]["final_equity"] = "0.000000"
+    val_artifact["candidate"]["final_equity"] = "0.000000"
+    combined["candidate"]["final_equity"] = "0.000000"
+    assert dev_artifact["candidate"]["final_equity"] == "0.000000"
+    assert combined_snapshot["candidate"]["final_equity"] != "0.000000"
+
+
+def test_stage3bb_f2_expected_combined_trust_anchor_rejects_forged_source_pair(
+    crash_dev: tuple[list[CandleData], dict[str, Any]],
+    base_val: tuple[list[CandleData], dict[str, Any]],
+) -> None:
+    """Security expectation documenting the combined-period provenance gap."""
+    crash_candles, crash_artifact = crash_dev
+    val_candles, val_artifact = base_val
+    with pytest.raises(ValueError, match="trusted|provenance|dataset"):
+        combine_period_results(
+            crash_artifact,
+            val_artifact,
+            development_candles=crash_candles,
+            validation_candles=val_candles,
+        )
