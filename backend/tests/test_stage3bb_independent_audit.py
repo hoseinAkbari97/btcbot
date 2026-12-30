@@ -12,6 +12,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+from dataclasses import FrozenInstanceError
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -1115,4 +1116,207 @@ def test_stage3bb_f3_regime_detached_and_combined_half_year_rederived(
             val_artifact,
             development_candles=dev_candles,
             validation_candles=val_candles,
+        )
+
+
+# ---------------------------------------------------------------------------
+# F4 - strict schemas, canonicalization, and immutability
+# ---------------------------------------------------------------------------
+
+
+def test_stage3bb_f4_extra_and_missing_schema_keys_rejected(
+    base_dev: tuple[list[CandleData], dict[str, Any]],
+) -> None:
+    mutations = [
+        lambda a: a.__setitem__("unexpected_top_level", {"forged": True}),
+        lambda a: a.pop("decision_reason"),
+        lambda a: a.pop("regime_analysis"),
+        lambda a: a["candidate"].__setitem__("unexpected", 1),
+        lambda a: a["candidate"].pop("trades"),
+        lambda a: a["statistics"].__setitem__("unexpected", 1),
+        lambda a: a["statistics"]["trade"].__setitem__("unexpected", 1),
+        lambda a: a["statistics"]["trade"].pop("win_rate"),
+        lambda a: a["statistics"]["exposure"].__setitem__("unexpected", 1),
+        lambda a: a["statistics"]["folds"].__setitem__("unexpected", 1),
+        lambda a: a["statistics"]["portfolio_bootstraps"].__setitem__("unexpected", 1),
+        lambda a: a["statistics"]["cost_sensitivity"].__setitem__("unexpected", 1),
+        lambda a: a["statistics"]["cost_sensitivity"]["net_returns"].pop("base"),
+        lambda a: a["benchmarks"]["cash"].__setitem__("unexpected", 1),
+        lambda a: a["benchmarks"].pop("cash"),
+        lambda a: a["ledger_audit"].__setitem__("unexpected", 1),
+        lambda a: a["scenario_evidence"].__setitem__("unexpected", 1),
+        lambda a: a["period"].__setitem__("unexpected", 1),
+        lambda a: a["period"].pop("start"),
+        lambda a: a["regime_analysis"].__setitem__("unexpected", 1),
+        lambda a: a["gap_stop_report"].__setitem__("unexpected", 1),
+    ]
+    for mutate in mutations:
+        candles, artifact = clean_dev(base_dev)
+        mutate(artifact)
+        with pytest.raises((ValueError, TypeError, KeyError)):
+            validate_source_artifact(
+                artifact, expected_label="development", candles=candles
+            )
+
+
+def test_stage3bb_f4_string_subclasses_and_decision_values_rejected(
+    base_dev: tuple[list[CandleData], dict[str, Any]],
+) -> None:
+    class ForgedString(str):
+        pass
+
+    for path, value in [
+        (("decision",), ForgedString("INCONCLUSIVE")),
+        (("decision",), "PASS"),
+        (("decision",), "FAIL"),
+        (("period", "label"), ForgedString("development")),
+        (("candidate", "reconciliation_ok"), True),
+    ]:
+        candles, artifact = clean_dev(base_dev)
+        target: Any = artifact
+        for key in path[:-1]:
+            target = target[key]
+        if path[-1] == "reconciliation_ok":
+            # Valid positive control: exact bool remains accepted.
+            target[path[-1]] = value
+            validate_source_artifact(
+                artifact, expected_label="development", candles=candles
+            )
+        else:
+            target[path[-1]] = value
+            with pytest.raises((ValueError, TypeError)):
+                validate_source_artifact(
+                    artifact, expected_label="development", candles=candles
+                )
+
+
+def test_stage3bb_f4_duplicate_conflicting_trade_identities_rejected(
+    base_dev: tuple[list[CandleData], dict[str, Any]],
+) -> None:
+    for mode in ("same_id", "same_execution_same_payload", "same_execution_conflict"):
+        candles, artifact = clean_dev(base_dev)
+        duplicate = copy.deepcopy(artifact["candidate"]["trades"][0])
+        if mode == "same_execution_same_payload":
+            duplicate["trade_id"] = 999
+        elif mode == "same_execution_conflict":
+            duplicate["trade_id"] = 999
+            duplicate["net_pnl"] = "1.000000"
+        artifact["candidate"]["trades"].append(duplicate)
+        with pytest.raises(ValueError):
+            validate_source_artifact(
+                artifact, expected_label="development", candles=candles
+            )
+
+
+def test_stage3bb_f4_object_subclasses_and_frozen_validated_result_rejected(
+    base_dev: tuple[list[CandleData], dict[str, Any]],
+) -> None:
+    class ForgedDict(dict):
+        pass
+
+    candles, artifact = clean_dev(base_dev)
+    with pytest.raises(ValueError):
+        validate_source_artifact(
+            ForgedDict(artifact), expected_label="development", candles=candles
+        )
+
+    validated = validate_source_artifact(
+        artifact, expected_label="development", candles=candles
+    )
+    with pytest.raises(FrozenInstanceError):
+        validated.final_equity = Decimal("0")  # type: ignore[misc]
+    with pytest.raises(FrozenInstanceError):
+        validated.label = "validation"  # type: ignore[misc]
+
+
+def test_stage3bb_f4_mutation_between_validation_and_combine_rejected(
+    base_dev: tuple[list[CandleData], dict[str, Any]],
+    base_val: tuple[list[CandleData], dict[str, Any]],
+) -> None:
+    dev_candles, dev_artifact = clean_dev(base_dev)
+    val_candles, val_artifact = base_val
+    validate_source_artifact(
+        dev_artifact, expected_label="development", candles=dev_candles
+    )
+    validate_source_artifact(
+        val_artifact, expected_label="validation", candles=val_candles
+    )
+
+    dev_artifact["candidate"]["final_equity"] = "0.000000"
+    with pytest.raises(ValueError):
+        combine_period_results(
+            dev_artifact,
+            val_artifact,
+            development_candles=dev_candles,
+            validation_candles=val_candles,
+        )
+
+    _, clean_dev_artifact = clean_dev(base_dev)
+    mutated_candles = list(dev_candles)
+    mutated_candles[260] = mutated_candles[260].model_copy(
+        update={"close": mutated_candles[260].close + Q}
+    )
+    with pytest.raises(ValueError):
+        combine_period_results(
+            clean_dev_artifact,
+            val_artifact,
+            development_candles=mutated_candles,
+            validation_candles=val_candles,
+        )
+
+
+def test_stage3bb_f4_canonical_decimal_and_serialization_edges(
+    base_dev: tuple[list[CandleData], dict[str, Any]],
+) -> None:
+    assert canonical_decimal_string("+0001.500000", field_name="audit") == "1.5"
+    assert canonical_decimal_string("-0.000", field_name="audit") == "0"
+    assert canonical_decimal_string(Decimal("1E+3"), field_name="audit") == "1000"
+    assert canonical_decimal_string(1, field_name="audit") == "1"
+    for bad in ("1e", "--1", "1.2.3", "", "  "):
+        with pytest.raises(ValueError):
+            canonical_decimal_string(bad, field_name="audit")
+
+    candles, artifact = clean_dev(base_dev)
+    # Non-canonical embedded close spelling is rejected even if numerically equal.
+    artifact["scenario_evidence"]["candle_closes"][260] = (
+        artifact["scenario_evidence"]["candle_closes"][260] + "000"
+    )
+    artifact["scenario_evidence"]["market_data_sha256"] = independent_closes_digest(
+        artifact["scenario_evidence"]["candle_closes"]
+    )
+    with pytest.raises(ValueError):
+        validate_source_artifact(
+            artifact, expected_label="development", candles=candles
+        )
+
+    _, clean = clean_dev(base_dev)
+    roundtrip = json.loads(json.dumps(clean, allow_nan=False))
+    validate_source_artifact(roundtrip, expected_label="development", candles=candles)
+
+
+def test_stage3bb_f4_gate_report_fields_currently_not_revalidated(
+    base_dev: tuple[list[CandleData], dict[str, Any]],
+) -> None:
+    candles, artifact = clean_dev(base_dev)
+    artifact["gates"] = None
+    artifact["gate_metrics"] = {"forged": True}
+    artifact["decision_reason"] = "forged report claim"
+    # Current behavior confirmed by the audit: these report fields are not
+    # revalidated or recomputed by validate_source_artifact.
+    validated = validate_source_artifact(
+        artifact, expected_label="development", candles=candles
+    )
+    assert validated.decision == "INCONCLUSIVE"
+
+
+def test_stage3bb_f4_expected_gate_metrics_schema_enforced(
+    base_dev: tuple[list[CandleData], dict[str, Any]],
+) -> None:
+    """Security expectation documenting the unvalidated report-schema issue."""
+    candles, artifact = clean_dev(base_dev)
+    artifact["gate_metrics"]["max_drawdown"] = 0.0
+    artifact["gates"] = None
+    with pytest.raises((ValueError, TypeError)):
+        validate_source_artifact(
+            artifact, expected_label="development", candles=candles
         )
