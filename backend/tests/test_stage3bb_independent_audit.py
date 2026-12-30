@@ -573,6 +573,37 @@ def test_stage3bb_f2_interior_ohlc_and_volume_not_bound_by_embedded_closes(
         validate_source_artifact(artifact, expected_label="development", candles=mutated)
 
 
+def test_stage3bb_f2_ohlc_at_trade_entry_exit_bars_not_bound(
+    base_dev: tuple[list[CandleData], dict[str, Any]],
+) -> None:
+    candles, artifact = base_dev
+    trade = artifact["candidate"]["trades"][0]
+    entry_bar = int(trade["entry_bar_index"])
+    exit_bar = int(trade["exit_bar_index"])
+    mutations = [
+        (entry_bar, {"open": candles[entry_bar].open + Decimal("0.01")}),
+        (entry_bar, {"open": candles[entry_bar].open - Decimal("0.01")}),
+        (exit_bar, {"open": candles[exit_bar].open + Decimal("0.01")}),
+        (exit_bar, {"low": candles[exit_bar].low - Decimal("0.01")}),
+        (exit_bar, {"high": candles[exit_bar].high + Decimal("0.01")}),
+    ]
+    for bar, update in mutations:
+        mutated = list(candles)
+        original = candles[bar]
+        merged = {
+            "open": original.open,
+            "high": original.high,
+            "low": original.low,
+            **update,
+        }
+        merged["high"] = max(merged["high"], merged["open"], original.close)
+        merged["low"] = min(merged["low"], merged["open"], original.close)
+        mutated[bar] = _replace_candle(original, **merged)
+        # Current behavior: trade entry/exit reference prices are not bound to
+        # the authoritative candle open at the execution bar.
+        validate_source_artifact(artifact, expected_label="development", candles=mutated)
+
+
 def test_stage3bb_f2_expected_full_ohlcv_identity_rejection(
     base_dev: tuple[list[CandleData], dict[str, Any]],
 ) -> None:
