@@ -19,9 +19,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from _stage3ay_artifact_helpers import build_coherent_artifact
 
 from app.schemas.market_data import CandleData, Timeframe
-from _stage3ay_artifact_helpers import build_coherent_artifact
 from app.services.backtest.stage3as import (
     FROZEN_CONFIG,
     FROZEN_CONFIG_HASH,
@@ -346,7 +346,8 @@ def _quarter_starts(year: int, quarters: list[int]) -> list[datetime]:
     return [datetime(year, (quarter - 1) * 3 + 1, 1, tzinfo=UTC) for quarter in quarters]
 
 
-def _make_artifact(template: dict[str, Any],
+def _make_artifact(
+    template: dict[str, Any],
     *,
     label: str,
     start: datetime,
@@ -484,19 +485,24 @@ def test_finding_b_fake_summary_and_report_counts_are_ignored_or_rejected(
     with pytest.raises(ValueError, match="statistics trade_count"):
         combine_period_results(broken_stats, val)
 
-    # Fake quarter metadata and fake gate_metrics cannot change derived gates.
-    faked = copy.deepcopy(dev)
-    faked["statistics"]["trade"]["entry_quarter_count"] = 8
-    faked["statistics"]["trade"]["entry_quarters"] = ["fake-Q"] * 8
-    faked["gate_metrics"].update(
+    # Fake quarter metadata is rejected by the exact derived report schema.
+    faked_stats = copy.deepcopy(dev)
+    faked_stats["statistics"]["trade"]["entry_quarter_count"] = 8
+    faked_stats["statistics"]["trade"]["entry_quarters"] = ["fake-Q"] * 8
+    with pytest.raises(ValueError):
+        combine_period_results(faked_stats, val)
+
+    # Fake gate_metrics/gates claims cannot change derived gates.
+    faked_claims = copy.deepcopy(dev)
+    faked_claims["gate_metrics"].update(
         {
             "trade_count": 60,
             "validation_trade_count": 20,
             "entry_quarter_count": 8,
         }
     )
-    faked["gates"][1]["status"] = "PASS"
-    combined = combine_period_results(faked, val)
+    faked_claims["gates"][1]["status"] = "PASS"
+    combined = combine_period_results(faked_claims, val)
     metrics = combined["gate_metrics"]
     assert metrics["trade_count"] == 30
     assert metrics["validation_trade_count"] == 10
@@ -578,9 +584,18 @@ def test_finding_b_quarter_count_is_derived_from_entry_timestamps(
     assert combined["gate_metrics"]["entry_quarter_count"] == 6
     first_entry = dev["candidate"]["trades"][0]["entry_execution_timestamp"]
     assert datetime.fromisoformat(first_entry).tzinfo is not None
-    # Metadata claims are irrelevant to the derived count.
+    # Forged serialized metadata is rejected rather than overriding the count.
     dev["statistics"]["trade"]["entry_quarter_count"] = 99
-    combined_again = combine_period_results(dev, val)
+    with pytest.raises(ValueError):
+        combine_period_results(dev, val)
+    clean_dev, clean_val = _combined_pair(
+        target_output,
+        dev_trades=20,
+        val_trades=10,
+        dev_quarters=[QA, QB],
+        val_quarters=[VA, VB, VC, VD],
+    )
+    combined_again = combine_period_results(clean_dev, clean_val)
     assert combined_again["gate_metrics"]["entry_quarter_count"] == 6
 
 

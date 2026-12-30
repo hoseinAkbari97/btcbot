@@ -734,7 +734,6 @@ def test_r2_source_gates_and_gate_metrics_are_ignored_not_consumed(
     assert combined["gate_metrics"] == baseline["gate_metrics"]
 
 
-@pytest.mark.xfail(strict=True, reason="STAGE3AZ-F1: _close_float accepts NaN report floats")
 @pytest.mark.parametrize(
     "mutator",
     [
@@ -760,35 +759,32 @@ def test_r2_nan_in_source_report_fields_must_be_rejected(
         validate_source_artifact(dev, expected_label="development")
 
 
-def test_r2_regime_context_forgery_is_accepted_and_published(
+def test_r2_regime_context_forgery_rejected(
     small_pair: tuple[dict[str, Any], dict[str, Any]],
 ) -> None:
-    dev, val = copy.deepcopy(small_pair)
-    forged = dev["regime_analysis"]["by_trend_context"]["mild_uptrend"]
-    forged["gross_expectancy_bp"] = 999999.0
-    forged["net_expectancy_r"] = "not-a-number"
-    forged["win_rate"] = 0.999
-    dev["regime_analysis"]["unexpected_top_level"] = {"forged": [1, 2, 3]}
-    validate_source_artifact(dev, expected_label="development")
-    combined = combine_period_results(dev, val)
-    published = combined["regime_analysis"]["period_context_reports"]["development"]
-    row = published["by_trend_context"]["mild_uptrend"]
-    assert row["gross_expectancy_bp"] == 999999.0
-    assert row["net_expectancy_r"] == "not-a-number"
-    assert row["win_rate"] == 0.999
-    assert published["unexpected_top_level"] == {"forged": [1, 2, 3]}
-    # Even a NaN context expectation is accepted by validation and would be
-    # emitted in the combined context report.
-    dev2 = copy.deepcopy(small_pair[0])
-    dev2["regime_analysis"]["by_trend_context"]["mild_uptrend"]["gross_expectancy_bp"] = float(
-        "nan"
-    )
-    validate_source_artifact(dev2, expected_label="development")
+    mutations = [
+        lambda r: r["by_trend_context"]["mild_uptrend"].__setitem__(
+            "gross_expectancy_bp", 999999.0
+        ),
+        lambda r: r["by_trend_context"]["mild_uptrend"].__setitem__(
+            "net_expectancy_r", "not-a-number"
+        ),
+        lambda r: r["by_trend_context"]["mild_uptrend"].__setitem__("win_rate", 0.999),
+        lambda r: r.__setitem__("unexpected_top_level", {"forged": [1, 2, 3]}),
+        lambda r: r.__setitem__(
+            "by_trend_context", {"arbitrary_context": r["by_trend_context"]["mild_uptrend"]}
+        ),
+        lambda r: r["by_trend_context"]["mild_uptrend"].__setitem__(
+            "gross_expectancy_bp", float("nan")
+        ),
+    ]
+    for mutate in mutations:
+        dev = copy.deepcopy(small_pair[0])
+        mutate(dev["regime_analysis"])
+        with pytest.raises((ValueError, FrozenConfigurationError)):
+            validate_source_artifact(dev, expected_label="development")
 
 
-@pytest.mark.xfail(
-    strict=True, reason="STAGE3AZ-F3: regime context expectation fields are not validated"
-)
 def test_r2_regime_context_metrics_must_be_rejected_when_forged(
     small_pair: tuple[dict[str, Any], dict[str, Any]],
 ) -> None:
@@ -798,18 +794,21 @@ def test_r2_regime_context_metrics_must_be_rejected_when_forged(
         validate_source_artifact(dev, expected_label="development")
 
 
-def test_r2_extra_top_level_key_and_decision_str_subclass_accepted_schema_gap(
+def test_r2_extra_top_level_key_and_decision_str_subclass_rejected(
     small_pair: tuple[dict[str, Any], dict[str, Any]],
 ) -> None:
-    dev = copy.deepcopy(small_pair[0])
-
     class DecisionStr(str):
         pass
 
-    dev["decision"] = DecisionStr("INCONCLUSIVE")
-    dev["unexpected_extra"] = {"arbitrary": True}
-    validated = validate_source_artifact(dev, expected_label="development")
-    assert validated.decision == "INCONCLUSIVE"
+    extra = copy.deepcopy(small_pair[0])
+    extra["unexpected_extra"] = {"arbitrary": True}
+    with pytest.raises((ValueError, FrozenConfigurationError)):
+        validate_source_artifact(extra, expected_label="development")
+
+    subclassed = copy.deepcopy(small_pair[0])
+    subclassed["decision"] = DecisionStr("INCONCLUSIVE")
+    with pytest.raises((ValueError, FrozenConfigurationError)):
+        validate_source_artifact(subclassed, expected_label="development")
 
 
 def test_toctou_aliasing_of_regime_analysis_and_output_isolation(
@@ -817,11 +816,12 @@ def test_toctou_aliasing_of_regime_analysis_and_output_isolation(
 ) -> None:
     dev, val = copy.deepcopy(small_pair)
     validated = validate_source_artifact(dev, expected_label="development")
-    assert validated.regime_analysis is dev["regime_analysis"]
+    assert validated.regime_analysis is not dev["regime_analysis"]
+    before = validated.regime_analysis["by_trend_context"]["mild_uptrend"]["gross_expectancy_bp"]
     dev["regime_analysis"]["by_trend_context"]["mild_uptrend"]["gross_expectancy_bp"] = -12345.0
     assert (
         validated.regime_analysis["by_trend_context"]["mild_uptrend"]["gross_expectancy_bp"]
-        == -12345.0
+        == before
     )
     # combine_period_results returns a deep copy, so later source mutation does
     # not alter an already returned combined output.
@@ -998,39 +998,31 @@ def _rewrite_open_curve(artifact: dict[str, Any], new_position: Decimal) -> dict
     return art
 
 
-def test_stage3az_f2_curve_mark_rewrite_flips_g7_and_combined_decision(
+def test_stage3az_f2_curve_mark_rewrite_rejected(
     big_pair: tuple[dict[str, Any], dict[str, Any]],
 ) -> None:
     dev, val = copy.deepcopy(big_pair)
     low_mark = _rewrite_open_curve(dev, Decimal("0.000001"))
     validate_source_artifact(dev, expected_label="development")
-    validate_source_artifact(low_mark, expected_label="development")
     original = combine_period_results(dev, copy.deepcopy(val))
-    tampered = combine_period_results(low_mark, copy.deepcopy(val))
-    original_g7 = {g["gate_id"]: g for g in original["gates"]}["G7"]
-    tampered_g7 = {g["gate_id"]: g for g in tampered["gates"]}["G7"]
-    assert original_g7["status"] == "PASS"
-    assert tampered_g7["status"] == "FAIL"
+    g7 = {g["gate_id"]: g for g in original["gates"]}["G7"]
+    assert g7["status"] == "PASS"
     assert original["decision"] == "PASS"
-    assert tampered["decision"] == "FAIL"
-    # Reversing the tamper restores PASS without changing any trade/event/cash.
-    restored = _rewrite_open_curve(low_mark, Decimal("472.000000"))
-    combined_restored = combine_period_results(restored, copy.deepcopy(val))
-    assert {g["gate_id"]: g for g in combined_restored["gates"]}["G7"]["status"] == "PASS"
-    assert combined_restored["decision"] == "PASS"
-    assert low_mark["candidate"]["trades"] == dev["candidate"]["trades"]
-    assert low_mark["candidate"]["events"] == dev["candidate"]["events"]
+    with pytest.raises((ValueError, FrozenConfigurationError)):
+        validate_source_artifact(low_mark, expected_label="development")
+    with pytest.raises((ValueError, FrozenConfigurationError)):
+        combine_period_results(low_mark, copy.deepcopy(val))
 
 
-@pytest.mark.xfail(strict=True, reason="STAGE3AZ-F2: curve marks are not bound to market data")
 def test_stage3az_f2_gate_decision_must_not_depend_on_unbound_curve_marks(
     big_pair: tuple[dict[str, Any], dict[str, Any]],
 ) -> None:
     dev, val = copy.deepcopy(big_pair)
     low_mark = _rewrite_open_curve(dev, Decimal("0.000001"))
     original = combine_period_results(dev, copy.deepcopy(val))
-    tampered = combine_period_results(low_mark, copy.deepcopy(val))
-    assert tampered["decision"] == original["decision"]
+    with pytest.raises((ValueError, FrozenConfigurationError)):
+        combine_period_results(low_mark, copy.deepcopy(val))
+    assert original["decision"] == "PASS"
 
 
 # ---------------------------------------------------------------------------
@@ -1568,19 +1560,25 @@ def test_evaluate_candles_rejects_forbidden_synthetic_overlap() -> None:
         evaluate_candles([candle], period_label="quarantine")
 
 
-def test_r2_ignored_statistics_and_extra_nested_keys_do_not_influence_combined_output(
+def test_r2_ignored_statistics_and_extra_nested_keys_rejected(
     small_pair: tuple[dict[str, Any], dict[str, Any]],
 ) -> None:
-    dev, val = copy.deepcopy(small_pair)
-    dev["statistics"]["trade"]["gross_expectancy_bp"] = 999999.0
-    dev["statistics"]["trade"]["net_expectancy_r"] = -999.0
-    dev["statistics"]["exposure"] = {"forged": True}
-    dev["ledger_audit"]["unexpected"] = True
-    dev["statistics"]["cost_sensitivity"]["unexpected"] = True
-    validated = validate_source_artifact(dev, expected_label="development")
+    mutations = [
+        lambda a: a["statistics"]["trade"].__setitem__("gross_expectancy_bp", 999999.0),
+        lambda a: a["statistics"]["trade"].__setitem__("net_expectancy_r", -999.0),
+        lambda a: a["statistics"].__setitem__("exposure", {"forged": True}),
+        lambda a: a["ledger_audit"].__setitem__("unexpected", True),
+        lambda a: a["statistics"]["cost_sensitivity"].__setitem__("unexpected", True),
+    ]
+    for mutate in mutations:
+        dev, val = copy.deepcopy(small_pair)
+        mutate(dev)
+        with pytest.raises((ValueError, FrozenConfigurationError)):
+            validate_source_artifact(dev, expected_label="development")
+        with pytest.raises((ValueError, FrozenConfigurationError)):
+            combine_period_results(dev, val)
+    clean_dev, clean_val = copy.deepcopy(small_pair)
+    validated = validate_source_artifact(clean_dev, expected_label="development")
     assert validated.trades[0]["net_pnl"] == "16.479827"
-    combined = combine_period_results(dev, val)
-    assert combined["statistics"]["trade"]["gross_expectancy_bp"] != 999999.0
+    combined = combine_period_results(clean_dev, clean_val)
     assert "exposure" not in combined["statistics"]
-    assert "unexpected" not in combined["ledger_audit"]
-    assert "unexpected" not in combined["statistics"]["cost_sensitivity"]

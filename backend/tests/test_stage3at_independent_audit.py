@@ -534,13 +534,13 @@ def test_authoritative_hashes_and_frozen_artifact_identity() -> None:
             "77ae4529a091776cc9dd7a872b46a41062f6c24bc1f59a6677c049cf83d19b76"
         ),
         "backend/app/services/backtest/stage3as/harness.py": (
-            "622a4895a9e6b197c73703033341b90e65afeba7051347a422214d1b3e3fd318"
+            "650a13d1e715f0bdd7419f273564fc14d8431ee952691ddf9d76574097d5cfb8"
         ),
         "backend/app/services/backtest/stage3as/integrity.py": (
-            "e70c436389301fc201e3157ed92cfbdc29eda53b3c2ddb10cede7ee9bb9fa29a"
+            "72f8e4d8b7850324c81719b9e61f09924ae08c05e2edc35a2334898ba43efaec"
         ),
         "backend/app/services/backtest/stage3as/metrics.py": (
-            "c339abf146194c5d991456b3e17979d4b7c6fadb3571f57ce58432782e1563cd"
+            "ab72d206e1d2f8acb7323c73deb6012fb53f3aa27cdac28dd40ea28d48846b57"
         ),
         "backend/tests/test_stage3as_harness.py": (
             "a547dadd7e5c8ae7e928cd255c197057cf37ac03e5ce8f5d2fb8aece90ff2ac8"

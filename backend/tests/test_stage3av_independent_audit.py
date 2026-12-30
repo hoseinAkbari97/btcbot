@@ -27,9 +27,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from _stage3ay_artifact_helpers import build_coherent_artifact
 
 from app.schemas.market_data import CandleData, Timeframe
-from _stage3ay_artifact_helpers import build_coherent_artifact
 from app.services.backtest.stage3aq import (
     COST_SCENARIOS,
     RunResult,
@@ -181,7 +181,8 @@ def _source_trade_template(template: dict[str, Any]) -> dict[str, Any]:
     return copy.deepcopy(template["candidate"]["trades"][0])
 
 
-def _make_source_artifact(template: dict[str, Any],
+def _make_source_artifact(
+    template: dict[str, Any],
     *,
     label: str,
     start: datetime,
@@ -633,11 +634,22 @@ def test_finding_b_quarter_metadata_and_gate_metrics_are_ignored(
     )
     dev["statistics"]["trade"]["entry_quarter_count"] = 99
     dev["statistics"]["trade"]["entry_quarters"] = ["FAKE-Q"] * 99
-    dev["gate_metrics"].update(
+    with pytest.raises(ValueError):
+        combine_period_results(dev, val)
+
+    # Fake gate_metrics/gates claims are ignored while clean reports validate.
+    clean_dev, clean_val = _make_pair(
+        target_output,
+        dev_trades=20,
+        val_trades=10,
+        dev_quarters=[QA, QB],
+        val_quarters=[VA, VB, VC, VD],
+    )
+    clean_dev["gate_metrics"].update(
         {"trade_count": 60, "validation_trade_count": 20, "entry_quarter_count": 8}
     )
-    dev["gates"][1]["status"] = "PASS"
-    combined = combine_period_results(dev, val)
+    clean_dev["gates"][1]["status"] = "PASS"
+    combined = combine_period_results(clean_dev, clean_val)
     assert combined["gate_metrics"]["trade_count"] == 30
     assert combined["gate_metrics"]["validation_trade_count"] == 10
     assert combined["gate_metrics"]["entry_quarter_count"] == 6
@@ -653,7 +665,18 @@ def test_finding_b_quarter_metadata_and_gate_metrics_are_ignored(
     assert _gate_map(combine_period_results(dev2, val2))["G2"]["status"] == "PASS"
     val2["statistics"]["trade"]["entry_quarter_count"] = 1
     val2["statistics"]["trade"]["entry_quarters"] = ["ONE"]
-    assert combine_period_results(dev2, val2)["gate_metrics"]["entry_quarter_count"] == 8
+    with pytest.raises(ValueError):
+        combine_period_results(dev2, val2)
+    clean_dev2, clean_val2 = _make_pair(
+        target_output,
+        dev_trades=40,
+        val_trades=20,
+        dev_quarters=[QA, QB, QC, QD],
+        val_quarters=[VA, VB, VC, VD],
+    )
+    assert (
+        combine_period_results(clean_dev2, clean_val2)["gate_metrics"]["entry_quarter_count"] == 8
+    )
 
     # Moving all valid validation entries into one quarter reduces the
     # derived count even if metadata claims otherwise.

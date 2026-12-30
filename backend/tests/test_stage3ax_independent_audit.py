@@ -18,9 +18,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from _stage3ay_artifact_helpers import build_coherent_artifact
 
 from app.schemas.market_data import CandleData, Timeframe
-from _stage3ay_artifact_helpers import build_coherent_artifact
 from app.services.backtest.stage3aq import entry_signal
 from app.services.backtest.stage3as import (
     AUTHORIZED_PERIODS,
@@ -121,7 +121,8 @@ def template() -> dict[str, Any]:
     return evaluate_candles(_synthetic_candles(), period_label="synthetic")
 
 
-def _make_artifact(template: dict[str, Any],
+def _make_artifact(
+    template: dict[str, Any],
     *,
     label: str,
     trade_count: int,
@@ -632,6 +633,10 @@ def test_b2_report_metadata_cannot_override_derived_counts(
 
     dev, val = _pair(template, dev_trades=1, val_trades=1)
     dev["statistics"]["trade"]["entry_quarter_count"] = 99
+    with pytest.raises(ValueError):
+        combine_period_results(dev, val)
+
+    dev, val = _pair(template, dev_trades=1, val_trades=1)
     dev["gate_metrics"].update({"trade_count": 999})
     combined = combine_period_results(dev, val)
     assert combined["gate_metrics"]["trade_count"] == 2

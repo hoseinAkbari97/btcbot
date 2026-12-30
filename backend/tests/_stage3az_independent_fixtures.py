@@ -11,6 +11,7 @@ values.
 from __future__ import annotations
 
 import copy
+import hashlib
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -35,7 +36,7 @@ ONE = Decimal("1")
 ZERO = Decimal("0")
 QUANTUM = Decimal("0.000001")
 INITIAL = Decimal("1000")
-SCHEMA = "stage3ay-scenario-evidence-v1"
+SCHEMA = "stage3ba-scenario-evidence-v2"
 
 
 def q(value: Decimal) -> Decimal:
@@ -48,6 +49,22 @@ def floor_step(value: Decimal) -> Decimal:
 
 def dstr(value: object) -> str:
     return str(q(Decimal(str(value))))
+
+
+def canonical_decimal(value: object) -> str:
+    decimal = Decimal(str(value))
+    if decimal == ZERO:
+        return "0"
+    return format(decimal.normalize(), "f")
+
+
+def market_digest(closes: Sequence[str]) -> str:
+    digest = hashlib.sha256()
+    digest.update(b"stage3ba-candle-closes-v1\n")
+    for close in closes:
+        digest.update(close.encode("ascii"))
+        digest.update(b"\n")
+    return digest.hexdigest()
 
 
 @dataclass(frozen=True)
@@ -112,6 +129,7 @@ def _build_scenario(
     specs: Sequence[TradeSpec],
     window_start: datetime,
     bars: int,
+    candle_closes: Sequence[str],
 ) -> tuple[dict[str, Any], dict[str, Any], Decimal]:
     costs = COST_SCENARIOS[name]
     cash = INITIAL
@@ -279,7 +297,6 @@ def _build_scenario(
     exits = {spec.exit_index: trade for spec, trade in zip(ordered, trades, strict=True)}
     replay_cash = INITIAL
     active: dict[str, Any] | None = None
-    mark = Decimal("251.500000")
     curve: list[dict[str, str]] = []
     for bar in range(bars):
         if bar in entries:
@@ -298,7 +315,7 @@ def _build_scenario(
         if active is None:
             position = ZERO
         else:
-            position = q(Decimal(active["quantity"]) * mark)
+            position = q(Decimal(active["quantity"]) * Decimal(candle_closes[bar]))
         equity = q(cash_row + position)
         curve.append(
             {
@@ -378,6 +395,153 @@ def summary_row(trades: Sequence[dict[str, Any]]) -> dict[str, Any]:
         ),
         "net_expectancy_r": float(net / planned) if planned > ZERO else None,
         "win_rate": wins / count if count else None,
+        "entry_notional_sum": str(q(notional)),
+        "planned_risk_sum": str(q(planned)),
+        "win_count": wins,
+    }
+
+
+def full_trade_report(trades: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    count = len(trades)
+    quarters = sorted(
+        {
+            f"{datetime.fromisoformat(t['entry_execution_timestamp']).year:04d}-"
+            f"Q{(datetime.fromisoformat(t['entry_execution_timestamp']).month - 1) // 3 + 1}"
+            for t in trades
+        }
+    )
+    gross_bp: list[float] = []
+    net_r: list[float] = []
+    gross_wins: list[tuple[Decimal, int]] = []
+    total_gross = total_net = total_fees = total_spread = ZERO
+    total_slippage = total_impact = total_cost = total_planned = ZERO
+    wins = 0
+    for trade in trades:
+        gross = Decimal(trade["gross_pnl"])
+        net = Decimal(trade["net_pnl"])
+        notional = Decimal(trade["entry_notional"])
+        planned = Decimal(trade["planned_risk_amount"])
+        total_gross += gross
+        total_net += net
+        total_fees += Decimal(trade["fees"])
+        total_spread += Decimal(trade["spread_cost"])
+        total_slippage += Decimal(trade["slippage_cost"])
+        total_impact += Decimal(trade["impact_cost"])
+        total_cost += Decimal(trade["total_cost"])
+        total_planned += planned
+        if net > ZERO:
+            wins += 1
+        if gross > ZERO:
+            gross_wins.append((gross, int(trade["trade_id"])))
+        gross_bp.append(float(gross / notional * Decimal("10000")))
+        net_r.append(float(net / planned))
+    ranked = sorted(gross_wins, key=lambda item: (-item[0], item[1]))
+    total_wins = sum((value for value, _ in gross_wins), ZERO)
+    top1 = top3 = ex_top3 = None
+    if total_wins > ZERO:
+        top1 = float(ranked[0][0] / total_wins)
+        top3_total = sum((value for value, _ in ranked[:3]), ZERO)
+        top3 = float(top3_total / total_wins)
+        ex_top3 = float((total_wins - top3_total) / total_wins)
+    top3_ids = [trade_id for _, trade_id in ranked[:3]]
+    top3_set = set(top3_ids)
+    ex_top3_net = q(
+        sum(
+            (Decimal(t["net_pnl"]) for t in trades if int(t["trade_id"]) not in top3_set),
+            ZERO,
+        )
+    )
+    return {
+        "trade_count": count,
+        "entry_quarter_count": len(quarters),
+        "entry_quarters": quarters,
+        "gross_expectancy_bp": sum(gross_bp) / len(gross_bp) if gross_bp else None,
+        "gross_expectancy_ci_low_bp": None,
+        "gross_expectancy_ci_high_bp": None,
+        "net_expectancy_r": sum(net_r) / len(net_r) if net_r else None,
+        "net_expectancy_ci_low_r": None,
+        "net_expectancy_ci_high_r": None,
+        "top1_gross_win_share": top1,
+        "top3_gross_win_share": top3,
+        "ex_top3_gross_win_share": ex_top3,
+        "top1_gross_win_trade_id": ranked[0][1] if ranked else None,
+        "top3_gross_win_trade_ids": top3_ids,
+        "total_gross_wins": str(q(total_wins)),
+        "ex_top3_net_pnl": str(ex_top3_net),
+        "win_rate": wins / count if count else None,
+        "total_net_pnl": str(q(total_net)),
+        "total_gross_pnl_before_costs": str(q(total_gross)),
+        "total_fees": str(q(total_fees)),
+        "total_spread_cost": str(q(total_spread)),
+        "total_slippage_cost": str(q(total_slippage)),
+        "total_impact_cost": str(q(total_impact)),
+        "total_cost": str(q(total_cost)),
+        "planned_risk_sum": str(q(total_planned)),
+    }
+
+
+def fold_report(trades: Sequence[dict[str, Any]], *, bars: int) -> dict[str, Any]:
+    count = FROZEN_CONFIG.stability_folds
+    boundaries = [bars * index // count for index in range(count + 1)]
+    by_fold = [ZERO for _ in range(count)]
+    for trade in trades:
+        exit_index = int(trade["exit_bar_index"])
+        fold = count - 1
+        for index in range(count):
+            if boundaries[index] <= exit_index < boundaries[index + 1]:
+                fold = index
+                break
+        by_fold[fold] += Decimal(trade["net_pnl"])
+    total = sum(by_fold, ZERO)
+    shares: list[float] | None = None
+    max_share: float | None = None
+    if total > ZERO:
+        shares = [float(value / total) for value in by_fold]
+        max_share = max(shares)
+    non_negative = sum((1 for value in by_fold if value >= ZERO), 0)
+    stability = (
+        total > ZERO
+        and non_negative >= FROZEN_CONFIG.min_non_negative_folds
+        and max_share is not None
+        and max_share <= float(FROZEN_CONFIG.max_fold_net_pnl_share)
+    )
+    return {
+        "fold_count": count,
+        "fold_boundaries": boundaries,
+        "fold_net_pnl": [str(q(value)) for value in by_fold],
+        "total_net_pnl": str(q(total)),
+        "fold_net_pnl_shares": shares,
+        "non_negative_fold_count": non_negative,
+        "max_fold_net_pnl_share": max_share,
+        "stability_pass": stability,
+    }
+
+
+def daily_curve(base_curve: Sequence[dict[str, str]]) -> list[dict[str, str]]:
+    by_day: dict[str, dict[str, str]] = {}
+    for row in base_curve:
+        stamp = datetime.fromisoformat(row["timestamp"])
+        day = (stamp - H4).date().isoformat()
+        by_day[day] = {
+            "date": day,
+            "cash": row["cash"],
+            "position_value": row["position_value"],
+            "equity": row["equity"],
+        }
+    return [by_day[key] for key in sorted(by_day)]
+
+
+def portfolio_section(daily: Sequence[dict[str, str]]) -> dict[str, Any]:
+    daily_count = max(0, len(daily) - 1)
+    zero_row = {"mean": 0.0, "low": 0.0, "high": 0.0}
+    return {
+        "primary_block_days": FROZEN_CONFIG.block_days,
+        "sensitivity_days": list(FROZEN_CONFIG.block_sensitivity_days),
+        "primary": copy.deepcopy(zero_row),
+        "by_days": {
+            str(day): copy.deepcopy(zero_row) for day in FROZEN_CONFIG.block_sensitivity_days
+        },
+        "daily_return_count": daily_count,
     }
 
 
@@ -509,6 +673,11 @@ def make_artifact(
         raise ValueError(label)
     window_start, window_end = SPLITS[label]
     bars = EXPECTED_PERIOD_BARS[label]
+    candle_closes = ["251.5"] * bars
+    for spec in specs:
+        if spec.entry_index < 1 or spec.entry_index >= bars:
+            raise AssertionError("fixture signal bar outside period")
+        candle_closes[spec.entry_index - 1] = canonical_decimal(spec.close)
     scenarios: dict[str, dict[str, Any]] = {}
     metas: dict[str, dict[str, Any]] = {}
     for name in COST_ORDER:
@@ -517,6 +686,7 @@ def make_artifact(
             specs=specs,
             window_start=window_start,
             bars=bars,
+            candle_closes=candle_closes,
         )
         scenarios[name] = scenario
         metas[name] = meta
@@ -546,6 +716,15 @@ def make_artifact(
         "max_entry_notional_fraction": float(exposure["max_entry_notional_fraction"]),
         "bar_weighted_capital_utilization": float(exposure["bar_weighted_capital_utilization"]),
     }
+    base_daily = daily_curve(base["mark_to_market_curve"])
+    base_max_dd = ZERO
+    peak = INITIAL
+    for row in base["mark_to_market_curve"]:
+        equity = Decimal(row["equity"])
+        if equity > peak:
+            peak = equity
+        if peak > ZERO:
+            base_max_dd = max(base_max_dd, (peak - equity) / peak)
     base_costs = COST_SCENARIOS["base"]
     full = benchmark_row(
         name="buy_and_hold_full",
@@ -613,8 +792,11 @@ def make_artifact(
         "config": copy.deepcopy(artifact_config_dict(FROZEN_CONFIG)),
         "scenario_evidence": {
             "schema_version": SCHEMA,
+            "candle_closes": list(candle_closes),
+            "market_data_sha256": market_digest(candle_closes),
             "scenarios": scenarios,
         },
+        "daily_equity_curve": base_daily,
         "candidate": {
             "initial_equity": base["initial_equity"],
             "final_equity": base["final_equity"],
@@ -648,7 +830,12 @@ def make_artifact(
             },
         },
         "statistics": {
-            "trade": summary_row(base_trades),
+            "trade": full_trade_report(base_trades),
+            "portfolio_bootstraps": portfolio_section(base_daily),
+            "daily_return_count": max(0, len(base_daily) - 1),
+            "max_drawdown": float(base_max_dd),
+            "folds": fold_report(base_trades, bars=bars),
+            "exposure": candidate_exposure,
             "risk_limits_ok": True,
             "scenario_summaries": summaries,
             "cost_sensitivity": {

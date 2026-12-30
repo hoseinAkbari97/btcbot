@@ -450,7 +450,7 @@ R2_TAMPERS: list[tuple[str, Any]] = [
     ),
     (
         "regime_context_net",
-        lambda a: a["regime_analysis"]["by_trend_context"]["all"].__setitem__(
+        lambda a: a["regime_analysis"]["by_trend_context"]["mild_uptrend"].__setitem__(
             "net_pnl", "999.000000"
         ),
     ),

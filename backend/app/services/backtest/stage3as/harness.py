@@ -61,7 +61,11 @@ from .data import (
 )
 from .execution import FrozenCandidateAdapter, cost_scenario, verify_candidate_contract
 from .gates import GateMetrics, build_gate_table
-from .integrity import validate_source_artifact
+from .integrity import (
+    canonical_decimal_string,
+    market_data_closes_digest,
+    validate_source_artifact,
+)
 from .metrics import (
     ZERO,
     build_benchmarks,
@@ -294,8 +298,14 @@ def evaluate_candles(
         entry_quarters=stats["entry_quarter_count"],
     )
 
+    candle_closes = [
+        canonical_decimal_string(candle.close, field_name=f"candle {index} close")
+        for index, candle in enumerate(candle_list)
+    ]
     scenario_evidence = {
-        "schema_version": "stage3ay-scenario-evidence-v1",
+        "schema_version": "stage3ba-scenario-evidence-v2",
+        "candle_closes": candle_closes,
+        "market_data_sha256": market_data_closes_digest(candle_closes),
         "scenarios": {
             name: {
                 "cost_scenario": name,
@@ -482,13 +492,30 @@ def combine_period_results(
     validation_output: dict[str, Any],
     *,
     config: EvaluationConfig | None = None,
+    development_candles: Sequence[CandleData] | None = None,
+    validation_candles: Sequence[CandleData] | None = None,
 ) -> dict[str, Any]:
-    """Combine exact development and validation artifacts into a G2 sample context."""
+    """Combine exact development and validation artifacts into a G2 sample context.
+
+    When authoritative candle sequences are supplied for either period, the
+    embedded close evidence, benchmark references, and regime context groupings
+    are bound to those sequences.  Callers handling externally supplied
+    artifacts should always pass the authoritative candles; the authorized
+    two-period entry point does so.
+    """
     cfg = validate_config(config)
     # Validate both complete artifacts through the shared trust-boundary
     # pipeline before deriving any counts, gates, or pooled statistics.
-    dev_artifact = validate_source_artifact(development_output, expected_label="development")
-    val_artifact = validate_source_artifact(validation_output, expected_label="validation")
+    dev_artifact = validate_source_artifact(
+        development_output,
+        expected_label="development",
+        candles=development_candles,
+    )
+    val_artifact = validate_source_artifact(
+        validation_output,
+        expected_label="validation",
+        candles=validation_candles,
+    )
     if dev_artifact.window.end_exclusive != val_artifact.window.start:
         raise ValueError("development must end exactly where validation begins; no overlap/gap")
     dev_rows = dev_artifact.trades
@@ -713,6 +740,21 @@ def combine_period_results(
     return copy.deepcopy(combined)
 
 
+def _load_authorized_period_candles(
+    *,
+    period: str,
+    cfg: EvaluationConfig,
+) -> list[CandleData]:
+    # Reject forbidden periods before any file or hash access.
+    start, end_exclusive = assert_period_authorized(period)
+    candles = list(load_authorized_candles(period=period, config=cfg))
+    if candles[0].open_time != start:
+        raise ValueError("loaded candles do not start at the authorized boundary")
+    if candles[-1].open_time + H4 != end_exclusive:
+        raise ValueError("loaded candles do not end at the authorized boundary")
+    return candles
+
+
 def run_authorized_evaluation(
     *,
     period: str,
@@ -721,13 +763,7 @@ def run_authorized_evaluation(
 ) -> dict[str, Any]:
     """Future Stage 3AT entry point; explicit period required, forbidden rejected."""
     cfg = validate_config(config)
-    # Reject forbidden periods before any file or hash access.
-    start, end_exclusive = assert_period_authorized(period)
-    candles = load_authorized_candles(period=period, config=cfg)
-    if candles[0].open_time != start:
-        raise ValueError("loaded candles do not start at the authorized boundary")
-    if candles[-1].open_time + H4 != end_exclusive:
-        raise ValueError("loaded candles do not end at the authorized boundary")
+    candles = _load_authorized_period_candles(period=period, cfg=cfg)
     return evaluate_candles(
         candles,
         period_label=period,
@@ -741,9 +777,25 @@ def run_authorized_development_and_validation(
 ) -> dict[str, Any]:
     """Future explicitly named two-period entry point; no default all-period fallback."""
     cfg = validate_config(config)
-    development = run_authorized_evaluation(period="development", config=cfg)
-    validation = run_authorized_evaluation(period="validation", config=cfg)
-    combined = combine_period_results(development, validation, config=cfg)
+    development_candles = _load_authorized_period_candles(period="development", cfg=cfg)
+    validation_candles = _load_authorized_period_candles(period="validation", cfg=cfg)
+    development = evaluate_candles(
+        development_candles,
+        period_label="development",
+        config=cfg,
+    )
+    validation = evaluate_candles(
+        validation_candles,
+        period_label="validation",
+        config=cfg,
+    )
+    combined = combine_period_results(
+        development,
+        validation,
+        config=cfg,
+        development_candles=development_candles,
+        validation_candles=validation_candles,
+    )
     return {
         "development": development,
         "validation": validation,

@@ -892,6 +892,9 @@ def _trade_summary_row(trades: Sequence[Trade]) -> dict[str, Any]:
         "gross_expectancy_bp": gross_bp,
         "net_expectancy_r": net_r,
         "win_rate": wins / count if count else None,
+        "entry_notional_sum": fmt(notional),
+        "planned_risk_sum": fmt(planned),
+        "win_count": wins,
     }
 
 

@@ -18,15 +18,21 @@ from app.services.backtest.stage3aq import COST_SCENARIOS, Trade
 from app.services.backtest.stage3as.config import (
     COST_ORDER,
     EXPECTED_PERIOD_BARS,
+    FROZEN_CONFIG,
     SPLITS,
 )
+from app.services.backtest.stage3as.integrity import (
+    canonical_decimal_string,
+    market_data_closes_digest,
+)
 from app.services.backtest.stage3as.metrics import (
+    fold_statistics,
     half_year_trade_report,
 )
 
 H4 = timedelta(hours=4)
 ONE_STEP = Decimal("0.000001")
-SCHEMA_VERSION = "stage3ay-scenario-evidence-v1"
+SCHEMA_VERSION = "stage3ba-scenario-evidence-v2"
 
 
 def _q(value: Decimal) -> Decimal:
@@ -67,6 +73,9 @@ def _summary_row(trades: Sequence[dict[str, Any]]) -> dict[str, Any]:
         "gross_expectancy_bp": gross_bp,
         "net_expectancy_r": net_r,
         "win_rate": wins / count if count else None,
+        "entry_notional_sum": _fmt(notional),
+        "planned_risk_sum": _fmt(planned),
+        "win_count": wins,
     }
 
 
@@ -138,14 +147,17 @@ def _build_events(
     trade: dict[str, Any],
     *,
     order_seed: int,
+    candle_closes: Sequence[str],
 ) -> list[tuple[int, int, dict[str, Any]]]:
     """Construct canonical lifecycle events cloned from template event fields."""
+    del order_seed
     events: list[tuple[int, int, dict[str, Any]]] = []
     signal_tpl = _event_template(scenario, "entry_signal")
     signal_index = trade["signal_bar_index"]
     signal_tpl.update(
         {
             "bar": signal_index,
+            "close": candle_closes[signal_index],
             "target": trade["target_price"],
         }
     )
@@ -198,6 +210,7 @@ def _build_curve(
     *,
     start: datetime,
     bars: int,
+    candle_closes: Sequence[str],
 ) -> list[dict[str, str]]:
     entries = {int(t["entry_bar_index"]): t for t in trades}
     exits = {int(t["exit_bar_index"]): t for t in trades}
@@ -221,7 +234,7 @@ def _build_curve(
             cash -= _q(Decimal(trade["exit_fee"]))
             active = None
         if active is not None:
-            position = _q(Decimal(active["quantity"]) * Decimal(active["entry_price"]))
+            position = _q(Decimal(active["quantity"]) * Decimal(candle_closes[bar]))
         else:
             position = _q(Decimal("0"))
         cash = _q(cash)
@@ -541,15 +554,16 @@ def _cheap_trade_stats(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
 
 def _build_regime(trades: list[dict[str, Any]]) -> dict[str, Any]:
     summary = _summary_row(trades)
-    groups = {"all": summary} if trades else {}
     return {
         "note": "Synthetic fixture descriptive reporting only.",
         "trend_context_definition": "synthetic fixture",
         "volatility_context_definition": "synthetic fixture",
         "by_calendar_half_year": half_year_trade_report(_trades_from_dicts(trades)),
-        "by_trend_context": copy.deepcopy(groups),
-        "by_volatility_context": copy.deepcopy(groups),
-        "by_combined_context": copy.deepcopy(groups),
+        "by_trend_context": ({"mild_uptrend": copy.deepcopy(summary)} if trades else {}),
+        "by_volatility_context": ({"lower_volatility": copy.deepcopy(summary)} if trades else {}),
+        "by_combined_context": (
+            {"mild_uptrend|lower_volatility": copy.deepcopy(summary)} if trades else {}
+        ),
     }
 
 
@@ -722,6 +736,17 @@ def build_coherent_artifact(
     scenario_summaries: dict[str, Any] = {}
     scenario_returns_dec: dict[str, Decimal] = {}
 
+    base_signal_tpl = _event_template(_scenario_base(template, "base"), "entry_signal")
+    signal_close = canonical_decimal_string(
+        base_signal_tpl["close"], field_name="fixture signal close"
+    )
+    candle_closes = ["100"] * bars_processed
+    for spec in trade_specs:
+        entry_index = int(spec["entry_index"])
+        if entry_index < 1 or entry_index > bars_processed:
+            raise AssertionError("fixture signal bar outside period")
+        candle_closes[entry_index - 1] = signal_close
+
     for name in COST_ORDER:
         scenario_tpl = _scenario_base(template, name)
         base_trade_tpl = scenario_tpl["trades"][0]
@@ -759,11 +784,17 @@ def build_coherent_artifact(
                     scenario_tpl,
                     trade,
                     order_seed=spec_index,
+                    candle_closes=candle_closes,
                 )
             )
         events.sort(key=lambda item: (item[0], item[1]))
         events_list = [event for _, _, event in events]
-        curve = _build_curve(rows, start=start, bars=bars_processed)
+        curve = _build_curve(
+            rows,
+            start=start,
+            bars=bars_processed,
+            candle_closes=candle_closes,
+        )
         net_sum = _q(sum((Decimal(t["net_pnl"]) for t in rows), Decimal("0")))
         final_equity = _q(Decimal("1000") + net_sum)
         if curve and Decimal(curve[-1]["equity"]) != final_equity:
@@ -801,6 +832,8 @@ def build_coherent_artifact(
 
     artifact["scenario_evidence"] = {
         "schema_version": SCHEMA_VERSION,
+        "candle_closes": list(candle_closes),
+        "market_data_sha256": market_data_closes_digest(candle_closes),
         "scenarios": scenario_evidence,
     }
     artifact["candidate"] = {
@@ -840,14 +873,37 @@ def build_coherent_artifact(
 
     template_stats = copy.deepcopy(template.get("statistics", {}))
     template_trade_stats = _cheap_trade_stats(base_rows)
+    folds = fold_statistics(
+        [(int(t["exit_bar_index"]), Decimal(t["net_pnl"])) for t in base_rows],
+        total_bars=bars_processed,
+        config=FROZEN_CONFIG,
+    )
+    daily_return_count = max(0, len(daily) - 1)
+    portfolio = template_stats.get("portfolio_bootstraps")
+    if not isinstance(portfolio, dict):
+        portfolio = {
+            "primary_block_days": FROZEN_CONFIG.block_days,
+            "sensitivity_days": list(FROZEN_CONFIG.block_sensitivity_days),
+            "primary": {"mean": None, "low": None, "high": None},
+            "by_days": {
+                str(day): {"mean": None, "low": None, "high": None}
+                for day in FROZEN_CONFIG.block_sensitivity_days
+            },
+            "daily_return_count": daily_return_count,
+        }
+    else:
+        portfolio = copy.deepcopy(portfolio)
+        portfolio["daily_return_count"] = daily_return_count
 
     optimism_ge = scenario_returns_dec["optimistic"] >= scenario_returns_dec["base"]
     base_ge_cons = scenario_returns_dec["base"] >= scenario_returns_dec["conservative"]
     template_stats.update(
         {
             "trade": template_trade_stats,
-            "daily_return_count": max(0, len(daily) - 1),
+            "portfolio_bootstraps": portfolio,
+            "daily_return_count": daily_return_count,
             "max_drawdown": max_dd,
+            "folds": folds,
             "exposure": {
                 "average_exposure_fraction": float(exposure["average_exposure_fraction"]),
                 "max_equity_exposure_fraction": float(exposure["max_equity_exposure_fraction"]),
