@@ -12,7 +12,8 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
-from dataclasses import FrozenInstanceError
+from dataclasses import FrozenInstanceError, replace
+from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -25,12 +26,24 @@ from _stage3bb_independent_fixtures import (
     independent_half_year,
     independent_regime_label,
     independent_trade_identities,
+    make_synthetic_candles,
     q6,
     synthetic_period,
 )
 from pydantic import ValidationError
 
 from app.schemas.market_data import CandleData, Timeframe
+from app.services.backtest.stage3as.config import (
+    FROZEN_CONFIG,
+    FROZEN_CONFIG_HASH,
+    EvaluationConfig,
+    FrozenConfigurationError,
+    validate_config,
+)
+from app.services.backtest.stage3as.data import (
+    assert_candles_authorized,
+    load_authorized_candles,
+)
 from app.services.backtest.stage3as.harness import combine_period_results
 from app.services.backtest.stage3as.integrity import (
     _assert_finite_json,
@@ -1320,3 +1333,203 @@ def test_stage3bb_f4_expected_gate_metrics_schema_enforced(
         validate_source_artifact(
             artifact, expected_label="development", candles=candles
         )
+
+
+# ---------------------------------------------------------------------------
+# Previous protections - frozen identity, authorization, and entrypoint wiring
+# ---------------------------------------------------------------------------
+
+
+def test_stage3bb_previous_frozen_hashes_and_config_identity_unchanged() -> None:
+    root = Path(__file__).resolve().parents[2]
+    prereg = root / "docs/research/stage3ap/preregistration.json"
+    candidate = root / (
+        "backend/app/services/backtest/stage3aq/"
+        "btcusdt_4h_trend_pullback_continuation.py"
+    )
+    assert hashlib.sha256(prereg.read_bytes()).hexdigest() == (
+        "a63a17f51c5ddd3c10c4380ba1fd61d13a2e03ba3a3358b5fdfc3922d995c484"
+    )
+    assert hashlib.sha256(candidate.read_bytes()).hexdigest() == (
+        "6f3635715b4f65362b3019dcd0d22b3d237c121fb8777825eac714b08b40c8a6"
+    )
+    assert FROZEN_CONFIG_HASH == (
+        "7da3ab21ddb0454fd601d7af19b987db640fc0746cf33c8e38f7ac732b465510"
+    )
+    assert validate_config() is FROZEN_CONFIG
+
+
+def test_stage3bb_previous_config_mutations_and_subclasses_rejected() -> None:
+    assert isinstance(FROZEN_CONFIG, EvaluationConfig)
+    with pytest.raises(FrozenConfigurationError):
+        validate_config(replace(FROZEN_CONFIG, workers=8))
+    with pytest.raises(FrozenConfigurationError):
+        validate_config(replace(FROZEN_CONFIG, initial_equity=Decimal("1001")))
+
+    class ForgedConfig(EvaluationConfig):
+        pass
+
+    forged = ForgedConfig(
+        **{
+            field: getattr(FROZEN_CONFIG, field)
+            for field in FROZEN_CONFIG.__dataclass_fields__
+        }
+    )
+    with pytest.raises(FrozenConfigurationError):
+        validate_config(forged)
+
+
+def test_stage3bb_previous_forbidden_periods_rejected_before_file_access(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.services.backtest.stage3as import data as stage3as_data
+
+    def forbidden_read(_path: Path) -> str:
+        raise AssertionError("dataset file must not be read for forbidden input")
+
+    monkeypatch.setattr(stage3as_data, "file_sha256", forbidden_read)
+    for period in ("quarantine", "test_untouched", "unknown", ""):
+        with pytest.raises(ValueError):
+            stage3as_data.assert_period_authorized(period)
+        with pytest.raises(ValueError):
+            stage3as_data.load_authorized_candles(period=period)
+    with pytest.raises(ValueError):
+        stage3as_data.load_authorized_candles(
+            period="development", dataset_path="/tmp/not-the-pinned-dataset.json"
+        )
+
+
+def test_stage3bb_previous_unauthorized_ranges_and_synthetic_overlap_rejected() -> None:
+    from app.services.backtest.stage3as.data import (
+        assert_candles_authorized,
+        assert_range_authorized,
+    )
+
+    # Range-level checks, including ranges outside the authorized envelope.
+    cases = [
+        (
+            datetime(2024, 1, 1, tzinfo=UTC),
+            datetime(2024, 1, 2, tzinfo=UTC),
+        ),
+        (
+            datetime(2024, 7, 1, tzinfo=UTC),
+            datetime(2024, 7, 2, tzinfo=UTC),
+        ),
+        (
+            datetime(2020, 12, 31, tzinfo=UTC),
+            datetime(2021, 1, 2, tzinfo=UTC),
+        ),
+        (
+            datetime(2023, 12, 31, tzinfo=UTC),
+            datetime(2024, 1, 2, tzinfo=UTC),
+        ),
+        (
+            datetime(2023, 12, 1, tzinfo=UTC),
+            datetime(2024, 7, 2, tzinfo=UTC),
+        ),
+        (
+            datetime(2022, 1, 1),  # naive timestamp
+            datetime(2022, 1, 2, tzinfo=UTC),
+        ),
+    ]
+    for start, end in cases:
+        with pytest.raises(ValueError):
+            assert_range_authorized(start, end)
+
+    # Synthetic candles overlapping each forbidden split are rejected even
+    # under the explicitly synthetic period label.
+    for start in (
+        datetime(2024, 1, 1, tzinfo=UTC),
+        datetime(2024, 7, 1, tzinfo=UTC),
+    ):
+        tiny = make_synthetic_candles(start=start, bars=2, flat=True)
+        for label in ("synthetic", "development", "validation"):
+            with pytest.raises(ValueError):
+                assert_candles_authorized(tiny, period_label=label)
+        for label in ("quarantine", "test_untouched"):
+            with pytest.raises(ValueError):
+                assert_candles_authorized(tiny, period_label=label)
+
+    # Synthetic candles inside the authorized development envelope are allowed
+    # under the synthetic label, but rejected when mislabeled as validation.
+    dev_tiny = make_synthetic_candles(
+        start=datetime(2021, 1, 1, tzinfo=UTC), bars=2, flat=True
+    )
+    assert_candles_authorized(dev_tiny, period_label="synthetic")
+    assert_candles_authorized(dev_tiny, period_label="development")
+    with pytest.raises(ValueError):
+        assert_candles_authorized(dev_tiny, period_label="validation")
+
+
+def test_stage3bb_previous_authorized_entrypoint_rejects_contradictory_candles(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.services.backtest.stage3as import harness as stage3as_harness
+
+    dev_candles, dev_artifact = synthetic_period("development")
+    val_candles, val_artifact = synthetic_period("validation")
+    requested: list[str] = []
+    loaded = {"development": dev_candles, "validation": val_candles}
+
+    def fake_loader(*, period: str, cfg: EvaluationConfig) -> list[CandleData]:
+        requested.append(period)
+        return list(loaded[period])
+
+    def fake_evaluate(
+        candles: list[CandleData], *, period_label: str, **kwargs: Any
+    ) -> dict[str, Any]:
+        _ = candles, kwargs
+        return copy.deepcopy(
+            dev_artifact if period_label == "development" else val_artifact
+        )
+
+    monkeypatch.setattr(
+        stage3as_harness, "_load_authorized_period_candles", fake_loader
+    )
+    monkeypatch.setattr(stage3as_harness, "evaluate_candles", fake_evaluate)
+
+    result = stage3as_harness.run_authorized_development_and_validation()
+    assert requested == ["development", "validation"]
+    assert set(result) == {"development", "validation", "combined"}
+    assert result["combined"]["decision"] in {"PASS", "FAIL", "INCONCLUSIVE"}
+
+    tampered = list(val_candles)
+    tampered[100] = tampered[100].model_copy(
+        update={"close": tampered[100].close + Decimal("1")}
+    )
+    loaded["validation"] = tampered
+    with pytest.raises(ValueError):
+        stage3as_harness.run_authorized_development_and_validation()
+
+
+# ---------------------------------------------------------------------------
+# Forbidden-data boundary - synthetic evaluation must not touch historical data
+# ---------------------------------------------------------------------------
+
+
+def test_stage3bb_forbidden_boundary_synthetic_paths_never_read_dataset(
+    monkeypatch: pytest.MonkeyPatch,
+    base_dev: tuple[list[CandleData], dict[str, Any]],
+) -> None:
+    from app.services.backtest.stage3as import data as stage3as_data
+    from app.services.backtest.stage3as.harness import evaluate_candles
+
+    def forbidden(*_args: Any, **_kwargs: Any) -> Any:
+        raise AssertionError("historical dataset access attempted")
+
+    monkeypatch.setattr(stage3as_data, "file_sha256", forbidden)
+    monkeypatch.setattr(stage3as_data, "_iter_dataset_rows", forbidden)
+    monkeypatch.setattr(stage3as_data, "dataset_metadata", forbidden)
+
+    candles, artifact = base_dev
+    validated = validate_source_artifact(
+        artifact, expected_label="development", candles=candles
+    )
+    assert validated.decision == "INCONCLUSIVE"
+
+    tiny = make_synthetic_candles(
+        start=datetime(2021, 1, 1, tzinfo=UTC), bars=260, flat=True
+    )
+    tiny_result = evaluate_candles(tiny, period_label="synthetic")
+    assert tiny_result["candidate"]["trade_count"] == 0
+    assert tiny_result["decision"] == "INCONCLUSIVE"
