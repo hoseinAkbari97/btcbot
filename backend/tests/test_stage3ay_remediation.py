@@ -16,6 +16,14 @@ from typing import Any
 import pytest
 from _stage3ay_artifact_helpers import build_coherent_artifact
 
+# Synthetic authoritative candles are supplied explicitly for legacy trust tests.
+from _stage3ba_candle_helpers import (
+    combine_with_artifact_candles as combine_period_results,
+)
+from _stage3ba_candle_helpers import (
+    validate_with_artifact_candles as validate_source_artifact,
+)
+
 from app.schemas.market_data import CandleData, Timeframe
 from app.services.backtest.stage3aq import COST_SCENARIOS
 from app.services.backtest.stage3as import (
@@ -23,12 +31,10 @@ from app.services.backtest.stage3as import (
     SPLITS,
     EvaluationConfig,
     FrozenConfigurationError,
-    combine_period_results,
     evaluate_candles,
 )
 from app.services.backtest.stage3as.integrity import (
     _validate_sizing_and_cap,
-    validate_source_artifact,
 )
 
 H4 = timedelta(hours=4)
@@ -450,7 +456,7 @@ R2_TAMPERS: list[tuple[str, Any]] = [
     ),
     (
         "regime_context_net",
-        lambda a: a["regime_analysis"]["by_trend_context"]["mild_uptrend"].__setitem__(
+        lambda a: next(iter(a["regime_analysis"]["by_trend_context"].values())).__setitem__(
             "net_pnl", "999.000000"
         ),
     ),

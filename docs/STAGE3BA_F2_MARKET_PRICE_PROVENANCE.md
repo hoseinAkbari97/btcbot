@@ -16,8 +16,10 @@ artifact-only and not bound to market closes.
 
 The serialized artifact did not carry canonical market close evidence. Curve
 marks were self-consistent but unbound to any candle, and the harness did not
-bind source artifacts to externally loaded authoritative candles during
-two-period combination.
+require or bind source artifacts to externally loaded authoritative candles
+during two-period combination. External candle binding was optional, so
+artifact-only uploads could still establish mark, benchmark, and regime
+validity solely through self-consistency.
 
 ## Remediation implemented
 
@@ -59,40 +61,52 @@ therefore derived from candle-bound marks rather than rewriteable raw marks.
 - Every `entry_signal` event `close` is checked against
   `candle_closes[signal bar]`, and the signal bar timestamp crosses the trade
   lifecycle.
-- Benchmark entry/exit reference prices are validated arithmetically and, when
-  authoritative candles are supplied, must equal the first candle `open` and
-  final candle `close`.
-- Trend/volatility context reports are recomputed from authoritative candles
-  when supplied, including the SMA200 slope and ATR20 context labels.
+- Benchmark entry/exit reference prices must equal the first authoritative
+  candle `open` and final authoritative candle `close`.
+- Trend/volatility context reports are recomputed from authoritative candles,
+  including the SMA200 slope and ATR20 context labels.
 
-### 4. Authoritative candle binding through the harness
+### 4. Mandatory authoritative candle binding through the harness
 
-`validate_source_artifact(..., candles=...)`,
-`combine_period_results(..., development_candles=..., validation_candles=...)`,
-and `run_authorized_development_and_validation` support authoritative candle
-sequences. The authorized two-period entry point now loads each period's
-candles once, evaluates from those exact candles, and threads them into
-combination. Supplied authoritative candles must match length, bar timestamps,
-open and close prices, positivity/finiteness, curve marks, event signal closes,
-benchmark references, and regime context evidence. Wrong, missing, extra,
-reordered, duplicate, zero, negative, or non-finite values are rejected.
+Authoritative candles are now **mandatory** at both validation entry points:
 
-## Residual limitation (explicit)
+- `validate_source_artifact(output, expected_label=..., candles=...)` rejects
+  `candles=None`, strings/bytes, mappings, non-sequences, and wrong-length
+  sequences. There is no artifact-only validation path.
+- `combine_period_results(dev, val, development_candles=...,
+  validation_candles=...)` rejects missing either candle sequence before any
+  artifact result is imported or combined.
+- `run_authorized_development_and_validation` loads each period's candles once,
+  evaluates from those exact candles, and threads them into combination.
 
-Artifact-only callers that do not supply authoritative candles can validate
-internal consistency against the artifact's own signed-in-artifact close
-evidence and digest, but cannot prove those close strings came from an external
-market-data source. The authorized harness path supplies the authoritative
-candles and closes that gap for real evaluation entry points; artifact-only
-uploads remain bounded to internal self-consistency. This is documented in the
-remediation report and decision rather than hidden.
+Every authoritative candle must be an exact `CandleData` instance (subclasses
+and duck-typed objects are rejected) with exact `Decimal` OHLC/volume fields,
+`symbol == "BTCUSDT"`, `timeframe == 4h`, `is_closed is True`, expected
+`open_time` and `close_time`, finite positive open/high/low/close, non-negative
+finite volume, valid high/low ordering, and a close exactly equal to the
+artifact's embedded `candle_closes` entry. Curve marks, event signal closes,
+benchmark references, and regime context evidence are all derived from or
+checked against these mandatory authoritative candles. Wrong, missing, extra,
+reordered, duplicate, zero (except volume), negative, non-finite, wrong-symbol,
+wrong-timeframe, open-candle, wrong-timestamp, or inconsistent OHLC values are
+rejected.
+
+Self-consistent forged embedded closes and digests therefore cannot establish
+mark validity or gate G7; they are rejected because they contradict the
+mandatory external candles. The combined processing path cannot import
+unverified marks.
 
 ## Regression coverage
 
 Stage 3BA tests cover rewrite of open marks to `0.000001`, `1000000`, and a
 1-tick perturbation; event signal-close rewriting; digest/schema/length/
-canonicality/positivity mutations; authoritative candle mismatch, reorder,
-missing/extra, non-positive, non-finite, and benchmark-reference mutation; and
-the authorized two-period entry point with matching and tampered external
-candles. The promoted Stage 3AZ F2 tests now assert rejection of the previous
+canonicality/positivity mutations; self-consistent forged embedded closes and
+digest with valid G7 claim; mandatory candle omission rejection; authoritative
+candle schema/identity/OHLC/volume/subclass mismatches; quantity/cash/equity/
+position/missing/reordered/duplicate-timestamp mark mutations; combined
+tampering on either period and wrong-period candles; and the authorized
+two-period entry point with matching and tampered external candles. Prior
+test callers that invoked these functions without candles were updated to pass
+explicit synthetic authoritative candles as test plumbing, not production
+weakening. The promoted Stage 3AZ F2 tests now assert rejection of the previous
 mark-rewrite reproduction.

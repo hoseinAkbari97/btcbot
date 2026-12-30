@@ -14,6 +14,8 @@ from datetime import UTC, datetime, timedelta
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 from typing import Any
 
+from _stage3ba_candle_helpers import candles_for_artifact
+
 from app.services.backtest.stage3aq import COST_SCENARIOS, Trade
 from app.services.backtest.stage3as.config import (
     COST_ORDER,
@@ -28,6 +30,7 @@ from app.services.backtest.stage3as.integrity import (
 from app.services.backtest.stage3as.metrics import (
     fold_statistics,
     half_year_trade_report,
+    regime_analysis,
 )
 
 H4 = timedelta(hours=4)
@@ -741,6 +744,13 @@ def build_coherent_artifact(
         base_signal_tpl["close"], field_name="fixture signal close"
     )
     candle_closes = ["100"] * bars_processed
+    benchmark_source = template.get("benchmarks", {}).get("buy_and_hold_full", {})
+    exit_reference = benchmark_source.get("exit_reference_price")
+    if type(exit_reference) is not str:
+        raise AssertionError("template missing benchmark exit reference price")
+    candle_closes[-1] = canonical_decimal_string(
+        exit_reference, field_name="fixture benchmark exit reference"
+    )
     for spec in trade_specs:
         entry_index = int(spec["entry_index"])
         if entry_index < 1 or entry_index > bars_processed:
@@ -945,12 +955,15 @@ def build_coherent_artifact(
         },
     }
     artifact["gap_stop_report"] = _build_gap_report(base_rows)
-    artifact["regime_analysis"] = _build_regime(base_rows)
     artifact["benchmarks"] = _build_benchmarks(
         template,
         exposure=exposure,
         start=start.astimezone(UTC),
         end_exclusive=end_exclusive.astimezone(UTC),
+    )
+    artifact["regime_analysis"] = regime_analysis(
+        candles_for_artifact(artifact),
+        [Trade(**row) for row in base_rows],
     )
     # Keep decision/report display fields for compatibility; gates for combined
     # outputs are always independently recomputed from validated rows.

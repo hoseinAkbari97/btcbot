@@ -19,7 +19,9 @@ from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 from itertools import pairwise
 from typing import Any
 
-from app.services.backtest.stage3aq import COST_SCENARIOS, CostScenario
+from _stage3ba_candle_helpers import candles_for_artifact
+
+from app.services.backtest.stage3aq import COST_SCENARIOS, CostScenario, Trade
 from app.services.backtest.stage3as.config import (
     AUTHORIZED_PERIODS,
     COST_ORDER,
@@ -30,6 +32,7 @@ from app.services.backtest.stage3as.config import (
     SPLITS,
     artifact_config_dict,
 )
+from app.services.backtest.stage3as.metrics import regime_analysis
 
 H4 = timedelta(hours=4)
 ONE = Decimal("1")
@@ -674,6 +677,7 @@ def make_artifact(
     window_start, window_end = SPLITS[label]
     bars = EXPECTED_PERIOD_BARS[label]
     candle_closes = ["251.5"] * bars
+    candle_closes[-1] = canonical_decimal(Decimal(bh_exit_ref))
     for spec in specs:
         if spec.entry_index < 1 or spec.entry_index >= bars:
             raise AssertionError("fixture signal bar outside period")
@@ -848,12 +852,16 @@ def make_artifact(
         },
         "benchmarks": benchmarks,
         "gap_stop_report": gap_report(base_trades),
-        "regime_analysis": regime_report(base_trades),
+        "regime_analysis": {},
         "decision": "INCONCLUSIVE",
         "gate_metrics": {},
         "gates": [],
         "decision_reason": "synthetic Stage 3AZ source-period artifact",
     }
+    artifact["regime_analysis"] = regime_analysis(
+        candles_for_artifact(artifact),
+        [Trade(**row) for row in base_trades],
+    )
     return artifact
 
 

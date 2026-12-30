@@ -14,11 +14,15 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
+from _stage3ay_artifact_helpers import build_coherent_artifact
+
+# Synthetic authoritative candles are supplied explicitly for legacy trust tests.
+from _stage3ba_candle_helpers import (
+    combine_with_artifact_candles as combine_period_results,
+)
 
 from app.schemas.market_data import CandleData, Timeframe
-from _stage3ay_artifact_helpers import build_coherent_artifact
 from app.services.backtest.stage3as import (
-    AUTHORIZED_PERIODS,
     FROZEN_CONFIG,
     FROZEN_CONFIG_HASH,
     SPLITS,
@@ -26,7 +30,6 @@ from app.services.backtest.stage3as import (
     FrozenConfigurationError,
     GateMetrics,
     build_gate_table,
-    combine_period_results,
     evaluate_candles,
     fold_statistics,
     portfolio_bootstraps,
@@ -91,7 +94,8 @@ def template() -> dict[str, Any]:
     return evaluate_candles(_synthetic_candles(), period_label="synthetic")
 
 
-def _make_source_artifact(template: dict[str, Any],
+def _make_source_artifact(
+    template: dict[str, Any],
     *,
     label: str,
     trade_count: int,

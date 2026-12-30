@@ -27,6 +27,14 @@ from _stage3az_independent_fixtures import (
     specs_across_quarters,
 )
 
+# Synthetic authoritative candles are supplied explicitly for legacy trust tests.
+from _stage3ba_candle_helpers import (
+    combine_with_artifact_candles as combine_period_results,
+)
+from _stage3ba_candle_helpers import (
+    validate_with_artifact_candles as validate_source_artifact,
+)
+
 from app.schemas.market_data import CandleData, Timeframe
 from app.services.backtest.stage3as import (
     FROZEN_CONFIG,
@@ -37,7 +45,6 @@ from app.services.backtest.stage3as import (
     GateMetrics,
     SampleSize,
     build_gate_table,
-    combine_period_results,
     evaluate_candles,
     fold_statistics,
     portfolio_bootstraps,
@@ -61,7 +68,6 @@ from app.services.backtest.stage3as.integrity import (
     canonical_decimal_string,
     canonicalize_trade_record,
     canonicalize_trades,
-    validate_source_artifact,
 )
 from app.services.backtest.stage3as.metrics import risk_limits_ok
 
@@ -763,18 +769,19 @@ def test_r2_regime_context_forgery_rejected(
     small_pair: tuple[dict[str, Any], dict[str, Any]],
 ) -> None:
     mutations = [
-        lambda r: r["by_trend_context"]["mild_uptrend"].__setitem__(
+        lambda r: next(iter(r["by_trend_context"].values())).__setitem__(
             "gross_expectancy_bp", 999999.0
         ),
-        lambda r: r["by_trend_context"]["mild_uptrend"].__setitem__(
+        lambda r: next(iter(r["by_trend_context"].values())).__setitem__(
             "net_expectancy_r", "not-a-number"
         ),
-        lambda r: r["by_trend_context"]["mild_uptrend"].__setitem__("win_rate", 0.999),
+        lambda r: next(iter(r["by_trend_context"].values())).__setitem__("win_rate", 0.999),
         lambda r: r.__setitem__("unexpected_top_level", {"forged": [1, 2, 3]}),
         lambda r: r.__setitem__(
-            "by_trend_context", {"arbitrary_context": r["by_trend_context"]["mild_uptrend"]}
+            "by_trend_context",
+            {"arbitrary_context": copy.deepcopy(next(iter(r["by_trend_context"].values())))},
         ),
-        lambda r: r["by_trend_context"]["mild_uptrend"].__setitem__(
+        lambda r: next(iter(r["by_trend_context"].values())).__setitem__(
             "gross_expectancy_bp", float("nan")
         ),
     ]
@@ -789,7 +796,9 @@ def test_r2_regime_context_metrics_must_be_rejected_when_forged(
     small_pair: tuple[dict[str, Any], dict[str, Any]],
 ) -> None:
     dev = copy.deepcopy(small_pair[0])
-    dev["regime_analysis"]["by_trend_context"]["mild_uptrend"]["gross_expectancy_bp"] = 999999.0
+    next(iter(dev["regime_analysis"]["by_trend_context"].values()))["gross_expectancy_bp"] = (
+        999999.0
+    )
     with pytest.raises(ValueError):
         validate_source_artifact(dev, expected_label="development")
 
@@ -817,26 +826,24 @@ def test_toctou_aliasing_of_regime_analysis_and_output_isolation(
     dev, val = copy.deepcopy(small_pair)
     validated = validate_source_artifact(dev, expected_label="development")
     assert validated.regime_analysis is not dev["regime_analysis"]
-    before = validated.regime_analysis["by_trend_context"]["mild_uptrend"]["gross_expectancy_bp"]
-    dev["regime_analysis"]["by_trend_context"]["mild_uptrend"]["gross_expectancy_bp"] = -12345.0
+    context_key = next(iter(validated.regime_analysis["by_trend_context"]))
+    before = validated.regime_analysis["by_trend_context"][context_key]["gross_expectancy_bp"]
+    dev["regime_analysis"]["by_trend_context"][context_key]["gross_expectancy_bp"] = -12345.0
     assert (
-        validated.regime_analysis["by_trend_context"]["mild_uptrend"]["gross_expectancy_bp"]
-        == before
+        validated.regime_analysis["by_trend_context"][context_key]["gross_expectancy_bp"] == before
     )
     # combine_period_results returns a deep copy, so later source mutation does
     # not alter an already returned combined output.
     combined = combine_period_results(copy.deepcopy(small_pair[0]), copy.deepcopy(small_pair[1]))
     before = combined["regime_analysis"]["period_context_reports"]["development"][
         "by_trend_context"
-    ]["mild_uptrend"]["gross_expectancy_bp"]
+    ][context_key]["gross_expectancy_bp"]
     dev_again = copy.deepcopy(small_pair[0])
     combined2 = combine_period_results(dev_again, copy.deepcopy(small_pair[1]))
-    dev_again["regime_analysis"]["by_trend_context"]["mild_uptrend"]["gross_expectancy_bp"] = (
-        424242.0
-    )
+    dev_again["regime_analysis"]["by_trend_context"][context_key]["gross_expectancy_bp"] = 424242.0
     assert (
         combined2["regime_analysis"]["period_context_reports"]["development"]["by_trend_context"][
-            "mild_uptrend"
+            context_key
         ]["gross_expectancy_bp"]
         == before
     )
@@ -1300,7 +1307,7 @@ def test_combined_output_is_deterministic_and_isolated(
     first = combine_period_results(dev, val)
     expected = copy.deepcopy(first)
     first["candidate"]["trades"][0]["net_pnl"] = "0.000000"
-    dev["regime_analysis"]["by_trend_context"]["mild_uptrend"]["gross_expectancy_bp"] = 777.0
+    next(iter(dev["regime_analysis"]["by_trend_context"].values()))["gross_expectancy_bp"] = 777.0
     again = combine_period_results(copy.deepcopy(small_pair[0]), copy.deepcopy(small_pair[1]))
     assert again == expected
 

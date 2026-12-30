@@ -39,21 +39,29 @@ the raw dictionary was returned to the validated artifact.
    group — trade count, gross/net/cost totals, notional and planned-risk sums,
    win count, win rate, gross expectancy basis points, and net expectancy R —
    with finite numeric checks and documented ratio tolerance. Rows must
-   aggregate back to the period trade totals.
+   aggregate back to the period trade totals. Aggregate planned-risk equality
+   permits only the unavoidable 6-decimal row-rounding accumulation: at most
+   `0.000001 * number_of_groups` (each group's higher-precision
+   per-trade `planned_risk_amount` values are rounded into 6-decimal row sums). Every individual
+   row is still checked exactly against derived row values, and all other
+   totals remain exact.
 5. **Detachment:** the validated regime report is returned as a deep copy, so
    mutating the input artifact after `validate_source_artifact` cannot alter
    `ValidatedSourceArtifact.regime_analysis` or republished combined reports.
-6. **Authoritative candle binding:** when authoritative candles are provided,
-   the period's trend/volatility combined grouping is recomputed from those
-   candles using the frozen SMA200-slope and ATR20 definitions and compared
-   exactly with the artifact report.
+6. **Mandatory authoritative candle binding:** authoritative candles are
+   required for every validation (and pass-through are mandatory in
+   combination). The period's note/definitions and trend/volatility/combined
+   grouping are recomputed from those candles using the frozen SMA200-slope
+   and ATR20 definitions and compared exactly with the artifact report. A
+   forged regime claim cannot be accepted through self-consistency alone.
 
 ## Regression coverage
 
 Stage 3BA tests reject forged expectation values, string/non-finite values,
 forged win rates and counts, arbitrary group names, invalid combined pairs,
-extra top-level keys, missing keys, half-year key/value forgery, and `str`
-subclass values. They also assert validated regime output detachment from
-post-validation input mutation. The promoted Stage 3AZ F3 tests now pass as
-direct rejection tests, and a positive control verifies valid fixtures still
-validate and publish the validated regime report.
+extra top-level keys, missing keys, half-year key/value forgery, forged
+note/definition strings, wrong-period regime sections, metric forgery against
+valid artifacts, and `str` subclass values. They also assert validated regime
+output detachment from post-validation input mutation. The promoted Stage 3AZ
+F3 tests now pass as direct rejection tests, and a positive control verifies
+valid fixtures still validate and publish the validated regime report.

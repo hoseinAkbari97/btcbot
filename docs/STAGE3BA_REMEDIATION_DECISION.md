@@ -27,12 +27,20 @@ re-frozen harness is required before any such authorization.
 - **F2:** scenario evidence v2 carries canonical `candle_closes` and
   `market_data_sha256`; curve marks are bound to `q(quantity * candle.close)`;
   event signal closes and benchmark references are bound; authoritative
-  candles are validated/threaded through `validate_source_artifact`,
-  `combine_period_results`, and the authorized two-period entry point.
-  Artifact-only external provenance limitation is explicitly documented.
+  candles are mandatory for `validate_source_artifact` and
+  `combine_period_results`, fully validated against the exact `CandleData`
+  schema/OHLC/volume/timeframe/symbol/timestamp and embedded closes, and
+  threaded through the authorized two-period entry point. Self-consistent
+  forged closes/digests and unverified marks are rejected; combined processing
+  never imports unverified marks. There is no optional-candle or artifact-only
+  acceptance path.
 - **F3:** exact regime schema, restricted group names, derived metric/group
-  reconciliation, detached deep copy, and authoritative-candle recomputation
-  reject forged/arbitrary/`NaN` regime context reports.
+  reconciliation, detached deep copy, and mandatory authoritative-candle
+  recomputation of note/definitions and all sections reject forged/arbitrary/
+  `NaN`/wrong-period regime context reports. The only numeric tolerance is the
+  documented 6-decimal row-rounding accumulation bound on aggregate planned
+  risk (`0.000001 * number_of_groups`); per-row comparisons and all other
+  totals remain exact.
 - **F4:** exact top-level and nested schemas, exact built-in types including
   exact `str` decision, rejection of extra/missing keys, derived folds/daily
   curve/trade report checks, detached validated data, and frozen
@@ -49,14 +57,16 @@ re-frozen harness is required before any such authorization.
   `6f3635715b4f65362b3019dcd0d22b3d237c121fb8777825eac714b08b40c8a6`
   remain unchanged. No strategy or economic assumption changed.
 
-## Residual limitation carried forward transparently
+## Trust-boundary closure
 
-Artifact-only calls that supply no authoritative candles validate internal
-consistency and digest integrity of embedded close evidence, but cannot prove
-those closes came from an external market-data source. The authorized harness
-path binds externally loaded candles into validation/combination and closes
-that gap for evaluation entry points; this is documented in
-`docs/STAGE3BA_F2_MARKET_PRICE_PROVENANCE.md` and
+Authoritative candles are mandatory in both `validate_source_artifact` and
+`combine_period_results`; omission or malformed candles are rejected. Mark
+validity, G7, benchmark references, and regime context can no longer be
+established from artifact self-consistency or an embedded digest alone, and
+combined processing cannot import unverified marks. Prior test callers that
+omitted candles now supply explicit deterministic synthetic authoritative
+candles via test helpers; this is test plumbing only and does not weaken the
+production boundary. See `docs/STAGE3BA_F2_MARKET_PRICE_PROVENANCE.md` and
 `docs/STAGE3BA_TRUST_BOUNDARY_TRACEABILITY.md`.
 
 ## Authorization status

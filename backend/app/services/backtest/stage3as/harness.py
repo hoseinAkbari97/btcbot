@@ -497,13 +497,16 @@ def combine_period_results(
 ) -> dict[str, Any]:
     """Combine exact development and validation artifacts into a G2 sample context.
 
-    When authoritative candle sequences are supplied for either period, the
-    embedded close evidence, benchmark references, and regime context groupings
-    are bound to those sequences.  Callers handling externally supplied
-    artifacts should always pass the authoritative candles; the authorized
-    two-period entry point does so.
+    Authoritative candle sequences are mandatory for both source periods.
+    Embedded close evidence, benchmark references, and regime context
+    groupings are bound to those externally supplied candles; unverified marks
+    are never imported into combined results.
     """
     cfg = validate_config(config)
+    if development_candles is None or validation_candles is None:
+        raise ValueError(
+            "combine_period_results requires authoritative development and validation candles"
+        )
     # Validate both complete artifacts through the shared trust-boundary
     # pipeline before deriving any counts, gates, or pooled statistics.
     dev_artifact = validate_source_artifact(

@@ -29,6 +29,11 @@ from typing import Any
 import pytest
 from _stage3ay_artifact_helpers import build_coherent_artifact
 
+# Synthetic authoritative candles are supplied explicitly for legacy trust tests.
+from _stage3ba_candle_helpers import (
+    combine_with_artifact_candles as combine_period_results,
+)
+
 from app.schemas.market_data import CandleData, Timeframe
 from app.services.backtest.stage3aq import (
     COST_SCENARIOS,
@@ -54,7 +59,6 @@ from app.services.backtest.stage3as import (
     assert_period_authorized,
     assert_range_authorized,
     build_gate_table,
-    combine_period_results,
     evaluate_candles,
     fold_statistics,
     load_authorized_candles,
@@ -64,6 +68,9 @@ from app.services.backtest.stage3as import (
     run_authorized_evaluation,
     trade_statistics,
     validate_evaluation_candles,
+)
+from app.services.backtest.stage3as import (
+    combine_period_results as _production_combine_period_results,
 )
 from app.services.backtest.stage3as import config as stage3as_config
 from app.services.backtest.stage3as import data as stage3as_data
@@ -557,8 +564,8 @@ def test_finding_b_original_sample_size_override_exploit_is_removed(
     target_output: dict[str, Any],
 ) -> None:
     for function in (
+        _production_combine_period_results,
         evaluate_candles,
-        combine_period_results,
         run_authorized_evaluation,
         run_authorized_development_and_validation,
     ):

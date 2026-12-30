@@ -19,6 +19,7 @@ from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal, InvalidOperation
 from functools import lru_cache
 from typing import Any, cast
 
+from app.schemas.market_data import CandleData, Timeframe
 from app.services.backtest.stage3aq import (
     COST_SCENARIOS,
     PREREGISTRATION_SHA256,
@@ -2099,15 +2100,22 @@ def _authoritative_candle_price(
     *,
     artifact_label: str,
     index: int,
+    allow_zero: bool = False,
 ) -> Decimal:
-    raw = getattr(candle, field, None)
-    if type(raw) is Decimal:
-        value = raw
-    else:
-        value = Decimal(
-            canonical_decimal_string(raw, field_name=f"{artifact_label} candle {index} {field}")
-        )
-    if not value.is_finite() or value <= _ZERO:
+    if type(candle) is not CandleData:
+        raise ValueError(f"{artifact_label} authoritative candle {index} must be CandleData")
+    raw = getattr(candle, field)
+    if type(raw) is not Decimal:
+        raise ValueError(f"{artifact_label} authoritative candle {index} {field} must be Decimal")
+    value = raw
+    if not value.is_finite():
+        raise ValueError(f"{artifact_label} authoritative candle {index} {field} must be finite")
+    if allow_zero:
+        if value < _ZERO:
+            raise ValueError(
+                f"{artifact_label} authoritative candle {index} {field} must be non-negative"
+            )
+    elif value <= _ZERO:
         raise ValueError(f"{artifact_label} authoritative candle {index} {field} must be positive")
     return value
 
@@ -2119,20 +2127,53 @@ def _validate_authoritative_candles(
     window: PeriodWindow,
     artifact_label: str,
 ) -> None:
+    if isinstance(candles, str | bytes | bytearray) or not isinstance(candles, Sequence):
+        raise ValueError(f"{artifact_label} authoritative candles must be a sequence")
     if len(candles) != window.bars_processed:
         raise ValueError(f"{artifact_label} authoritative candles length mismatch")
     for index, candle in enumerate(candles):
-        open_time = getattr(candle, "open_time", None)
-        if open_time != window.start + _H4 * index:
+        if type(candle) is not CandleData:
+            raise ValueError(f"{artifact_label} authoritative candle {index} must be CandleData")
+        expected_open = window.start + _H4 * index
+        expected_close = expected_open + _H4
+        if candle.symbol != "BTCUSDT":
+            raise ValueError(f"{artifact_label} authoritative candle {index} symbol mismatch")
+        if candle.timeframe != Timeframe.H4:
+            raise ValueError(f"{artifact_label} authoritative candle {index} timeframe mismatch")
+        if not candle.is_closed:
+            raise ValueError(f"{artifact_label} authoritative candle {index} is not closed")
+        if candle.open_time != expected_open:
             raise ValueError(f"{artifact_label} authoritative candle {index} timestamp mismatch")
-        observed = _authoritative_candle_price(
+        if candle.close_time != expected_close:
+            raise ValueError(f"{artifact_label} authoritative candle {index} close_time mismatch")
+        open_price = _authoritative_candle_price(
+            candle, "open", artifact_label=artifact_label, index=index
+        )
+        high = _authoritative_candle_price(
+            candle, "high", artifact_label=artifact_label, index=index
+        )
+        low = _authoritative_candle_price(candle, "low", artifact_label=artifact_label, index=index)
+        close = _authoritative_candle_price(
             candle, "close", artifact_label=artifact_label, index=index
         )
-        if observed != canonical_closes[index]:
+        volume = _authoritative_candle_price(
+            candle,
+            "volume",
+            artifact_label=artifact_label,
+            index=index,
+            allow_zero=True,
+        )
+        del volume
+        if high < max(open_price, close):
+            raise ValueError(f"{artifact_label} authoritative candle {index} high below open/close")
+        if low > min(open_price, close):
+            raise ValueError(f"{artifact_label} authoritative candle {index} low above open/close")
+        if high < low:
+            raise ValueError(f"{artifact_label} authoritative candle {index} high below low")
+        if close != canonical_closes[index]:
             raise ValueError(
                 f"{artifact_label} authoritative candle {index} close contradicts evidence"
             )
-        _authoritative_candle_price(candle, "open", artifact_label=artifact_label, index=index)
 
 
 def _validate_scenario_evidence(
@@ -2794,8 +2835,8 @@ def _validate_regime_context_section(
         or _q(row_net) != _q(total_net)
         or _q(row_cost) != _q(total_cost)
         or _q(row_notional) != _q(total_notional)
-        or _q(row_planned) != _q(total_planned)
         or row_wins != total_wins
+        or abs(row_planned - _q(total_planned)) > Decimal("0.000001") * max(1, len(groups))
     ):
         raise ValueError(f"{artifact_label} regime {section} contradicts trade totals")
 
@@ -2852,6 +2893,18 @@ def _validate_regime_against_candles(
     from .metrics import regime_analysis
 
     expected = regime_analysis(list(candles), [Trade(**trade) for trade in trades])
+    for field_name in (
+        "note",
+        "trend_context_definition",
+        "volatility_context_definition",
+    ):
+        if (
+            type(raw_regime[field_name]) is not str
+            or raw_regime[field_name] != expected[field_name]
+        ):
+            raise ValueError(
+                f"{artifact_label} regime {field_name} contradicts authoritative candles"
+            )
     for section in (
         "by_calendar_half_year",
         "by_trend_context",
@@ -3060,16 +3113,23 @@ def validate_source_artifact(
 ) -> ValidatedSourceArtifact:
     """Apply the complete Stage 3BA artifact trust-boundary pipeline.
 
-    Order is fixed: JSON finiteness/exact-type checks -> frozen configuration
-    and provenance identity -> exact artifact/period schema and boundary ->
-    canonical trade/event parsing -> duplicate/conflict rejection -> lifecycle
+    Order is fixed: mandatory authoritative-candle presence -> JSON
+    finiteness/exact-type checks -> frozen configuration and provenance
+    identity -> exact artifact/period schema and boundary -> canonical
+    trade/event parsing -> duplicate/conflict rejection -> lifecycle
     reconciliation -> full economic/accounting/risk validation under all
     frozen cost scenarios -> exact report/benchmark/curve/scenario evidence
-    verification -> derived counts and returns.  When authoritative candles
-    are supplied they must match the embedded canonical close evidence exactly.
+    verification -> derived counts and returns.  Authoritative candles are
+    mandatory: embedded close evidence alone is never trusted for mark
+    validity, benchmark references, or regime grouping.
     """
 
     validate_config(FROZEN_CONFIG)
+    if candles is None:
+        raise ValueError(f"{expected_label} authoritative candles are required")
+    if isinstance(candles, str | bytes | bytearray) or not isinstance(candles, Sequence):
+        raise ValueError(f"{expected_label} authoritative candles must be a sequence")
+    candle_list = list(candles)
     artifact, _embedded_config = _validate_artifact_provenance(
         output, expected_label=expected_label
     )
@@ -3109,13 +3169,12 @@ def validate_source_artifact(
         window=window,
         artifact_label=expected_label,
     )
-    if candles is not None:
-        _validate_authoritative_candles(
-            candles,
-            canonical_closes=candle_closes,
-            window=window,
-            artifact_label=expected_label,
-        )
+    _validate_authoritative_candles(
+        candle_list,
+        canonical_closes=candle_closes,
+        window=window,
+        artifact_label=expected_label,
+    )
     base_scenario = scenarios["base"]
     if candidate["bars_processed"] != window.bars_processed:
         raise ValueError(f"{expected_label} artifact bars_processed mismatch")
@@ -3214,7 +3273,7 @@ def validate_source_artifact(
         scenarios=scenarios,
         window=window,
         artifact_label=expected_label,
-        authoritative_candles=candles,
+        authoritative_candles=candle_list,
     )
     derived_gap = _derive_gap_stop_report(trades)
     _assert_gap_report_equal(
@@ -3227,13 +3286,12 @@ def validate_source_artifact(
         trades,
         artifact_label=expected_label,
     )
-    if candles is not None:
-        _validate_regime_against_candles(
-            validated_regime,
-            candles,
-            trades,
-            artifact_label=expected_label,
-        )
+    _validate_regime_against_candles(
+        validated_regime,
+        candle_list,
+        trades,
+        artifact_label=expected_label,
+    )
     return ValidatedSourceArtifact(
         label=expected_label,
         window=window,

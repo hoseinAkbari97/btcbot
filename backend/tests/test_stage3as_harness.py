@@ -18,9 +18,14 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import pytest
+from _stage3ay_artifact_helpers import freeze_period_artifact as _rebuild_frozen_artifact
+
+# Synthetic authoritative candles are supplied explicitly for legacy trust tests.
+from _stage3ba_candle_helpers import (
+    combine_with_artifact_candles as combine_period_results,
+)
 
 from app.schemas.market_data import CandleData, Timeframe
-from _stage3ay_artifact_helpers import freeze_period_artifact as _rebuild_frozen_artifact
 from app.services.backtest import stage3as
 from app.services.backtest.registry import default_registry
 from app.services.backtest.stage3aq import (
@@ -47,7 +52,6 @@ from app.services.backtest.stage3as import (
     assert_range_authorized,
     build_gate_table,
     cluster_bootstrap_ci,
-    combine_period_results,
     dataset_metadata,
     evaluate_candles,
     fold_statistics,

@@ -21,6 +21,11 @@ from typing import Any
 import pytest
 from _stage3ay_artifact_helpers import build_coherent_artifact
 
+# Synthetic authoritative candles are supplied explicitly for legacy trust tests.
+from _stage3ba_candle_helpers import (
+    combine_with_artifact_candles as combine_period_results,
+)
+
 from app.schemas.market_data import CandleData, Timeframe
 from app.services.backtest.stage3as import (
     FROZEN_CONFIG,
@@ -32,7 +37,6 @@ from app.services.backtest.stage3as import (
     GateMetrics,
     SampleSize,
     build_gate_table,
-    combine_period_results,
     evaluate_candles,
     fold_statistics,
     load_authorized_candles,
@@ -41,6 +45,9 @@ from app.services.backtest.stage3as import (
     run_authorized_development_and_validation,
     run_authorized_evaluation,
     trade_statistics,
+)
+from app.services.backtest.stage3as import (
+    combine_period_results as _production_combine_period_results,
 )
 from app.services.backtest.stage3as import config as stage3as_config
 from app.services.backtest.stage3as import data as stage3as_data
@@ -309,8 +316,8 @@ def test_finding_b_public_api_exposes_no_sample_size_override(
     target_candles: list[CandleData],
 ) -> None:
     for func in (
+        _production_combine_period_results,
         evaluate_candles,
-        combine_period_results,
         run_authorized_evaluation,
         run_authorized_development_and_validation,
     ):

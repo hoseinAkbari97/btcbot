@@ -21,19 +21,22 @@ from _stage3az_independent_fixtures import (
     make_pair,
     market_digest,
 )
+from _stage3ba_candle_helpers import synthetic_candles
 
 from app.schemas.market_data import CandleData, Timeframe
 from app.services.backtest.stage3as import (
     FROZEN_CONFIG_HASH,
-    combine_period_results,
     run_authorized_development_and_validation,
 )
+from app.services.backtest.stage3as import combine_period_results as _real_combine_period_results
 from app.services.backtest.stage3as import harness as stage3as_harness
 from app.services.backtest.stage3as.config import EXPECTED_PERIOD_BARS, SPLITS
 from app.services.backtest.stage3as.integrity import (
     canonical_decimal_string,
     market_data_closes_digest,
-    validate_source_artifact,
+)
+from app.services.backtest.stage3as.integrity import (
+    validate_source_artifact as _real_validate_source_artifact,
 )
 
 H4 = timedelta(hours=4)
@@ -75,26 +78,52 @@ def build_candles(artifact: dict[str, Any], *, label: str) -> list[CandleData]:
     bars = EXPECTED_PERIOD_BARS[label]
     closes = artifact["scenario_evidence"]["candle_closes"]
     assert len(closes) == bars
-    candles: list[CandleData] = []
-    for index, close_text in enumerate(closes):
-        open_time = start + H4 * index
-        close = Decimal(close_text)
-        open_price = Decimal("245.000000") if index == 0 else close
-        candles.append(
-            CandleData(
-                symbol="BTCUSDT",
-                timeframe=Timeframe.H4,
-                open_time=open_time,
-                close_time=open_time + H4,
-                open=open_price,
-                high=close,
-                low=close,
-                close=close,
-                volume=Decimal("1"),
-                is_closed=True,
-            )
-        )
-    return candles
+    return synthetic_candles(closes, start=start, first_open="245.000000")
+
+
+def validate_source_artifact(
+    output: object,
+    *,
+    expected_label: str,
+    candles: list[CandleData] | None = None,
+) -> Any:
+    if candles is None and isinstance(output, dict):
+        try:
+            candles = build_candles(output, label=expected_label)
+        except Exception:
+            candles = None
+    return _real_validate_source_artifact(
+        output,
+        expected_label=expected_label,
+        candles=candles,
+    )
+
+
+def combine_period_results(
+    development_output: Any,
+    validation_output: Any,
+    *,
+    config: Any = None,
+    development_candles: list[CandleData] | None = None,
+    validation_candles: list[CandleData] | None = None,
+) -> Any:
+    if development_candles is None and isinstance(development_output, dict):
+        try:
+            development_candles = build_candles(development_output, label="development")
+        except Exception:
+            development_candles = None
+    if validation_candles is None and isinstance(validation_output, dict):
+        try:
+            validation_candles = build_candles(validation_output, label="validation")
+        except Exception:
+            validation_candles = None
+    return _real_combine_period_results(
+        development_output,
+        validation_output,
+        config=config,
+        development_candles=development_candles,
+        validation_candles=validation_candles,
+    )
 
 
 def _clean(pair: tuple[dict[str, Any], dict[str, Any]]) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -558,3 +587,426 @@ def test_stage3ba_f4_source_artifact_decision_only_inconclusive(
     dev["decision"] = "PASS"
     with pytest.raises(ValueError):
         validate_source_artifact(dev, expected_label="development")
+
+
+# ---------------------------------------------------------------------------
+# Stage 3BA mandatory external candle binding adversarial matrix
+# ---------------------------------------------------------------------------
+
+
+def test_stage3ba_f2_mandatory_authoritative_candles_enforced(
+    pair: tuple[dict[str, Any], dict[str, Any]],
+    pair_candles: tuple[list[CandleData], list[CandleData]],
+) -> None:
+    dev, val = _clean(pair)
+    dev_candles, val_candles = pair_candles
+
+    for bad_candles in (None, "not-candles", {"candles": []}):
+        with pytest.raises(ValueError):
+            _real_validate_source_artifact(
+                dev,
+                expected_label="development",
+                candles=bad_candles,  # type: ignore[arg-type]
+            )
+    with pytest.raises(ValueError):
+        _real_combine_period_results(dev, val)
+    with pytest.raises(ValueError):
+        _real_combine_period_results(
+            dev,
+            val,
+            development_candles=dev_candles,
+        )
+    with pytest.raises(ValueError):
+        _real_combine_period_results(
+            dev,
+            val,
+            validation_candles=val_candles,
+        )
+    positive = _real_combine_period_results(
+        dev,
+        val,
+        development_candles=dev_candles,
+        validation_candles=val_candles,
+    )
+    assert positive["decision"] in {"PASS", "FAIL", "INCONCLUSIVE"}
+
+
+def test_stage3ba_f2_self_consistent_embedded_closes_rejected_by_external_candles(
+    pair: tuple[dict[str, Any], dict[str, Any]],
+    pair_candles: tuple[list[CandleData], list[CandleData]],
+) -> None:
+    dev, _ = _clean(pair)
+    dev_candles, _ = pair_candles
+    evidence = dev["scenario_evidence"]
+    evidence["candle_closes"][0] = "245.000001"
+    evidence["market_data_sha256"] = market_digest(evidence["candle_closes"])
+    assert evidence["market_data_sha256"] == market_data_closes_digest(evidence["candle_closes"])
+    with pytest.raises(ValueError, match="contradicts evidence"):
+        _real_validate_source_artifact(
+            dev,
+            expected_label="development",
+            candles=dev_candles,
+        )
+
+
+def _forged_mark_artifact(
+    source: dict[str, Any],
+    *,
+    forged_close: Decimal,
+    bar: int = 241,
+) -> dict[str, Any]:
+    artifact = copy.deepcopy(source)
+    closes = artifact["scenario_evidence"]["candle_closes"]
+    closes[bar] = canonical_decimal_string(forged_close, field_name="forged close")
+    artifact["scenario_evidence"]["market_data_sha256"] = market_digest(closes)
+    for scenario in artifact["scenario_evidence"]["scenarios"].values():
+        active = [
+            trade
+            for trade in scenario["trades"]
+            if int(trade["entry_bar_index"]) <= bar < int(trade["exit_bar_index"])
+        ]
+        assert len(active) == 1
+        quantity = Decimal(active[0]["quantity"])
+        row = scenario["mark_to_market_curve"][bar]
+        position = q6(quantity * forged_close)
+        row["position_value"] = str(position)
+        row["equity"] = str(q6(Decimal(row["cash"]) + position))
+    artifact["candidate"]["mark_to_market_curve"] = copy.deepcopy(
+        artifact["scenario_evidence"]["scenarios"]["base"]["mark_to_market_curve"]
+    )
+    return artifact
+
+
+def test_stage3ba_f2_self_consistent_mark_forgery_rejected_by_external_candles(
+    pair: tuple[dict[str, Any], dict[str, Any]],
+    pair_candles: tuple[list[CandleData], list[CandleData]],
+) -> None:
+    dev, _ = _clean(pair)
+    dev_candles, _ = pair_candles
+    original_close = Decimal(dev["scenario_evidence"]["candle_closes"][241])
+    forged = _forged_mark_artifact(dev, forged_close=original_close + Decimal("0.000001"))
+    with pytest.raises(ValueError):
+        _real_validate_source_artifact(
+            forged,
+            expected_label="development",
+            candles=dev_candles,
+        )
+
+    # Forged mark plus a forged statistics max_drawdown cannot establish G7 validity.
+    forged["statistics"]["max_drawdown"] = 0.0
+    with pytest.raises(ValueError):
+        _real_validate_source_artifact(
+            forged,
+            expected_label="development",
+            candles=dev_candles,
+        )
+
+
+def test_stage3ba_f2_authoritative_candle_schema_and_identity_rejections(
+    pair: tuple[dict[str, Any], dict[str, Any]],
+    pair_candles: tuple[list[CandleData], list[CandleData]],
+) -> None:
+    dev, _ = _clean(pair)
+    dev_candles, _ = pair_candles
+    original = dev_candles[241]
+
+    class ForgedDecimal(Decimal):
+        pass
+
+    class ForgedCandle(CandleData):
+        pass
+
+    replacements: list[object] = [
+        _with_candle(original, symbol="ETHUSDT"),
+        _with_candle(original, timeframe=Timeframe.H1),
+        _with_candle(original, is_closed=False),
+        _with_candle(original, open_time=original.open_time + H4),
+        _with_candle(original, close_time=original.close_time + H4),
+        _with_candle(original, open=Decimal("0")),
+        _with_candle(original, open=Decimal("-1")),
+        _with_candle(original, open=Decimal("NaN")),
+        _with_candle(original, high=original.close - Decimal("1")),
+        _with_candle(original, low=original.close + Decimal("1")),
+        _with_candle(original, high=Decimal("0.5"), low=Decimal("1")),
+        _with_candle(original, low=Decimal("0")),
+        _with_candle(original, volume=Decimal("-1")),
+        _with_candle(original, volume=Decimal("NaN")),
+        _with_candle(original, close=ForgedDecimal(original.close)),
+        _with_candle(original, volume=ForgedDecimal(Decimal("1"))),
+        ForgedCandle(**original.model_dump()),
+        original.model_dump(),
+        object(),
+    ]
+    for replacement in replacements:
+        bad = list(dev_candles)
+        bad[241] = replacement  # type: ignore[assignment]
+        with pytest.raises(ValueError):
+            _real_validate_source_artifact(
+                dev,
+                expected_label="development",
+                candles=bad,
+            )
+
+    # Zero volume is explicitly allowed when every other field is valid.
+    zero_volume = list(dev_candles)
+    zero_volume[241] = _with_candle(original, volume=Decimal("0"))
+    _real_validate_source_artifact(
+        dev,
+        expected_label="development",
+        candles=zero_volume,
+    )
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "quantity",
+        "cash",
+        "equity",
+        "position",
+        "missing_mark",
+        "reordered_mark",
+        "duplicate_timestamp",
+    ],
+)
+def test_stage3ba_f2_quantity_cash_equity_and_mark_mutations_rejected(
+    pair: tuple[dict[str, Any], dict[str, Any]],
+    pair_candles: tuple[list[CandleData], list[CandleData]],
+    name: str,
+) -> None:
+    dev, _ = _clean(pair)
+    dev_candles, _ = pair_candles
+    base = dev["scenario_evidence"]["scenarios"]["base"]
+    candidate = dev["candidate"]
+    if name == "quantity":
+        base["trades"][0]["quantity"] = "0.000001"
+        candidate["trades"][0]["quantity"] = "0.000001"
+        for scenario in dev["scenario_evidence"]["scenarios"].values():
+            scenario["trades"][0]["quantity"] = "0.000001"
+        for event in candidate["events"]:
+            if event["event"] in {"entry_filled", "exit_filled"}:
+                event["quantity"] = "0.000001"
+        for scenario in dev["scenario_evidence"]["scenarios"].values():
+            for event in scenario["events"]:
+                if event["event"] in {"entry_filled", "exit_filled"}:
+                    event["quantity"] = "0.000001"
+    elif name == "cash":
+        for curve in (base["mark_to_market_curve"], candidate["mark_to_market_curve"]):
+            curve[241]["cash"] = "100.000000"
+    elif name == "equity":
+        for curve in (base["mark_to_market_curve"], candidate["mark_to_market_curve"]):
+            curve[241]["equity"] = "999999.000000"
+    elif name == "position":
+        for curve in (base["mark_to_market_curve"], candidate["mark_to_market_curve"]):
+            curve[241]["position_value"] = "1.000000"
+    elif name == "missing_mark":
+        for curve in (base["mark_to_market_curve"], candidate["mark_to_market_curve"]):
+            curve.pop()
+    elif name == "reordered_mark":
+        for curve in (base["mark_to_market_curve"], candidate["mark_to_market_curve"]):
+            curve[240], curve[241] = curve[241], curve[240]
+    elif name == "duplicate_timestamp":
+        for curve in (base["mark_to_market_curve"], candidate["mark_to_market_curve"]):
+            curve[241]["timestamp"] = curve[240]["timestamp"]
+    with pytest.raises(ValueError):
+        _real_validate_source_artifact(
+            dev,
+            expected_label="development",
+            candles=dev_candles,
+        )
+
+
+def test_stage3ba_f2_combined_period_tampering_and_wrong_period_candles_rejected(
+    pair: tuple[dict[str, Any], dict[str, Any]],
+    pair_candles: tuple[list[CandleData], list[CandleData]],
+) -> None:
+    dev, val = _clean(pair)
+    dev_candles, val_candles = pair_candles
+    with pytest.raises(ValueError):
+        _real_validate_source_artifact(
+            dev,
+            expected_label="validation",
+            candles=val_candles,
+        )
+    for kwargs in (
+        {"development_candles": val_candles, "validation_candles": val_candles},
+        {"development_candles": dev_candles, "validation_candles": dev_candles},
+    ):
+        with pytest.raises(ValueError):
+            _real_combine_period_results(dev, val, **kwargs)
+
+    for side in ("development", "validation"):
+        forged_dev, forged_val = _clean(pair)
+        target = forged_dev if side == "development" else forged_val
+        label = side
+        closes = target["scenario_evidence"]["candle_closes"]
+        closes[0] = "245.000001"
+        target["scenario_evidence"]["market_data_sha256"] = market_digest(closes)
+        with pytest.raises(ValueError):
+            _real_combine_period_results(
+                forged_dev,
+                forged_val,
+                development_candles=dev_candles,
+                validation_candles=val_candles,
+            )
+        with pytest.raises(ValueError):
+            _real_validate_source_artifact(
+                target,
+                expected_label=label,
+                candles=dev_candles if side == "development" else val_candles,
+            )
+
+
+def test_stage3ba_f3_regime_note_definition_wrong_period_and_metric_forgery_rejected(
+    pair: tuple[dict[str, Any], dict[str, Any]],
+    pair_candles: tuple[list[CandleData], list[CandleData]],
+) -> None:
+    dev, val = _clean(pair)
+    dev_candles, _ = pair_candles
+    regime_mutations = [
+        lambda r: r.__setitem__("note", "forged note"),
+        lambda r: r.__setitem__("trend_context_definition", "forged trend definition"),
+        lambda r: r.__setitem__("volatility_context_definition", "forged vol definition"),
+        lambda r: r.__setitem__(
+            "by_calendar_half_year", copy.deepcopy(val["regime_analysis"]["by_calendar_half_year"])
+        ),
+        lambda r: r.__setitem__(
+            "by_trend_context",
+            {"strong_uptrend": copy.deepcopy(next(iter(r["by_trend_context"].values())))},
+        ),
+    ]
+    for mutate in regime_mutations:
+        current, _ = _clean(pair)
+        mutate(current["regime_analysis"])
+        with pytest.raises(ValueError):
+            _real_validate_source_artifact(
+                current,
+                expected_label="development",
+                candles=dev_candles,
+            )
+
+    metric_mutations = [
+        lambda a: a["statistics"].__setitem__("max_drawdown", 0.5),
+        lambda a: a["statistics"]["trade"].__setitem__("gross_expectancy_bp", 123456.0),
+        lambda a: a["statistics"]["exposure"].__setitem__("average_exposure_fraction", 0.99),
+        lambda a: a["statistics"]["folds"]["fold_net_pnl"].__setitem__(0, "999.000000"),
+        lambda a: a["statistics"]["scenario_summaries"]["base"].__setitem__("net_return", 0.99),
+        lambda a: a["candidate"].__setitem__("net_return", 0.99),
+        lambda a: a["benchmarks"]["buy_and_hold_full"].__setitem__("total_return", 0.99),
+        lambda a: a["gap_stop_report"].__setitem__("gap_through_stop_count", 1),
+    ]
+    for mutate in metric_mutations:
+        current, _ = _clean(pair)
+        mutate(current)
+        with pytest.raises(ValueError):
+            _real_validate_source_artifact(
+                current,
+                expected_label="development",
+                candles=dev_candles,
+            )
+
+
+def test_stage3ba_f4_conflicting_duplicates_and_subclasses_rejected(
+    pair: tuple[dict[str, Any], dict[str, Any]],
+    pair_candles: tuple[list[CandleData], list[CandleData]],
+) -> None:
+    dev, _ = _clean(pair)
+    dev_candles, _ = pair_candles
+
+    duplicate_trade, _ = _clean(pair)
+    duplicate = copy.deepcopy(duplicate_trade["candidate"]["trades"][0])
+    duplicate["net_pnl"] = "1.000000"
+    duplicate_trade["candidate"]["trades"].append(duplicate)
+    with pytest.raises(ValueError):
+        _real_validate_source_artifact(
+            duplicate_trade,
+            expected_label="development",
+            candles=dev_candles,
+        )
+
+    duplicate_event, _ = _clean(pair)
+    duplicate_event["candidate"]["events"].append(
+        copy.deepcopy(duplicate_event["candidate"]["events"][0])
+    )
+    with pytest.raises(ValueError):
+        _real_validate_source_artifact(
+            duplicate_event,
+            expected_label="development",
+            candles=dev_candles,
+        )
+
+    class BadInt(int):
+        pass
+
+    class BadFloat(float):
+        pass
+
+    class BadList(list):
+        pass
+
+    class BadDict(dict):
+        pass
+
+    class BadStr(str):
+        pass
+
+    class BadDecimal(Decimal):
+        pass
+
+    subclass_cases: list[tuple[tuple[str, ...], Any]] = [
+        (("candidate", "trade_count"), BadInt(1)),
+        (("candidate", "net_return"), BadFloat(0.0)),
+        (("candidate", "trades"), BadList(dev["candidate"]["trades"])),
+        (("decision_reason",), BadStr("forged")),
+    ]
+    for path, value in subclass_cases:
+        current, _ = _clean(pair)
+        target: Any = current
+        for key in path[:-1]:
+            target = target[key]
+        target[path[-1]] = value
+        with pytest.raises((ValueError, TypeError)):
+            _real_validate_source_artifact(
+                current,
+                expected_label="development",
+                candles=dev_candles,
+            )
+    bad_decimal, _ = _clean(pair)
+    bad_decimal["statistics"]["trade"]["gross_expectancy_bp"] = BadDecimal(Decimal("1"))
+    with pytest.raises((ValueError, TypeError)):
+        _real_validate_source_artifact(
+            bad_decimal,
+            expected_label="development",
+            candles=dev_candles,
+        )
+    bad_dict = BadDict(_clean(pair)[0])
+    with pytest.raises((ValueError, TypeError)):
+        _real_validate_source_artifact(
+            bad_dict,
+            expected_label="development",
+            candles=dev_candles,
+        )
+
+
+def test_stage3ba_f4_post_validation_source_mark_mutation_is_isolated(
+    pair: tuple[dict[str, Any], dict[str, Any]],
+    pair_candles: tuple[list[CandleData], list[CandleData]],
+) -> None:
+    dev, _ = _clean(pair)
+    dev_candles, _ = pair_candles
+    validated = _real_validate_source_artifact(
+        dev,
+        expected_label="development",
+        candles=dev_candles,
+    )
+    before_row = copy.deepcopy(validated.base_curve[241])
+    before_trade = copy.deepcopy(validated.trades[0])
+    dev["candidate"]["mark_to_market_curve"][241]["equity"] = "0.000000"
+    dev["scenario_evidence"]["scenarios"]["base"]["mark_to_market_curve"][241]["equity"] = (
+        "0.000000"
+    )
+    dev["candidate"]["trades"][0]["net_pnl"] = "-1.000000"
+    assert validated.base_curve[241] == before_row
+    assert validated.trades[0] == before_trade
+    with pytest.raises(FrozenInstanceError):
+        validated.base_curve = []  # type: ignore[misc]

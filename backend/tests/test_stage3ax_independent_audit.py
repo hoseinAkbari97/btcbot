@@ -20,6 +20,14 @@ from typing import Any
 import pytest
 from _stage3ay_artifact_helpers import build_coherent_artifact
 
+# Synthetic authoritative candles are supplied explicitly for legacy trust tests.
+from _stage3ba_candle_helpers import (
+    combine_with_artifact_candles as combine_period_results,
+)
+from _stage3ba_candle_helpers import (
+    validate_with_artifact_candles as validate_source_artifact,
+)
+
 from app.schemas.market_data import CandleData, Timeframe
 from app.services.backtest.stage3aq import entry_signal
 from app.services.backtest.stage3as import (
@@ -36,7 +44,6 @@ from app.services.backtest.stage3as import (
     GateMetrics,
     assert_period_authorized,
     build_gate_table,
-    combine_period_results,
     evaluate_candles,
     fold_statistics,
     load_authorized_candles,
@@ -60,7 +67,6 @@ from app.services.backtest.stage3as.integrity import (
     canonical_decimal_string,
     canonical_timestamp,
     validate_artifact_config,
-    validate_source_artifact,
 )
 from app.services.backtest.stage3as.metrics import risk_limits_ok
 

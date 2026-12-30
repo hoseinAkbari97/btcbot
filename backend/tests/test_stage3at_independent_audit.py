@@ -26,6 +26,11 @@ from typing import Any
 import pytest
 from _stage3ay_artifact_helpers import freeze_period_artifact as _rebuild_frozen_artifact
 
+# Synthetic authoritative candles are supplied explicitly for legacy trust tests.
+from _stage3ba_candle_helpers import (
+    combine_with_artifact_candles as combine_period_results,
+)
+
 from app.schemas.market_data import CandleData, Timeframe
 from app.services.backtest.stage3aq import (
     BASE_COSTS,
@@ -47,7 +52,6 @@ from app.services.backtest.stage3as import (
     assert_range_authorized,
     build_gate_table,
     cluster_bootstrap_ci,
-    combine_period_results,
     evaluate_candles,
     fold_statistics,
     gap_stop_report,
@@ -534,16 +538,16 @@ def test_authoritative_hashes_and_frozen_artifact_identity() -> None:
             "77ae4529a091776cc9dd7a872b46a41062f6c24bc1f59a6677c049cf83d19b76"
         ),
         "backend/app/services/backtest/stage3as/harness.py": (
-            "650a13d1e715f0bdd7419f273564fc14d8431ee952691ddf9d76574097d5cfb8"
+            "3e151222aff275205406b50a4392df3ad8830f362e6a24508d33b0e7c6be5888"
         ),
         "backend/app/services/backtest/stage3as/integrity.py": (
-            "72f8e4d8b7850324c81719b9e61f09924ae08c05e2edc35a2334898ba43efaec"
+            "561e4548efc7db14eacea8fd0667e2c261c09e4759dcfc5977a338352c1be01d"
         ),
         "backend/app/services/backtest/stage3as/metrics.py": (
             "ab72d206e1d2f8acb7323c73deb6012fb53f3aa27cdac28dd40ea28d48846b57"
         ),
         "backend/tests/test_stage3as_harness.py": (
-            "a547dadd7e5c8ae7e928cd255c197057cf37ac03e5ce8f5d2fb8aece90ff2ac8"
+            "ee367801e8adf5bc7af5821c9a7d5890d7d86d9a28ea65f3dc2ee8cea88abd00"
         ),
     }
     for path, expected in expected_sources.items():

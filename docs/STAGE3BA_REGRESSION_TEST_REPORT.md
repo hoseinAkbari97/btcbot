@@ -10,8 +10,9 @@ modified. All pytest runs used one worker with `-o addopts='' -p no:xdist`.
 
 ## Dedicated Stage 3BA suite
 
-`backend/tests/test_stage3ba_remediation.py` contains **39 deterministic
-tests** covering F1–F4 and positive controls:
+`backend/tests/test_stage3ba_remediation.py` contains **54 collected
+deterministic tests** covering F1–F4, mandatory authoritative candle binding,
+and positive controls:
 
 - **Frozen identity and positive controls (4):** preregistration/config/
   candidate hashes unchanged; clean fixture pair validates with matching
@@ -23,24 +24,36 @@ tests** covering F1–F4 and positive controls:
   trade report/exposure/cost sensitivity/portfolio bootstrap, and regime
   half-year/context rows; wrong JSON types (`str`, `bool`, `Decimal`, float
   close, list regime section); all rejected.
-- **F2 curve/market provenance (8 test functions):** open-mark rewrites
-  (`0.000001`, `1000000`, 1-tick) rejected; event signal close tampering
-  rejected; digest/schema/canonical/zero/negative/NaN/length mutations
-  rejected; authoritative-candle close/timestamp/length/positive-finite/open/
-  benchmark-reference mutations rejected; combine with supplied authoritative
-  candles accepts matching and rejects tampered validation candles; authorized
-  two-period entry point threads externally loaded candles and rejects
-  contradiction before publishing.
+- **F2 curve/market provenance (14 test functions/cases):** open-mark
+  rewrites (`0.000001`, `1000000`, 1-tick) rejected; event signal close
+  tampering rejected; digest/schema/canonical/zero/negative/NaN/length
+  mutations rejected; authoritative-candle close/timestamp/length/
+  positive-finite/open/benchmark-reference mutations rejected; combine with
+  authoritative candles accepts matching and rejects tampered validation
+  candles; authorized two-period entry point threads externally loaded candles
+  and rejects contradiction before publishing; **mandatory candle omission**
+  rejected for `validate_source_artifact` and both sides of
+  `combine_period_results`; self-consistent forged embedded closes/digests and
+  forged marks with G7 metric forgery rejected by external candles; exact
+  `CandleData` schema/identity/timeframe/closed/timestamps/OHLC/volume/
+  subclass/duck-type mismatches rejected while zero volume accepted; quantity/
+  cash/equity/position/missing/reordered/duplicate-timestamp mark mutations
+  rejected; combined tampering on either period and wrong-period candles
+  rejected.
 - **F3 regime validation and detachment (4):** forged expectation/R/win-rate/
   count values, arbitrary/invalid group names, extra/missing top-level keys,
-  half-year forgery, exact-string subclass; validated regime/trades/events/
-  curve detachment from post-validation input mutation.
-- **F4 exact schema and immutability (16 parameterized/standalone):**
+  half-year forgery, exact-string subclass; forged note/definition, wrong-
+  period regime sections, and forged metrics against valid artifacts;
+  validated regime/trades/events/curve detachment from post-validation input
+  mutation.
+- **F4 exact schema and immutability (18 parameterized/standalone):**
   unexpected/missing top-level keys; extra nested keys across trade report,
   cost sensitivity, ledger audit, candidate, scenario evidence/result,
   benchmarks, portfolio bootstraps, folds, exposure, gap report; exact JSON
-  types; `str` subclass decision rejection; source decision must be
-  `INCONCLUSIVE`; frozen validated dataclass.
+  types; `str` subclass decision rejection; conflicting duplicate trade/event
+  fields; object/numeric subclass rejection; source decision must be
+  `INCONCLUSIVE`; frozen validated dataclass; post-validation input mark/trade
+  mutation isolation.
 
 ## Promoted Stage 3AZ strict xfails
 
@@ -82,6 +95,12 @@ override derived counts/statuses:
 `test_finding_b_quarter_count_is_derived_from_entry_timestamps`,
 `test_finding_b_quarter_metadata_and_gate_metrics_are_ignored`,
 `test_b2_report_metadata_cannot_override_derived_counts`.
+Because `validate_source_artifact` and `combine_period_results` now require
+authoritative candles, prior Stage 3AS–3AZ test callers were updated to pass
+explicit deterministic synthetic authoritative candles through
+`backend/tests/_stage3ba_candle_helpers.py`. The synthetic Stage 3AY and Stage
+3AZ fixture builders also derive final closes and regime analysis from those
+synthetic candles so fixtures remain coherent; no historical OHLCV was read.
 The Stage 3AT source-hash pin was updated to the Stage 3BA frozen source
 hashes; all other assertions in that test remain unchanged.
 
@@ -90,9 +109,9 @@ hashes; all other assertions in that test remain unchanged.
 Commands use `PYTHONPATH=.:backend`, `.venv/bin/pytest -q -o addopts='' -p
 no:xdist`, and one worker.
 
-- Dedicated Stage 3BA suite, `PYTHONHASHSEED=0`: `DED0`
-- Dedicated Stage 3BA suite, `PYTHONHASHSEED=1`: `DED1`
-- Dedicated Stage 3BA suite, `PYTHONHASHSEED=999`: `DED999`
+- Dedicated Stage 3BA suite, `PYTHONHASHSEED=0`: `54 passed`
+- Dedicated Stage 3BA suite, `PYTHONHASHSEED=1`: `54 passed`
+- Dedicated Stage 3BA suite, `PYTHONHASHSEED=999`: `54 passed`
 - Required targeted suites under each seed:
   `test_stage3ba_remediation.py`,
   `test_stage3az_independent_audit.py`,
@@ -107,17 +126,17 @@ no:xdist`, and one worker.
   `test_stage3ar_independent_audit.py`,
   `test_stage3al_btcusdt_4h_donchian_55_20.py`,
   `test_stage3am_harness_audit.py`:
-  - seed `0`: `TARGET0`
-  - seed `1`: `TARGET1`
-  - seed `999`: `TARGET999`
+  - seed `0`: `771 passed`
+  - seed `1`: `771 passed`
+  - seed `999`: `771 passed`
 - Full relevant Stage 3* suites excluding unrelated Stage 3Q operational
-  Docker/PostgreSQL test, seed `0`: `FULLRESULTS`
+  Docker/PostgreSQL test, seed `0`: `829 passed`
 
 ### Per-suite counts (seed 0)
 
 | Suite | Tests |
 | --- | --- |
-| `backend/tests/test_stage3ba_remediation.py` | 39 passed |
+| `backend/tests/test_stage3ba_remediation.py` | 54 passed |
 | `backend/tests/test_stage3az_independent_audit.py` | 152 passed |
 | `backend/tests/test_stage3ay_remediation.py` | 116 passed |
 | `backend/tests/test_stage3ax_independent_audit.py` | 99 passed |
@@ -133,9 +152,9 @@ no:xdist`, and one worker.
 
 ## Static analysis and formatting
 
-- Ruff check: `RUFFCHECK`
-- Ruff format check: `RUFFFORMAT`
-- Strict mypy: `MYPY`
+- Ruff check: `All checks passed!`
+- Ruff format check: `20 files already formatted`
+- Strict mypy: `Success: no issues found in 8 source files`
 - Excluded suite: `backend/tests/test_stage3q_operational_invariants.py`
   (unrelated Docker/PostgreSQL environment test; excluded as documented in
   prior stages; no Stage 3AS/3BA harness code involved).

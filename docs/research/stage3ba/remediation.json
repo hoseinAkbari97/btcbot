@@ -1,0 +1,295 @@
+{
+  "stage": "3BA",
+  "status": "STAGE3AZ_FINDINGS_REMEDIATED_READY_FOR_INDEPENDENT_REAUDIT",
+  "created_at_utc": "2026-12-30",
+  "decision": "PASS",
+  "historical_evaluation_authorized": false,
+  "development_validation_evaluation_authorized": false,
+  "historical_evaluation_run": false,
+  "stage3bb_started": false,
+  "remediation_only": true,
+  "frozen_specification": {
+    "preregistration_path": "docs/research/stage3ap/preregistration.json",
+    "preregistration_sha256": "a63a17f51c5ddd3c10c4380ba1fd61d13a2e03ba3a3358b5fdfc3922d995c484",
+    "preregistration_hash_verified": true,
+    "frozen_config_sha256": "7da3ab21ddb0454fd601d7af19b987db640fc0746cf33c8e38f7ac732b465510",
+    "frozen_config_hash_unchanged": true,
+    "stage3aq_candidate_sha256": "6f3635715b4f65362b3019dcd0d22b3d237c121fb8777825eac714b08b40c8a6",
+    "stage3aq_candidate_unchanged": true,
+    "strategy_or_economic_assumptions_changed": false,
+    "initial_equity_usdt": "1000",
+    "primary_cost_scenario": "base",
+    "cost_scenarios_round_trip_bp": {
+      "optimistic": "34",
+      "base": "50",
+      "conservative": "96"
+    },
+    "sample_admissibility_min": {
+      "total_trades": 40,
+      "validation_trades": 15
+    },
+    "sample_pass_min": {
+      "total_trades": 60,
+      "validation_trades": 20,
+      "entry_quarters": 8
+    },
+    "splits": {
+      "development": "2021-01-01T00:00:00+00:00..2023-01-01T00:00:00+00:00",
+      "validation": "2023-01-01T00:00:00+00:00..2024-01-01T00:00:00+00:00",
+      "quarantine": "2024-01-01T00:00:00+00:00..2024-07-01T00:00:00+00:00",
+      "test_untouched": "2024-07-01T00:00:00+00:00..2026-09-01T00:00:00+00:00"
+    }
+  },
+  "repository_provenance": {
+    "branch": "main",
+    "stage3az_audit_commit": "5cfe17f6aeda765b05e81c721907e9401c59ac30",
+    "stage3ba_initial_commit": "cfbeb43ad4c299b1ddf84e52ed9f30be6acef21b",
+    "stage3ba_continued_wip_commit": "fde6bba579989526e4775920adb8cfbbc6fe6001",
+    "final_stage3ba_commit": "the commit containing this manifest",
+    "earlier_stage_history_preserved": true
+  },
+  "changed_source_sha256": {
+    "backend/app/services/backtest/stage3as/harness.py": "3e151222aff275205406b50a4392df3ad8830f362e6a24508d33b0e7c6be5888",
+    "backend/app/services/backtest/stage3as/integrity.py": "561e4548efc7db14eacea8fd0667e2c261c09e4759dcfc5977a338352c1be01d",
+    "backend/app/services/backtest/stage3as/metrics.py": "ab72d206e1d2f8acb7323c73deb6012fb53f3aa27cdac28dd40ea28d48846b57"
+  },
+  "all_source_sha256": {
+    "backend/app/services/backtest/stage3as/__init__.py": "9b478beea450b445ce0bdb595f11168ae15510407b5057228e3292cfdbafd357",
+    "backend/app/services/backtest/stage3as/config.py": "06941b82cf46056fbb6012e0f801ac41a53ad04812876cd3876580168658e80a",
+    "backend/app/services/backtest/stage3as/data.py": "6e471e621f92b7b9660185053289729c1dcc0ab4eab5199fdffe409c098b77a5",
+    "backend/app/services/backtest/stage3as/execution.py": "e178d7c09f3d4c69407ac994afcf980a17ecfdb06be04cfaecbb7188e80c7de8",
+    "backend/app/services/backtest/stage3as/gates.py": "77ae4529a091776cc9dd7a872b46a41062f6c24bc1f59a6677c049cf83d19b76",
+    "backend/app/services/backtest/stage3as/harness.py": "3e151222aff275205406b50a4392df3ad8830f362e6a24508d33b0e7c6be5888",
+    "backend/app/services/backtest/stage3as/integrity.py": "561e4548efc7db14eacea8fd0667e2c261c09e4759dcfc5977a338352c1be01d",
+    "backend/app/services/backtest/stage3as/metrics.py": "ab72d206e1d2f8acb7323c73deb6012fb53f3aa27cdac28dd40ea28d48846b57"
+  },
+  "test_sha256": {
+    "backend/tests/test_stage3ba_remediation.py": "c9126906c26f6a1652c7cebbd676b314b59a1ce2ef74e58c213f0eb3f5dc68c8",
+    "backend/tests/_stage3ba_candle_helpers.py": "fb6f5040cddbda44ee94f39f4432dd118a2a42e61cf31c281629a3bd2a425d3b",
+    "backend/tests/_stage3ay_artifact_helpers.py": "2bb9d7ff15e78d91dd637dcfba8cd113980bd87a85bab450187c6572f3dbfee6",
+    "backend/tests/_stage3az_independent_fixtures.py": "c0c016b7004186536c0b3b3b0674483643b9801db82d39f04999ad1a3ea43b2c",
+    "backend/tests/test_stage3as_harness.py": "ee367801e8adf5bc7af5821c9a7d5890d7d86d9a28ea65f3dc2ee8cea88abd00",
+    "backend/tests/test_stage3at_independent_audit.py": "9fcc241e44e4f4102afb0ec83856d269c2fd12c04ef48e34e58086e66bbcfa06",
+    "backend/tests/test_stage3au_remediation.py": "f8bac2a3e61d1af1d38edf8c82cc64975e185c2b1f7fdef9d4c7fedfdfeb6b5b",
+    "backend/tests/test_stage3av_independent_audit.py": "bbccbca3b0b480d24316ac3c56b53bd11ab217ebcd91f793692b7701c6ede268",
+    "backend/tests/test_stage3aw_trust_boundary.py": "527e9014ec55e7b911de609f6b2a4623b5661cfa2a43d5381606aaf7deac5b68",
+    "backend/tests/test_stage3ax_independent_audit.py": "6bb48a6ed54112e3995db07b18a11b0195b868cb629d5e3675b098927c5ea52c",
+    "backend/tests/test_stage3ay_remediation.py": "0b804dbbeb6285d0677419ff3a64325ff5631094ce978d1f2808d1f112d94def",
+    "backend/tests/test_stage3az_independent_audit.py": "626724837a0971f885e2e8e83c8feb57d333536015e43fedd48bf68dfeef6f70"
+  },
+  "documentation_sha256": {
+    "docs/STAGE3BA_F1_NONFINITE_FLOAT_VALIDATION.md": "2c9c3bc9396a8bd0d3444292ee6a7a6d1f27cd0a2ad997c6cfb0a3cbf050ecfa",
+    "docs/STAGE3BA_F2_MARKET_PRICE_PROVENANCE.md": "78e2c355618dac43b79c31d64476b9bd5dea997d4e7d8f53f0faac5d77b0c53a",
+    "docs/STAGE3BA_F3_REGIME_CONTEXT_VALIDATION.md": "9cc58da64fcb237ae10fbcc90a169d350a28a085f573482a717d2b877c23c3e9",
+    "docs/STAGE3BA_F4_SCHEMA_AND_IMMUTABILITY.md": "2982aeda29eb513786d6c1d8e036088eab22dd7ec3893ce1bf8dc99cd0f4d2f0",
+    "docs/STAGE3BA_REGRESSION_TEST_REPORT.md": "6bcab6d10586ec4b5c64e1cdf50c662261297d4ac77eacbd7aaf4138b0d387e1",
+    "docs/STAGE3BA_REMEDIATION_DECISION.md": "a9a0a4c9810c5baf958a418ba455e0f24450ec60693619eff4f007e173139a65",
+    "docs/STAGE3BA_REMEDIATION_REPORT.md": "b26ad18c94ae2561183131428b00b203e6d7d170860e8bacb9f586fcbe3c8a79",
+    "docs/STAGE3BA_TRUST_BOUNDARY_TRACEABILITY.md": "820a9aa96c92df5881b5b49499df7c8720cad5f51b74f29c5d02f3ca4c36a7e0"
+  },
+  "preserved_artifacts_sha256": {
+    "docs/research/stage3ap/preregistration.json": "a63a17f51c5ddd3c10c4380ba1fd61d13a2e03ba3a3358b5fdfc3922d995c484",
+    "docs/research/stage3ar/independent_audit.json": "5b7e4fbeae5ab420dbc5fbb7e9b589c0a30adf1462dd604602e0cea45189343a",
+    "docs/research/stage3at/independent_audit.json": "ad25f2d34b74c8f28f254fa96d319902373953a89668dfdff7077bdba7e19931",
+    "docs/research/stage3av/independent_audit.json": "9cac84f4eff3a5f25d263a76fbf412c98df264d54c71ac8621f797a229ac0d9b",
+    "docs/research/stage3aw/remediation_manifest.json": "69ecacd230374f6d5f8a1ed1eeaf2a90dd29b13b81ad8957bb3fb245883a0d33",
+    "docs/research/stage3as/harness_manifest.json": "be42e50e5277dcc91f56ade330e15361bdb1c5c5e78c5cd10d85e5b7f2a61151",
+    "docs/research/stage3au/remediation_manifest.json": "963b7f9683757a72a270d0124b0a6355cc08addd0aa31e26b5c41ef106a1ae35",
+    "docs/research/stage3ax/independent_audit.json": "34b1ebb5f56e38969d4d7614717ad9db4cca33386e83d45d2341961b58ed4314",
+    "docs/research/stage3ay/remediation.json": "71bc6af8633ad04c9afd204c727097b7a7fbc358125c3ddfaeb8f60880f2fad7",
+    "docs/research/stage3az/independent_audit.json": "f8850b23ba2ec8a36d67f0f1c13de681a078dc0ae70bd3c9c81f8ac776f817e1",
+    "backend/app/services/backtest/stage3aq/btcusdt_4h_trend_pullback_continuation.py": "6f3635715b4f65362b3019dcd0d22b3d237c121fb8777825eac714b08b40c8a6"
+  },
+  "findings_resolution": {
+    "STAGE3AZ-F1": {
+      "status": "RESOLVED",
+      "severity": "medium",
+      "original_defect": "_close_float accepted NaN/Infinity report floats because non-finite comparison expressions did not reject them; regime NaN could be republished.",
+      "before_remediation_evidence": "Stage 3AZ strict-xfail test_r2_nan_in_source_report_fields_must_be_rejected accepted NaN/Infinity in scenario/candidate/benchmark/regime/trade report fields.",
+      "root_cause": "Missing whole-artifact exact-JSON finite pre-scan and comparison helpers not rejecting non-finite operands or exact types.",
+      "correction": "Added whole-artifact _assert_finite_json exact-JSON/finite pre-scan, explicit finite/exact-type checks in numeric helpers, coverage of every report path, and derived-value recomputation; non-finite and wrong-type values reject.",
+      "regression_tests": [
+        "test_stage3ba_f1_nonfinite_report_floats_rejected_everywhere",
+        "test_stage3ba_f1_and_f4_exact_json_types_enforced",
+        "test_r2_nan_in_source_report_fields_must_be_rejected"
+      ],
+      "verification": "PASS",
+      "residual_risk": "None identified within the in-process artifact boundary; all report floats finite and exact JSON types enforced."
+    },
+    "STAGE3AZ-F2": {
+      "status": "RESOLVED",
+      "severity": "high",
+      "original_defect": "Open-bar mark-to-market values were self-consistent but unbound to candle closes; rewriting marks changed max_drawdown/G7/combined decision without changing trades/events/cash/candles. External candle binding was optional.",
+      "before_remediation_evidence": "Stage 3AZ strict-xfail test_stage3az_f2_gate_decision_must_not_depend_on_unbound_curve_marks showed PASS flipped to FAIL through mark rewrite; artifact-only self-consistency established mark validity.",
+      "root_cause": "Scenario curve marks were checked only for internal accounting identity, benchmark/regime references were not externally bound, and authoritative candles were optional at validation and combination.",
+      "correction": "Scenario evidence v2 carries canonical candle_closes and market_data_sha256; curve marks bound to q(quantity*close); event signal closes and benchmark references bound; authoritative candles are mandatory at validate_source_artifact and combine_period_results; exact CandleData schema/symbol/timeframe/closed/timestamps/OHLC/volume/OHLC-order/exact-Decimal/close-equality enforced; authorized two-period entry point threads loaded candles; regime recomputed from authoritative candles. Self-consistent forged closes/digests/marks and unverified marks cannot be accepted or imported.",
+      "regression_tests": [
+        "test_stage3ba_scenario_evidence_v2_fixture_shape",
+        "test_stage3ba_digest_uses_canonical_domain_prefix",
+        "test_stage3ba_f2_curve_open_marks_bound_to_candle_closes",
+        "test_stage3ba_f2_event_signal_close_bound_to_candle_closes",
+        "test_stage3ba_f2_candle_evidence_integrity_rejections",
+        "test_stage3ba_f2_authoritative_candles_bound_to_evidence",
+        "test_stage3ba_f2_combine_binds_supplied_authoritative_candles",
+        "test_stage3ba_f2_authorized_two_period_entrypoint_threads_candles",
+        "test_stage3ba_f2_mandatory_authoritative_candles_enforced",
+        "test_stage3ba_f2_self_consistent_embedded_closes_rejected_by_external_candles",
+        "test_stage3ba_f2_self_consistent_mark_forgery_rejected_by_external_candles",
+        "test_stage3ba_f2_authoritative_candle_schema_and_identity_rejections",
+        "test_stage3ba_f2_quantity_cash_equity_and_mark_mutations_rejected",
+        "test_stage3ba_f2_combined_period_tampering_and_wrong_period_candles_rejected",
+        "test_stage3az_f2_curve_mark_rewrite_rejected",
+        "test_stage3az_f2_gate_decision_must_not_depend_on_unbound_curve_marks"
+      ],
+      "verification": "PASS",
+      "residual_risk": "None for mark validity, G7, benchmarks, and regime context: no artifact-only/optional-candle path exists. In-process post-validation monkeypatching remains outside threat model."
+    },
+    "STAGE3AZ-F3": {
+      "status": "RESOLVED",
+      "severity": "medium",
+      "original_defect": "Regime context rows were validated only for schema/sums/win_rate range; forged metrics, arbitrary group names, and extra keys could be republished; labels were not bound to market closes.",
+      "before_remediation_evidence": "Stage 3AZ strict-xfail test_r2_regime_context_metrics_must_be_rejected_when_forged accepted forged gross_expectancy_bp/net_expectancy_r/win_rate and arbitrary groups.",
+      "root_cause": "Auxiliary context rows were not derived/compared against canonical trades and authoritative candles, and returned by reference.",
+      "correction": "Exact regime schema, frozen group vocabulary, derived half-year/context metrics from canonical trades, mandatory authoritative-candle recomputation of note/definitions/all sections with exact comparison, deep-copy detachment. Aggregate planned-risk equality permits only documented 6-decimal row-sum rounding tolerance 0.000001*number_of_groups; every per-row comparison and all other totals remain exact.",
+      "regression_tests": [
+        "test_stage3ba_f3_regime_context_forgery_rejected",
+        "test_stage3ba_f3_regime_validation_subclass_and_alias_rejected",
+        "test_stage3ba_f3_validated_regime_is_detached_from_input",
+        "test_stage3ba_f3_regime_note_definition_wrong_period_and_metric_forgery_rejected",
+        "test_r2_regime_context_forgery_rejected",
+        "test_r2_regime_context_metrics_must_be_rejected_when_forged"
+      ],
+      "verification": "PASS",
+      "residual_risk": "Documented planned-risk aggregate rounding tolerance only; no metric or group validation weakened."
+    },
+    "STAGE3AZ-F4": {
+      "status": "RESOLVED",
+      "severity": "low",
+      "original_defect": "Extra artifact/nested keys and decision Str subclass were accepted; ignored report fields; validated regime aliased raw input.",
+      "before_remediation_evidence": "Stage 3AZ tests documented acceptance of extra top-level/nested keys, Str decision subclass, and regime aliasing.",
+      "root_cause": "Validators checked required keys without exact key sets/exact built-in types and returned raw nested references.",
+      "correction": "Exact top-level/nested schemas and exact built-in JSON types enforced throughout; conflicting duplicate trades/events rejected; derived reports recomputed; validated trades/events/curve/gap/regime detached; ValidatedSourceArtifact frozen; post-validation input mutation isolated.",
+      "regression_tests": [
+        "test_stage3ba_f4_exact_nested_schemas_enforced",
+        "test_stage3ba_f4_decision_str_subclass_rejected",
+        "test_stage3ba_f4_validated_artifact_is_frozen",
+        "test_stage3ba_f4_source_artifact_decision_only_inconclusive",
+        "test_stage3ba_f4_conflicting_duplicates_and_subclasses_rejected",
+        "test_stage3ba_f4_post_validation_source_mark_mutation_is_isolated",
+        "test_r2_extra_top_level_key_and_decision_str_subclass_rejected",
+        "test_toctou_aliasing_of_regime_analysis_and_output_isolation"
+      ],
+      "verification": "PASS",
+      "residual_risk": "None identified within the defined artifact trust boundary."
+    }
+  },
+  "invariants_and_tolerances": {
+    "authoritative_candles": "Mandatory for validate_source_artifact and both periods of combine_period_results; no optional/artifact-only path.",
+    "authoritative_candle_schema": "Exact CandleData instance, exact Decimal OHLC/volume, BTCUSDT/4h, closed, exact open/close timestamps, finite positive OHLC, finite non-negative volume, valid high/low ordering, exact close equality with embedded evidence.",
+    "artifact_execution_json": "Exact JSON types only (no subclasses, Decimal, non-string keys, or non-finite floats); exact top-level and nested key sets.",
+    "money_price_quantum": "0.000001 (ROUND_HALF_UP)",
+    "quantity_step": "0.000001 (ROUND_DOWN)",
+    "cost_component_allocation_tolerance": "0.000005",
+    "risk_limit_tolerance": "0.000001",
+    "derived_float_report_tolerance": "1e-15",
+    "summary_ratio_tolerance": "documented _SUMMARY_RATIO_TOLERANCE for ratio/report floats",
+    "planned_risk_aggregate_tolerance": "0.000001 * number_of_groups (6-decimal row-sum rounding accumulation only; per-row and all other totals exact)",
+    "exact_identities_without_tolerance": [
+      "fills",
+      "notional",
+      "fees",
+      "component/total cost sum",
+      "gross PnL",
+      "net cash PnL",
+      "gross-minus-cost identity",
+      "realized R at 6dp",
+      "initial/effective risk at 6dp",
+      "planned risk equals 1% of actual pre-entry ledger cash",
+      "cap_binding and quantity floor",
+      "curve cash/position/equity identities and final reconciliation",
+      "open-position marks equal quantity * authoritative candle close",
+      "scenario final equity/net PnL sum",
+      "benchmark arithmetic, references, and aliases",
+      "gap-stop derived values",
+      "scenario/candidate base evidence equality",
+      "mandatory authoritative candle close equality against embedded evidence",
+      "regime note/definitions and all section rows against authoritative candles"
+    ]
+  },
+  "verification_commands": {
+    "dedicated_suite": "PYTHONPATH=.:backend PYTHONHASHSEED=<0|1|999> .venv/bin/python -m pytest -o addopts='' -p no:xdist -q backend/tests/test_stage3ba_remediation.py",
+    "targeted_required_suites": "PYTHONPATH=.:backend PYTHONHASHSEED=<0|1|999> .venv/bin/python -m pytest -o addopts='' -p no:xdist -q backend/tests/test_stage3ba_remediation.py backend/tests/test_stage3az_independent_audit.py backend/tests/test_stage3ay_remediation.py backend/tests/test_stage3ax_independent_audit.py backend/tests/test_stage3as_harness.py backend/tests/test_stage3at_independent_audit.py backend/tests/test_stage3au_remediation.py backend/tests/test_stage3av_independent_audit.py backend/tests/test_stage3aw_trust_boundary.py backend/tests/test_stage3aq_trend_pullback_continuation.py backend/tests/test_stage3ar_independent_audit.py backend/tests/test_stage3al_btcusdt_4h_donchian_55_20.py backend/tests/test_stage3am_harness_audit.py",
+    "full_relevant_stage3_excluding_stage3q": "PYTHONPATH=.:backend PYTHONHASHSEED=0 .venv/bin/python -m pytest -o addopts='' -p no:xdist -q $(ls backend/tests/test_stage3*.py | grep -v test_stage3q_operational_invariants | tr '\\n' ' ')",
+    "ruff_check": ".venv/bin/ruff check backend/app/services/backtest/stage3as backend/tests/test_stage3ba_remediation.py backend/tests/_stage3ba_candle_helpers.py backend/tests/_stage3ay_artifact_helpers.py backend/tests/_stage3az_independent_fixtures.py backend/tests/test_stage3as_harness.py backend/tests/test_stage3at_independent_audit.py backend/tests/test_stage3au_remediation.py backend/tests/test_stage3av_independent_audit.py backend/tests/test_stage3aw_trust_boundary.py backend/tests/test_stage3ax_independent_audit.py backend/tests/test_stage3ay_remediation.py backend/tests/test_stage3az_independent_audit.py",
+    "ruff_format_check": ".venv/bin/ruff format --check backend/app/services/backtest/stage3as backend/tests/test_stage3ba_remediation.py backend/tests/_stage3ba_candle_helpers.py backend/tests/_stage3ay_artifact_helpers.py backend/tests/_stage3az_independent_fixtures.py backend/tests/test_stage3as_harness.py backend/tests/test_stage3at_independent_audit.py backend/tests/test_stage3au_remediation.py backend/tests/test_stage3av_independent_audit.py backend/tests/test_stage3aw_trust_boundary.py backend/tests/test_stage3ax_independent_audit.py backend/tests/test_stage3ay_remediation.py backend/tests/test_stage3az_independent_audit.py",
+    "mypy_strict": ".venv/bin/mypy --strict backend/app/services/backtest/stage3as"
+  },
+  "verification_results": {
+    "dedicated_suite_per_seed": {
+      "0": "54 passed",
+      "1": "54 passed",
+      "999": "54 passed"
+    },
+    "targeted_required_suites_per_seed": {
+      "0": "771 passed",
+      "1": "771 passed",
+      "999": "771 passed"
+    },
+    "full_relevant_stage3_excluding_stage3q": "829 passed",
+    "per_suite": {
+      "test_stage3ba_remediation.py": "54 passed",
+      "test_stage3az_independent_audit.py": "152 passed",
+      "test_stage3ay_remediation.py": "116 passed",
+      "test_stage3ax_independent_audit.py": "99 passed",
+      "test_stage3as_harness.py": "68 passed",
+      "test_stage3at_independent_audit.py": "25 passed",
+      "test_stage3au_remediation.py": "28 passed",
+      "test_stage3av_independent_audit.py": "58 passed",
+      "test_stage3aw_trust_boundary.py": "46 passed",
+      "test_stage3aq_trend_pullback_continuation.py": "41 passed",
+      "test_stage3ar_independent_audit.py": "23 passed",
+      "test_stage3al_btcusdt_4h_donchian_55_20.py": "19 passed",
+      "test_stage3am_harness_audit.py": "42 passed"
+    },
+    "excluded_suite": "backend/tests/test_stage3q_operational_invariants.py: unrelated Docker/PostgreSQL operational environment test; no Stage 3AS/3BA harness code involved.",
+    "ruff_check": "All checks passed!",
+    "ruff_format_check": "20 files already formatted",
+    "mypy_strict": "Success: no issues found in 8 source files",
+    "frozen_preregistration_sha256": "a63a17f51c5ddd3c10c4380ba1fd61d13a2e03ba3a3358b5fdfc3922d995c484",
+    "frozen_config_sha256": "7da3ab21ddb0454fd601d7af19b987db640fc0746cf33c8e38f7ac732b465510",
+    "frozen_candidate_sha256": "6f3635715b4f65362b3019dcd0d22b3d237c121fb8777825eac714b08b40c8a6",
+    "workers": 1,
+    "ram_target_gb": 4,
+    "ram_hard_limit_gb": 6,
+    "xdist_disabled": true
+  },
+  "prior_regression_preservation": {
+    "stage3az_three_strict_xfails_promoted_to_direct_passing": true,
+    "stage3ax_four_strict_xfails_promoted_to_direct_passing": true,
+    "stage3av_five_exploit_regressions_preserved_and_passing": true,
+    "stage3ay_trust_boundary_and_economic_tests_preserved_and_passing": true,
+    "prior_test_callers_updated_to_pass_explicit_synthetic_authoritative_candles": true,
+    "no_existing_test_deleted_skipped_or_weakened": true,
+    "stage3at_source_hash_pin_updated_to_final_stage3ba_sources": true
+  },
+  "safety_and_non_actions": {
+    "historical_ohlcv_rows_accessed_for_evaluation": 0,
+    "historical_candidate_evaluations_performed": 0,
+    "historical_backtests_or_performance_metrics_run": 0,
+    "real_historical_dataset_rows_loaded_or_parsed": 0,
+    "quarantine_accessed": false,
+    "untouched_test_accessed": false,
+    "development_or_validation_backtests_run": false,
+    "demo_live_production_state_modified": false,
+    "dataset_database_volumes_services_modified": false,
+    "docker_build_performed": false,
+    "stage3bb_started": false,
+    "frozen_spec_or_candidate_modified": false,
+    "workers": 1,
+    "ram_target_gb": 4,
+    "ram_hard_limit_gb": 6,
+    "synthetic_fixtures_only": true,
+    "statement": "Stage 3BA executed only deterministic synthetic fixtures and read-only source/document inspections. No historical OHLCV row was loaded, parsed, or evaluated; no historical candidate backtest or performance metric was computed; quarantine and untouched test data were never accessed; no Docker, DB, dataset, volume, service, production, DEMO, or LIVE state was modified."
+  },
+  "next_gate": "Fresh independent re-audit of the Stage 3BA remediation is required next. This PASS does not authorize historical evaluation, development/validation evaluation, quarantine or untouched-test access, or Stage 3BB."
+}
