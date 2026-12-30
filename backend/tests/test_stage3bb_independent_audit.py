@@ -21,6 +21,8 @@ from _stage3bb_independent_fixtures import (
     H4,
     Q,
     independent_curve_and_drawdown,
+    independent_half_year,
+    independent_regime_label,
     independent_trade_identities,
     q6,
     synthetic_period,
@@ -878,5 +880,239 @@ def test_stage3bb_f2_expected_combined_trust_anchor_rejects_forged_source_pair(
             crash_artifact,
             val_artifact,
             development_candles=crash_candles,
+            validation_candles=val_candles,
+        )
+
+
+# ---------------------------------------------------------------------------
+# F3 - independent regime-context derivation and tampering attacks
+# ---------------------------------------------------------------------------
+
+
+def _independent_summary_row(trades: list[dict[str, Any]]) -> dict[str, Any]:
+    count = len(trades)
+    gross_raw = sum((Decimal(t["gross_pnl"]) for t in trades), ZERO)
+    net_raw = sum((Decimal(t["net_pnl"]) for t in trades), ZERO)
+    cost_raw = sum((Decimal(t["total_cost"]) for t in trades), ZERO)
+    planned_raw = sum((Decimal(t["planned_risk_amount"]) for t in trades), ZERO)
+    notional_raw = sum((Decimal(t["entry_notional"]) for t in trades), ZERO)
+    wins = sum(1 for t in trades if Decimal(t["net_pnl"]) > ZERO)
+    return {
+        "trade_count": count,
+        "gross_pnl_before_costs": str(q6(gross_raw)),
+        "net_pnl": str(q6(net_raw)),
+        "total_cost": str(q6(cost_raw)),
+        "gross_expectancy_bp": (
+            float(gross_raw / notional_raw * Decimal("10000"))
+            if notional_raw > ZERO
+            else None
+        ),
+        "net_expectancy_r": (
+            float(net_raw / planned_raw) if planned_raw > ZERO else None
+        ),
+        "win_rate": wins / count if count else None,
+        "entry_notional_sum": str(q6(notional_raw)),
+        "planned_risk_sum": str(q6(planned_raw)),
+        "win_count": wins,
+    }
+
+
+def _assert_summary_sections_equal(
+    observed: dict[str, Any], expected: dict[str, Any]
+) -> None:
+    assert set(observed) == set(expected)
+    for key, expected_row in expected.items():
+        observed_row = observed[key]
+        assert set(observed_row) == set(expected_row)
+        for field, expected_value in expected_row.items():
+            if type(expected_value) is float:
+                assert observed_row[field] == pytest.approx(
+                    expected_value, rel=0.0, abs=1e-12
+                )
+            else:
+                assert observed_row[field] == expected_value
+
+
+def test_stage3bb_f3_regime_independently_derived_from_candles(
+    base_dev: tuple[list[CandleData], dict[str, Any]],
+) -> None:
+    candles, artifact = base_dev
+    trades = artifact["candidate"]["trades"]
+    labels = [independent_regime_label(candles, trade) for trade in trades]
+    trend_groups: dict[str, list[dict[str, Any]]] = {}
+    vol_groups: dict[str, list[dict[str, Any]]] = {}
+    combined_groups: dict[str, list[dict[str, Any]]] = {}
+    half_year_groups: dict[str, list[dict[str, Any]]] = {}
+    for trade, (trend, volatility, combined) in zip(trades, labels, strict=True):
+        trend_groups.setdefault(trend, []).append(trade)
+        vol_groups.setdefault(volatility, []).append(trade)
+        combined_groups.setdefault(combined, []).append(trade)
+        half_year_groups.setdefault(independent_half_year(trade), []).append(trade)
+
+    regime = artifact["regime_analysis"]
+    for section, groups in (
+        ("by_trend_context", trend_groups),
+        ("by_volatility_context", vol_groups),
+        ("by_combined_context", combined_groups),
+        ("by_calendar_half_year", half_year_groups),
+    ):
+        expected = {
+            key: _independent_summary_row(group)
+            for key, group in sorted(groups.items())
+        }
+        _assert_summary_sections_equal(regime[section], expected)
+    assert regime["note"] == (
+        "Descriptive reporting only; no rule changes or gate thresholds "
+        "depend on these context labels."
+    )
+
+
+def test_stage3bb_f3_regime_tampering_and_schema_attacks_rejected(
+    base_dev: tuple[list[CandleData], dict[str, Any]],
+    base_val: tuple[list[CandleData], dict[str, Any]],
+) -> None:
+    _, val_artifact = base_val
+    mutations = [
+        lambda r: r.__setitem__("note", "forged descriptive note"),
+        lambda r: r.__setitem__("trend_context_definition", "forged"),
+        lambda r: r.__setitem__("volatility_context_definition", "forged"),
+        lambda r: r.__setitem__(
+            "by_calendar_half_year",
+            copy.deepcopy(val_artifact["regime_analysis"]["by_calendar_half_year"]),
+        ),
+        lambda r: r["by_trend_context"].__setitem__(
+            "forged_context", copy.deepcopy(next(iter(r["by_trend_context"].values())))
+        ),
+        lambda r: next(iter(r["by_trend_context"].values())).__setitem__(
+            "gross_expectancy_bp", 99999.0
+        ),
+        lambda r: next(iter(r["by_trend_context"].values())).__setitem__(
+            "net_expectancy_r", 999.0
+        ),
+        lambda r: next(iter(r["by_trend_context"].values())).__setitem__(
+            "win_rate", 1.5
+        ),
+        lambda r: next(iter(r["by_trend_context"].values())).__setitem__(
+            "trade_count", 999
+        ),
+        lambda r: next(iter(r["by_trend_context"].values())).__setitem__(
+            "gross_expectancy_bp", float("nan")
+        ),
+        lambda r: next(iter(r["by_volatility_context"].values())).__setitem__(
+            "net_expectancy_r", float("inf")
+        ),
+        lambda r: next(iter(r["by_combined_context"].values())).__setitem__(
+            "unexpected", 1
+        ),
+        lambda r: next(iter(r["by_trend_context"].values())).__setitem__(
+            "win_rate", True
+        ),
+        lambda r: r["by_trend_context"].__setitem__("unexpected_top", {}),
+        lambda r: r.pop("note"),
+    ]
+    for mutate in mutations:
+        candles, artifact = clean_dev(base_dev)
+        mutate(artifact["regime_analysis"])
+        with pytest.raises((ValueError, TypeError, KeyError)):
+            validate_source_artifact(
+                artifact, expected_label="development", candles=candles
+            )
+
+
+def test_stage3bb_f3_regime_str_subclass_rejected(
+    base_dev: tuple[list[CandleData], dict[str, Any]],
+) -> None:
+    class ForgedString(str):
+        pass
+
+    candles, artifact = clean_dev(base_dev)
+    artifact["regime_analysis"]["note"] = ForgedString("forged")
+    with pytest.raises((ValueError, TypeError)):
+        validate_source_artifact(
+            artifact, expected_label="development", candles=candles
+        )
+
+
+def test_stage3bb_f3_regime_inconsistent_with_candle_evidence_rejected(
+    base_dev: tuple[list[CandleData], dict[str, Any]],
+) -> None:
+    candles, artifact = clean_dev(base_dev)
+    trades = artifact["candidate"]["trades"]
+    original_labels = [independent_regime_label(candles, trade) for trade in trades]
+
+    mutated: list[CandleData] | None = None
+    for trade in trades:
+        signal = int(trade["signal_bar_index"])
+        candidate_candles = list(candles)
+        for bar in range(max(0, signal - 20), signal + 1):
+            candle = candidate_candles[bar]
+            candidate_candles[bar] = candle.model_copy(
+                update={
+                    "high": candle.close * Decimal("1.05"),
+                    "low": candle.close * Decimal("0.95"),
+                }
+            )
+        new_labels = [
+            independent_regime_label(candidate_candles, item) for item in trades
+        ]
+        if new_labels != original_labels:
+            mutated = candidate_candles
+            break
+    assert mutated is not None
+    with pytest.raises(ValueError):
+        validate_source_artifact(
+            artifact, expected_label="development", candles=mutated
+        )
+
+
+def test_stage3bb_f3_regime_detached_and_combined_half_year_rederived(
+    base_dev: tuple[list[CandleData], dict[str, Any]],
+    base_val: tuple[list[CandleData], dict[str, Any]],
+) -> None:
+    dev_candles, dev_artifact = clean_dev(base_dev)
+    val_candles, val_artifact = base_val
+    validated = validate_source_artifact(
+        dev_artifact, expected_label="development", candles=dev_candles
+    )
+    original_regime = copy.deepcopy(validated.regime_analysis)
+    combined = combine_period_results(
+        dev_artifact,
+        val_artifact,
+        development_candles=dev_candles,
+        validation_candles=val_candles,
+    )
+    combined_trades = combined["candidate"]["trades"]
+    half_year_groups: dict[str, list[dict[str, Any]]] = {}
+    for trade in combined_trades:
+        half_year_groups.setdefault(independent_half_year(trade), []).append(trade)
+    expected_half = {
+        key: _independent_summary_row(group)
+        for key, group in sorted(half_year_groups.items())
+    }
+    _assert_summary_sections_equal(
+        combined["regime_analysis"]["by_calendar_half_year"], expected_half
+    )
+    assert combined["regime_analysis"]["period_context_reports"]["development"] == (
+        original_regime
+    )
+
+    source_row = next(
+        iter(dev_artifact["regime_analysis"]["by_trend_context"].values())
+    )
+    returned_row = next(iter(validated.regime_analysis["by_trend_context"].values()))
+    source_row["net_pnl"] = "-999999.000000"
+    assert returned_row["net_pnl"] != "-999999.000000"
+    returned_row["net_pnl"] = "-1.000000"
+    assert source_row["net_pnl"] == "-999999.000000"
+    assert original_regime["note"] == validated.regime_analysis["note"]
+
+    # Source regime tampering must reject inside combine as well.
+    _, forged_dev = clean_dev(base_dev)
+    forged_dev["regime_analysis"]["note"] = "forged combined note"
+    with pytest.raises(ValueError):
+        combine_period_results(
+            forged_dev,
+            val_artifact,
+            development_candles=dev_candles,
             validation_candles=val_candles,
         )
