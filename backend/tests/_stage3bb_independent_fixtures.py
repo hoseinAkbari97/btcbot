@@ -210,7 +210,12 @@ def independent_trade_identities(trade: dict[str, Any]) -> dict[str, Decimal]:
     gross = q6((exit_ref - entry_ref) * quantity)
     fees = q6(entry_fee + exit_fee)
     net = q6((exit_notional - exit_fee) - (entry_notional + entry_fee))
-    total_cost = q6(Decimal(trade["spread_cost"]) + Decimal(trade["slippage_cost"]) + Decimal(trade["impact_cost"]) + fees)
+    total_cost = q6(
+        Decimal(trade["spread_cost"])
+        + Decimal(trade["slippage_cost"])
+        + Decimal(trade["impact_cost"])
+        + fees
+    )
     return {
         "gross": gross,
         "fees": fees,

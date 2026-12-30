@@ -42,12 +42,11 @@ from app.services.backtest.stage3as.config import (
 )
 from app.services.backtest.stage3as.data import (
     assert_candles_authorized,
-    load_authorized_candles,
 )
 from app.services.backtest.stage3as.harness import combine_period_results
 from app.services.backtest.stage3as.integrity import (
-    _assert_finite_json,
     _assert_finite_float_or_none,
+    _assert_finite_json,
     _close_float,
     _require_float_or_none,
     canonical_decimal_string,
@@ -196,9 +195,7 @@ def test_stage3bb_f1_decimal_and_optional_float_helpers_reject_nonfinite() -> No
         with pytest.raises(ValueError):
             _assert_finite_float_or_none(bad_float, field_name="audit")
         with pytest.raises(ValueError):
-            _assert_finite_float_or_none(
-                bad_float, field_name="audit", allow_none=False
-            )
+            _assert_finite_float_or_none(bad_float, field_name="audit", allow_none=False)
     with pytest.raises(ValueError):
         _require_float_or_none(None, field_name="audit", allow_none=False)
     with pytest.raises(ValueError):
@@ -225,9 +222,7 @@ def test_stage3bb_f1_nested_artifact_nonfinite_rejected(
             target = target[key]
         target[path[-1]] = value
         with pytest.raises(ValueError):
-            validate_source_artifact(
-                artifact, expected_label="development", candles=candles
-            )
+            validate_source_artifact(artifact, expected_label="development", candles=candles)
 
     candles, artifact = clean_dev(base_dev)
     first_half = next(iter(artifact["regime_analysis"]["by_calendar_half_year"].values()))
@@ -274,9 +269,7 @@ def test_stage3bb_f1_bools_and_numeric_subclasses_rejected_in_reports(
             target = target[key]
         target[path[-1]] = value
         with pytest.raises(ValueError):
-            validate_source_artifact(
-                artifact, expected_label="development", candles=candles
-            )
+            validate_source_artifact(artifact, expected_label="development", candles=candles)
 
 
 # ---------------------------------------------------------------------------
@@ -315,9 +308,7 @@ def test_stage3bb_f2_independent_cash_holdings_equity_and_drawdown(
 ) -> None:
     for label, pair in (("development", base_dev), ("validation", base_val)):
         candles, artifact = pair
-        validated = validate_source_artifact(
-            artifact, expected_label=label, candles=candles
-        )
+        validated = validate_source_artifact(artifact, expected_label=label, candles=candles)
         assert validated.decision == "INCONCLUSIVE"
         trades = artifact["candidate"]["trades"]
         assert len(trades) == artifact["candidate"]["trade_count"] > 0
@@ -331,23 +322,17 @@ def test_stage3bb_f2_independent_cash_holdings_equity_and_drawdown(
             assert identity["gross"] - identity["total_cost"] == identity["net"]
             assert Decimal(trade["net_pnl"]) > ZERO
             running_net += Decimal(trade["net_pnl"])
-        assert running_net + Decimal("1000") == Decimal(
-            artifact["candidate"]["final_equity"]
-        )
+        assert running_net + Decimal("1000") == Decimal(artifact["candidate"]["final_equity"])
 
         expected_curve = independent_curve_and_drawdown(candles, trades)
         observed_rows = artifact["candidate"]["mark_to_market_curve"]
         assert len(observed_rows) == len(expected_curve["rows"]) == len(candles)
-        for expected, observed in zip(
-            expected_curve["rows"], observed_rows, strict=True
-        ):
+        for expected, observed in zip(expected_curve["rows"], observed_rows, strict=True):
             assert observed["timestamp"] == expected["timestamp"]
             assert Decimal(observed["cash"]) == expected["cash"]
             assert Decimal(observed["position_value"]) == expected["position_value"]
             assert Decimal(observed["equity"]) == expected["equity"]
-        assert expected_curve["final_equity"] == Decimal(
-            artifact["candidate"]["final_equity"]
-        )
+        assert expected_curve["final_equity"] == Decimal(artifact["candidate"]["final_equity"])
         assert expected_curve["open_position_rows"] > 0
         assert artifact["statistics"]["max_drawdown"] == pytest.approx(
             expected_curve["max_drawdown"], rel=0.0, abs=1e-15
@@ -356,9 +341,7 @@ def test_stage3bb_f2_independent_cash_holdings_equity_and_drawdown(
         # Independent mark identity: open rows equal q6(quantity * candle.close).
         active_by_bar: dict[int, dict[str, Any]] = {}
         for trade in trades:
-            for bar in range(
-                int(trade["entry_bar_index"]), int(trade["exit_bar_index"])
-            ):
+            for bar in range(int(trade["entry_bar_index"]), int(trade["exit_bar_index"])):
                 active_by_bar[bar] = trade
         for bar, row in enumerate(observed_rows):
             expected_position = (
@@ -367,9 +350,7 @@ def test_stage3bb_f2_independent_cash_holdings_equity_and_drawdown(
                 else ZERO
             )
             assert Decimal(row["position_value"]) == expected_position
-            assert Decimal(row["equity"]) == q6(
-                Decimal(row["cash"]) + expected_position
-            )
+            assert Decimal(row["equity"]) == q6(Decimal(row["cash"]) + expected_position)
 
 
 def test_stage3bb_f2_gap_stop_loss_and_g7_independent(
@@ -379,9 +360,7 @@ def test_stage3bb_f2_gap_stop_loss_and_g7_independent(
     validate_source_artifact(artifact, expected_label="development", candles=candles)
     trades = artifact["candidate"]["trades"]
     stop_trades = [trade for trade in trades if trade["exit_reason"] == "stop_loss"]
-    winning_trades = [
-        trade for trade in trades if Decimal(trade["net_pnl"]) > ZERO
-    ]
+    winning_trades = [trade for trade in trades if Decimal(trade["net_pnl"]) > ZERO]
     assert stop_trades and winning_trades
     assert all(Decimal(trade["net_pnl"]) < ZERO for trade in stop_trades)
     expected_curve = independent_curve_and_drawdown(candles, trades)
@@ -418,7 +397,9 @@ def test_stage3bb_f2_authoritative_candle_schema_attacks_rejected(
     for bad in bad_sets:
         with pytest.raises(ValueError):
             validate_source_artifact(
-                artifact, expected_label="development", candles=bad  # type: ignore[arg-type]
+                artifact,
+                expected_label="development",
+                candles=bad,  # type: ignore[arg-type]
             )
 
     replacements: list[object] = [
@@ -444,9 +425,7 @@ def test_stage3bb_f2_authoritative_candle_schema_attacks_rejected(
         mutated = list(candles)
         mutated[260] = replacement  # type: ignore[assignment]
         with pytest.raises(ValueError):
-            validate_source_artifact(
-                artifact, expected_label="development", candles=mutated
-            )
+            validate_source_artifact(artifact, expected_label="development", candles=mutated)
 
     for mutated in (
         [candles[1], candles[0], *candles[2:]],
@@ -454,9 +433,7 @@ def test_stage3bb_f2_authoritative_candle_schema_attacks_rejected(
         [*candles[:260], candles[261], candles[260], *candles[262:]],
     ):
         with pytest.raises(ValueError):
-            validate_source_artifact(
-                artifact, expected_label="development", candles=mutated
-            )
+            validate_source_artifact(artifact, expected_label="development", candles=mutated)
 
     wrong_period_candles, _ = base_val
     with pytest.raises(ValueError):
@@ -469,9 +446,7 @@ def test_stage3bb_f2_authoritative_candle_schema_attacks_rejected(
     # Zero volume remains a valid positive control.
     zero_volume = list(candles)
     zero_volume[260] = _replace_candle(original, volume=ZERO)
-    validate_source_artifact(
-        artifact, expected_label="development", candles=zero_volume
-    )
+    validate_source_artifact(artifact, expected_label="development", candles=zero_volume)
 
 
 def test_stage3bb_f2_self_consistent_embedded_closes_forgery_rejected_by_candles(
@@ -483,13 +458,9 @@ def test_stage3bb_f2_self_consistent_embedded_closes_forgery_rejected_by_candles
     evidence["candle_closes"][260] = canonical_decimal_string(
         Decimal(original) + Decimal("10"), field_name="forged close"
     )
-    evidence["market_data_sha256"] = independent_closes_digest(
-        evidence["candle_closes"]
-    )
+    evidence["market_data_sha256"] = independent_closes_digest(evidence["candle_closes"])
     with pytest.raises(ValueError):
-        validate_source_artifact(
-            artifact, expected_label="development", candles=candles
-        )
+        validate_source_artifact(artifact, expected_label="development", candles=candles)
 
 
 def test_stage3bb_f2_mark_cash_equity_and_g7_mutations_rejected(
@@ -500,49 +471,39 @@ def test_stage3bb_f2_mark_cash_equity_and_g7_mutations_rejected(
         lambda a: a["candidate"]["mark_to_market_curve"][bar].__setitem__(
             "position_value", "1.000000"
         ),
-        lambda a: a["candidate"]["mark_to_market_curve"][bar].__setitem__(
-            "cash", "1.000000"
-        ),
+        lambda a: a["candidate"]["mark_to_market_curve"][bar].__setitem__("cash", "1.000000"),
         lambda a: a["candidate"]["mark_to_market_curve"][bar].__setitem__(
             "equity", "999999.000000"
         ),
-        lambda a: a["scenario_evidence"]["scenarios"]["base"][
-            "mark_to_market_curve"
-        ][bar].__setitem__("position_value", "1.000000"),
+        lambda a: a["scenario_evidence"]["scenarios"]["base"]["mark_to_market_curve"][
+            bar
+        ].__setitem__("position_value", "1.000000"),
         lambda a: a["candidate"]["mark_to_market_curve"].pop(),
         lambda a: a["candidate"]["mark_to_market_curve"].__setitem__(
             bar,
             {
                 **a["candidate"]["mark_to_market_curve"][bar],
-                "timestamp": a["candidate"]["mark_to_market_curve"][bar - 1][
-                    "timestamp"
-                ],
+                "timestamp": a["candidate"]["mark_to_market_curve"][bar - 1]["timestamp"],
             },
         ),
         lambda a: a["candidate"]["mark_to_market_curve"][bar].__setitem__(
             "timestamp", "2023-01-01T00:00:00+00:00"
         ),
         lambda a: a["statistics"].__setitem__("max_drawdown", 0.0),
-        lambda a: a["benchmarks"].__setitem__(
-            "candidate_mean_exposure_fraction", 0.0
-        ),
+        lambda a: a["benchmarks"].__setitem__("candidate_mean_exposure_fraction", 0.0),
     ]
     for mutate in mutations:
         candles, artifact = clean_dev(base_dev)
         mutate(artifact)
         with pytest.raises((ValueError, KeyError, TypeError)):
-            validate_source_artifact(
-                artifact, expected_label="development", candles=candles
-            )
+            validate_source_artifact(artifact, expected_label="development", candles=candles)
 
 
 def test_stage3bb_f2_post_validation_mutation_isolated(
     base_dev: tuple[list[CandleData], dict[str, Any]],
 ) -> None:
     candles, artifact = clean_dev(base_dev)
-    validated = validate_source_artifact(
-        artifact, expected_label="development", candles=candles
-    )
+    validated = validate_source_artifact(artifact, expected_label="development", candles=candles)
     original_equity = validated.final_equity
     original_curve = copy.deepcopy(validated.base_curve)
     original_trades = copy.deepcopy(validated.trades)
@@ -575,9 +536,7 @@ def test_stage3bb_f2_caller_candle_pair_is_not_anchored_to_trusted_identity(
     crash_candles, crash_artifact = crash_dev
     keys = _all_json_keys(crash_artifact)
     assert "market_data_sha256" in keys
-    assert not any(
-        "dataset" in key or "fingerprint" in key or "fixture" in key for key in keys
-    )
+    assert not any("dataset" in key or "fingerprint" in key or "fixture" in key for key in keys)
 
     # Both caller-supplied artifact/candle pairs are accepted even though they
     # disagree on a single synthetic gap candle and flip G7.
@@ -587,12 +546,8 @@ def test_stage3bb_f2_caller_candle_pair_is_not_anchored_to_trusted_identity(
     crash_validated = validate_source_artifact(
         crash_artifact, expected_label="development", candles=crash_candles
     )
-    base_g7 = next(
-        gate for gate in base_artifact["gates"] if gate["gate_id"] == "G7"
-    )
-    crash_g7 = next(
-        gate for gate in crash_artifact["gates"] if gate["gate_id"] == "G7"
-    )
+    base_g7 = next(gate for gate in base_artifact["gates"] if gate["gate_id"] == "G7")
+    crash_g7 = next(gate for gate in crash_artifact["gates"] if gate["gate_id"] == "G7")
     assert base_g7["status"] == "PASS"
     assert crash_g7["status"] == "FAIL"
     assert base_validated.final_equity != crash_validated.final_equity
@@ -615,9 +570,7 @@ def test_stage3bb_f2_interior_ohlc_and_volume_not_bound_by_embedded_closes(
         # Current behavior: only close equality is embedded in the artifact;
         # these interior OHLC/volume changes are accepted because they do not
         # change close, marks, or observed regime labels.
-        validate_source_artifact(
-            artifact, expected_label="development", candles=mutated
-        )
+        validate_source_artifact(artifact, expected_label="development", candles=mutated)
 
 
 def test_stage3bb_f2_expected_full_ohlcv_identity_rejection(
@@ -629,9 +582,7 @@ def test_stage3bb_f2_expected_full_ohlcv_identity_rejection(
     mutated = list(candles)
     mutated[260] = _replace_candle(original, open=original.open + Q)
     with pytest.raises(ValueError, match="open|OHLC|provenance"):
-        validate_source_artifact(
-            artifact, expected_label="development", candles=mutated
-        )
+        validate_source_artifact(artifact, expected_label="development", candles=mutated)
 
 
 def test_stage3bb_f2_expected_trust_anchor_rejects_untrusted_forged_candles(
@@ -646,9 +597,7 @@ def test_stage3bb_f2_expected_trust_anchor_rejects_untrusted_forged_candles(
     """
     candles, artifact = crash_dev
     with pytest.raises(ValueError, match="trusted|provenance|dataset"):
-        validate_source_artifact(
-            artifact, expected_label="development", candles=candles
-        )
+        validate_source_artifact(artifact, expected_label="development", candles=candles)
 
 
 # ---------------------------------------------------------------------------
@@ -670,22 +619,19 @@ def test_stage3bb_f2_combined_period_independent_reconstruction(
     )
     assert combined["period"]["bars_processed"] == len(dev_candles) + len(val_candles)
     assert combined["candidate"]["trade_count"] == (
-        dev_artifact["candidate"]["trade_count"]
-        + val_artifact["candidate"]["trade_count"]
+        dev_artifact["candidate"]["trade_count"] + val_artifact["candidate"]["trade_count"]
     )
-    assert combined["candidate"]["development_trade_count"] == (
-        dev_artifact["candidate"]["trade_count"]
+    assert (
+        combined["candidate"]["development_trade_count"]
+        == (dev_artifact["candidate"]["trade_count"])
     )
-    assert combined["candidate"]["validation_trade_count"] == (
-        val_artifact["candidate"]["trade_count"]
+    assert (
+        combined["candidate"]["validation_trade_count"]
+        == (val_artifact["candidate"]["trade_count"])
     )
 
-    dev_curve = independent_curve_and_drawdown(
-        dev_candles, dev_artifact["candidate"]["trades"]
-    )
-    val_curve = independent_curve_and_drawdown(
-        val_candles, val_artifact["candidate"]["trades"]
-    )
+    dev_curve = independent_curve_and_drawdown(dev_candles, dev_artifact["candidate"]["trades"])
+    val_curve = independent_curve_and_drawdown(val_candles, val_artifact["candidate"]["trades"])
     dev_final = Decimal(dev_artifact["candidate"]["final_equity"])
     factor = dev_final / Decimal("1000")
     expected_rows: list[dict[str, Any]] = list(dev_curve["rows"])
@@ -712,22 +658,17 @@ def test_stage3bb_f2_combined_period_independent_reconstruction(
         equity = Decimal(row["equity"])
         peak = max(peak, equity)
         worst = max(worst, (peak - equity) / peak)
-    assert combined["statistics"]["max_drawdown"] == pytest.approx(
-        float(worst), rel=0.0, abs=1e-15
-    )
+    assert combined["statistics"]["max_drawdown"] == pytest.approx(float(worst), rel=0.0, abs=1e-15)
 
-    pooled_dev = sum(
-        (Decimal(t["net_pnl"]) for t in dev_artifact["candidate"]["trades"]), ZERO
-    )
+    pooled_dev = sum((Decimal(t["net_pnl"]) for t in dev_artifact["candidate"]["trades"]), ZERO)
     pooled_val = sum(
-        (
-            Decimal(t["net_pnl"]) * factor
-            for t in val_artifact["candidate"]["trades"]
-        ),
+        (Decimal(t["net_pnl"]) * factor for t in val_artifact["candidate"]["trades"]),
         ZERO,
     )
     expected_final = q6(Decimal("1000") + pooled_dev + pooled_val)
-    chained_final = q6(dev_final * Decimal(val_artifact["candidate"]["final_equity"]) / Decimal("1000"))
+    chained_final = q6(
+        dev_final * Decimal(val_artifact["candidate"]["final_equity"]) / Decimal("1000")
+    )
     assert Decimal(combined["candidate"]["final_equity"]) == expected_final == chained_final
 
 
@@ -741,13 +682,9 @@ def test_stage3bb_f2_combined_rejects_tampering_missing_and_wrong_period_candles
     with pytest.raises(ValueError):
         combine_period_results(dev_artifact, val_artifact)
     with pytest.raises(ValueError):
-        combine_period_results(
-            dev_artifact, val_artifact, development_candles=dev_candles
-        )
+        combine_period_results(dev_artifact, val_artifact, development_candles=dev_candles)
     with pytest.raises(ValueError):
-        combine_period_results(
-            dev_artifact, val_artifact, validation_candles=val_candles
-        )
+        combine_period_results(dev_artifact, val_artifact, validation_candles=val_candles)
 
     # Forged validation artifact with untouched trusted validation candles.
     forged_val = copy.deepcopy(val_artifact)
@@ -756,9 +693,7 @@ def test_stage3bb_f2_combined_rejects_tampering_missing_and_wrong_period_candles
         Decimal(evidence["candle_closes"][0]) + Decimal("1"),
         field_name="forged validation close",
     )
-    evidence["market_data_sha256"] = independent_closes_digest(
-        evidence["candle_closes"]
-    )
+    evidence["market_data_sha256"] = independent_closes_digest(evidence["candle_closes"])
     with pytest.raises(ValueError):
         combine_period_results(
             dev_artifact,
@@ -769,9 +704,7 @@ def test_stage3bb_f2_combined_rejects_tampering_missing_and_wrong_period_candles
 
     # Forged development artifact with untouched trusted development candles.
     forged_dev = copy.deepcopy(dev_artifact)
-    forged_dev["candidate"]["mark_to_market_curve"][260]["position_value"] = (
-        "1.000000"
-    )
+    forged_dev["candidate"]["mark_to_market_curve"][260]["position_value"] = "1.000000"
     with pytest.raises(ValueError):
         combine_period_results(
             forged_dev,
@@ -917,13 +850,9 @@ def _independent_summary_row(trades: list[dict[str, Any]]) -> dict[str, Any]:
         "net_pnl": str(q6(net_raw)),
         "total_cost": str(q6(cost_raw)),
         "gross_expectancy_bp": (
-            float(gross_raw / notional_raw * Decimal("10000"))
-            if notional_raw > ZERO
-            else None
+            float(gross_raw / notional_raw * Decimal("10000")) if notional_raw > ZERO else None
         ),
-        "net_expectancy_r": (
-            float(net_raw / planned_raw) if planned_raw > ZERO else None
-        ),
+        "net_expectancy_r": (float(net_raw / planned_raw) if planned_raw > ZERO else None),
         "win_rate": wins / count if count else None,
         "entry_notional_sum": str(q6(notional_raw)),
         "planned_risk_sum": str(q6(planned_raw)),
@@ -931,18 +860,14 @@ def _independent_summary_row(trades: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def _assert_summary_sections_equal(
-    observed: dict[str, Any], expected: dict[str, Any]
-) -> None:
+def _assert_summary_sections_equal(observed: dict[str, Any], expected: dict[str, Any]) -> None:
     assert set(observed) == set(expected)
     for key, expected_row in expected.items():
         observed_row = observed[key]
         assert set(observed_row) == set(expected_row)
         for field, expected_value in expected_row.items():
             if type(expected_value) is float:
-                assert observed_row[field] == pytest.approx(
-                    expected_value, rel=0.0, abs=1e-12
-                )
+                assert observed_row[field] == pytest.approx(expected_value, rel=0.0, abs=1e-12)
             else:
                 assert observed_row[field] == expected_value
 
@@ -970,10 +895,7 @@ def test_stage3bb_f3_regime_independently_derived_from_candles(
         ("by_combined_context", combined_groups),
         ("by_calendar_half_year", half_year_groups),
     ):
-        expected = {
-            key: _independent_summary_row(group)
-            for key, group in sorted(groups.items())
-        }
+        expected = {key: _independent_summary_row(group) for key, group in sorted(groups.items())}
         _assert_summary_sections_equal(regime[section], expected)
     assert regime["note"] == (
         "Descriptive reporting only; no rule changes or gate thresholds "
@@ -1000,27 +922,17 @@ def test_stage3bb_f3_regime_tampering_and_schema_attacks_rejected(
         lambda r: next(iter(r["by_trend_context"].values())).__setitem__(
             "gross_expectancy_bp", 99999.0
         ),
-        lambda r: next(iter(r["by_trend_context"].values())).__setitem__(
-            "net_expectancy_r", 999.0
-        ),
-        lambda r: next(iter(r["by_trend_context"].values())).__setitem__(
-            "win_rate", 1.5
-        ),
-        lambda r: next(iter(r["by_trend_context"].values())).__setitem__(
-            "trade_count", 999
-        ),
+        lambda r: next(iter(r["by_trend_context"].values())).__setitem__("net_expectancy_r", 999.0),
+        lambda r: next(iter(r["by_trend_context"].values())).__setitem__("win_rate", 1.5),
+        lambda r: next(iter(r["by_trend_context"].values())).__setitem__("trade_count", 999),
         lambda r: next(iter(r["by_trend_context"].values())).__setitem__(
             "gross_expectancy_bp", float("nan")
         ),
         lambda r: next(iter(r["by_volatility_context"].values())).__setitem__(
             "net_expectancy_r", float("inf")
         ),
-        lambda r: next(iter(r["by_combined_context"].values())).__setitem__(
-            "unexpected", 1
-        ),
-        lambda r: next(iter(r["by_trend_context"].values())).__setitem__(
-            "win_rate", True
-        ),
+        lambda r: next(iter(r["by_combined_context"].values())).__setitem__("unexpected", 1),
+        lambda r: next(iter(r["by_trend_context"].values())).__setitem__("win_rate", True),
         lambda r: r["by_trend_context"].__setitem__("unexpected_top", {}),
         lambda r: r.pop("note"),
     ]
@@ -1028,9 +940,7 @@ def test_stage3bb_f3_regime_tampering_and_schema_attacks_rejected(
         candles, artifact = clean_dev(base_dev)
         mutate(artifact["regime_analysis"])
         with pytest.raises((ValueError, TypeError, KeyError)):
-            validate_source_artifact(
-                artifact, expected_label="development", candles=candles
-            )
+            validate_source_artifact(artifact, expected_label="development", candles=candles)
 
 
 def test_stage3bb_f3_regime_str_subclass_rejected(
@@ -1042,9 +952,7 @@ def test_stage3bb_f3_regime_str_subclass_rejected(
     candles, artifact = clean_dev(base_dev)
     artifact["regime_analysis"]["note"] = ForgedString("forged")
     with pytest.raises((ValueError, TypeError)):
-        validate_source_artifact(
-            artifact, expected_label="development", candles=candles
-        )
+        validate_source_artifact(artifact, expected_label="development", candles=candles)
 
 
 def test_stage3bb_f3_regime_inconsistent_with_candle_evidence_rejected(
@@ -1066,17 +974,13 @@ def test_stage3bb_f3_regime_inconsistent_with_candle_evidence_rejected(
                     "low": candle.close * Decimal("0.95"),
                 }
             )
-        new_labels = [
-            independent_regime_label(candidate_candles, item) for item in trades
-        ]
+        new_labels = [independent_regime_label(candidate_candles, item) for item in trades]
         if new_labels != original_labels:
             mutated = candidate_candles
             break
     assert mutated is not None
     with pytest.raises(ValueError):
-        validate_source_artifact(
-            artifact, expected_label="development", candles=mutated
-        )
+        validate_source_artifact(artifact, expected_label="development", candles=mutated)
 
 
 def test_stage3bb_f3_regime_detached_and_combined_half_year_rederived(
@@ -1100,19 +1004,14 @@ def test_stage3bb_f3_regime_detached_and_combined_half_year_rederived(
     for trade in combined_trades:
         half_year_groups.setdefault(independent_half_year(trade), []).append(trade)
     expected_half = {
-        key: _independent_summary_row(group)
-        for key, group in sorted(half_year_groups.items())
+        key: _independent_summary_row(group) for key, group in sorted(half_year_groups.items())
     }
     _assert_summary_sections_equal(
         combined["regime_analysis"]["by_calendar_half_year"], expected_half
     )
-    assert combined["regime_analysis"]["period_context_reports"]["development"] == (
-        original_regime
-    )
+    assert combined["regime_analysis"]["period_context_reports"]["development"] == (original_regime)
 
-    source_row = next(
-        iter(dev_artifact["regime_analysis"]["by_trend_context"].values())
-    )
+    source_row = next(iter(dev_artifact["regime_analysis"]["by_trend_context"].values()))
     returned_row = next(iter(validated.regime_analysis["by_trend_context"].values()))
     source_row["net_pnl"] = "-999999.000000"
     assert returned_row["net_pnl"] != "-999999.000000"
@@ -1167,9 +1066,7 @@ def test_stage3bb_f4_extra_and_missing_schema_keys_rejected(
         candles, artifact = clean_dev(base_dev)
         mutate(artifact)
         with pytest.raises((ValueError, TypeError, KeyError)):
-            validate_source_artifact(
-                artifact, expected_label="development", candles=candles
-            )
+            validate_source_artifact(artifact, expected_label="development", candles=candles)
 
 
 def test_stage3bb_f4_string_subclasses_and_decision_values_rejected(
@@ -1192,15 +1089,11 @@ def test_stage3bb_f4_string_subclasses_and_decision_values_rejected(
         if path[-1] == "reconciliation_ok":
             # Valid positive control: exact bool remains accepted.
             target[path[-1]] = value
-            validate_source_artifact(
-                artifact, expected_label="development", candles=candles
-            )
+            validate_source_artifact(artifact, expected_label="development", candles=candles)
         else:
             target[path[-1]] = value
             with pytest.raises((ValueError, TypeError)):
-                validate_source_artifact(
-                    artifact, expected_label="development", candles=candles
-                )
+                validate_source_artifact(artifact, expected_label="development", candles=candles)
 
 
 def test_stage3bb_f4_duplicate_conflicting_trade_identities_rejected(
@@ -1216,9 +1109,7 @@ def test_stage3bb_f4_duplicate_conflicting_trade_identities_rejected(
             duplicate["net_pnl"] = "1.000000"
         artifact["candidate"]["trades"].append(duplicate)
         with pytest.raises(ValueError):
-            validate_source_artifact(
-                artifact, expected_label="development", candles=candles
-            )
+            validate_source_artifact(artifact, expected_label="development", candles=candles)
 
 
 def test_stage3bb_f4_object_subclasses_and_frozen_validated_result_rejected(
@@ -1233,9 +1124,7 @@ def test_stage3bb_f4_object_subclasses_and_frozen_validated_result_rejected(
             ForgedDict(artifact), expected_label="development", candles=candles
         )
 
-    validated = validate_source_artifact(
-        artifact, expected_label="development", candles=candles
-    )
+    validated = validate_source_artifact(artifact, expected_label="development", candles=candles)
     with pytest.raises(FrozenInstanceError):
         validated.final_equity = Decimal("0")  # type: ignore[misc]
     with pytest.raises(FrozenInstanceError):
@@ -1248,12 +1137,8 @@ def test_stage3bb_f4_mutation_between_validation_and_combine_rejected(
 ) -> None:
     dev_candles, dev_artifact = clean_dev(base_dev)
     val_candles, val_artifact = base_val
-    validate_source_artifact(
-        dev_artifact, expected_label="development", candles=dev_candles
-    )
-    validate_source_artifact(
-        val_artifact, expected_label="validation", candles=val_candles
-    )
+    validate_source_artifact(dev_artifact, expected_label="development", candles=dev_candles)
+    validate_source_artifact(val_artifact, expected_label="validation", candles=val_candles)
 
     dev_artifact["candidate"]["final_equity"] = "0.000000"
     with pytest.raises(ValueError):
@@ -1298,9 +1183,7 @@ def test_stage3bb_f4_canonical_decimal_and_serialization_edges(
         artifact["scenario_evidence"]["candle_closes"]
     )
     with pytest.raises(ValueError):
-        validate_source_artifact(
-            artifact, expected_label="development", candles=candles
-        )
+        validate_source_artifact(artifact, expected_label="development", candles=candles)
 
     _, clean = clean_dev(base_dev)
     roundtrip = json.loads(json.dumps(clean, allow_nan=False))
@@ -1316,9 +1199,7 @@ def test_stage3bb_f4_gate_report_fields_currently_not_revalidated(
     artifact["decision_reason"] = "forged report claim"
     # Current behavior confirmed by the audit: these report fields are not
     # revalidated or recomputed by validate_source_artifact.
-    validated = validate_source_artifact(
-        artifact, expected_label="development", candles=candles
-    )
+    validated = validate_source_artifact(artifact, expected_label="development", candles=candles)
     assert validated.decision == "INCONCLUSIVE"
 
 
@@ -1330,9 +1211,7 @@ def test_stage3bb_f4_expected_gate_metrics_schema_enforced(
     artifact["gate_metrics"]["max_drawdown"] = 0.0
     artifact["gates"] = None
     with pytest.raises((ValueError, TypeError)):
-        validate_source_artifact(
-            artifact, expected_label="development", candles=candles
-        )
+        validate_source_artifact(artifact, expected_label="development", candles=candles)
 
 
 # ---------------------------------------------------------------------------
@@ -1344,8 +1223,7 @@ def test_stage3bb_previous_frozen_hashes_and_config_identity_unchanged() -> None
     root = Path(__file__).resolve().parents[2]
     prereg = root / "docs/research/stage3ap/preregistration.json"
     candidate = root / (
-        "backend/app/services/backtest/stage3aq/"
-        "btcusdt_4h_trend_pullback_continuation.py"
+        "backend/app/services/backtest/stage3aq/btcusdt_4h_trend_pullback_continuation.py"
     )
     assert hashlib.sha256(prereg.read_bytes()).hexdigest() == (
         "a63a17f51c5ddd3c10c4380ba1fd61d13a2e03ba3a3358b5fdfc3922d995c484"
@@ -1370,10 +1248,7 @@ def test_stage3bb_previous_config_mutations_and_subclasses_rejected() -> None:
         pass
 
     forged = ForgedConfig(
-        **{
-            field: getattr(FROZEN_CONFIG, field)
-            for field in FROZEN_CONFIG.__dataclass_fields__
-        }
+        **{field: getattr(FROZEN_CONFIG, field) for field in FROZEN_CONFIG.__dataclass_fields__}
     )
     with pytest.raises(FrozenConfigurationError):
         validate_config(forged)
@@ -1401,7 +1276,6 @@ def test_stage3bb_previous_forbidden_periods_rejected_before_file_access(
 
 def test_stage3bb_previous_unauthorized_ranges_and_synthetic_overlap_rejected() -> None:
     from app.services.backtest.stage3as.data import (
-        assert_candles_authorized,
         assert_range_authorized,
     )
 
@@ -1452,9 +1326,7 @@ def test_stage3bb_previous_unauthorized_ranges_and_synthetic_overlap_rejected() 
 
     # Synthetic candles inside the authorized development envelope are allowed
     # under the synthetic label, but rejected when mislabeled as validation.
-    dev_tiny = make_synthetic_candles(
-        start=datetime(2021, 1, 1, tzinfo=UTC), bars=2, flat=True
-    )
+    dev_tiny = make_synthetic_candles(start=datetime(2021, 1, 1, tzinfo=UTC), bars=2, flat=True)
     assert_candles_authorized(dev_tiny, period_label="synthetic")
     assert_candles_authorized(dev_tiny, period_label="development")
     with pytest.raises(ValueError):
@@ -1479,13 +1351,9 @@ def test_stage3bb_previous_authorized_entrypoint_rejects_contradictory_candles(
         candles: list[CandleData], *, period_label: str, **kwargs: Any
     ) -> dict[str, Any]:
         _ = candles, kwargs
-        return copy.deepcopy(
-            dev_artifact if period_label == "development" else val_artifact
-        )
+        return copy.deepcopy(dev_artifact if period_label == "development" else val_artifact)
 
-    monkeypatch.setattr(
-        stage3as_harness, "_load_authorized_period_candles", fake_loader
-    )
+    monkeypatch.setattr(stage3as_harness, "_load_authorized_period_candles", fake_loader)
     monkeypatch.setattr(stage3as_harness, "evaluate_candles", fake_evaluate)
 
     result = stage3as_harness.run_authorized_development_and_validation()
@@ -1494,9 +1362,7 @@ def test_stage3bb_previous_authorized_entrypoint_rejects_contradictory_candles(
     assert result["combined"]["decision"] in {"PASS", "FAIL", "INCONCLUSIVE"}
 
     tampered = list(val_candles)
-    tampered[100] = tampered[100].model_copy(
-        update={"close": tampered[100].close + Decimal("1")}
-    )
+    tampered[100] = tampered[100].model_copy(update={"close": tampered[100].close + Decimal("1")})
     loaded["validation"] = tampered
     with pytest.raises(ValueError):
         stage3as_harness.run_authorized_development_and_validation()
@@ -1522,14 +1388,10 @@ def test_stage3bb_forbidden_boundary_synthetic_paths_never_read_dataset(
     monkeypatch.setattr(stage3as_data, "dataset_metadata", forbidden)
 
     candles, artifact = base_dev
-    validated = validate_source_artifact(
-        artifact, expected_label="development", candles=candles
-    )
+    validated = validate_source_artifact(artifact, expected_label="development", candles=candles)
     assert validated.decision == "INCONCLUSIVE"
 
-    tiny = make_synthetic_candles(
-        start=datetime(2021, 1, 1, tzinfo=UTC), bars=260, flat=True
-    )
+    tiny = make_synthetic_candles(start=datetime(2021, 1, 1, tzinfo=UTC), bars=260, flat=True)
     tiny_result = evaluate_candles(tiny, period_label="synthetic")
     assert tiny_result["candidate"]["trade_count"] == 0
     assert tiny_result["decision"] == "INCONCLUSIVE"
